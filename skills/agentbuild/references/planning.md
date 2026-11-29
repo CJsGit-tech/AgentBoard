@@ -76,13 +76,7 @@ For a feature, screen, or requirements change, follow [Change reviews](reviews.m
 Work through the selected documents one at a time in this order. Needs come before technology and design, because both should serve the stories. Use the [content formats](formats.md).
 
 1. **Product Brief** — The Brief must answer five questions: what this is about, why we build it, who wants it, how it differs, and what success looks like. Use project evidence first, then ask the [critical questions](#asking-good-questions), highest level first (who and why before what). Draft in the [Product Brief template](formats.md#product-brief), keep it to one page, and do not save it while a product decision is still unanswered.
-2. **User Experiences** — Start with the Product Brief's pain points. Each story starts from a person in a specific situation with a problem, not from a screen or a system rule. For each pain point, establish four things:
-   - who has it, described by their situation
-   - what they do today and what it costs them
-   - how often it happens
-   - what outcome would show it is solved
-
-   Then agree on a priority. Reach agreement on the needs before discussing the flow. Write each story in the [story block](formats.md#user-experiences), then check it against the [story quality bar](formats.md#story-quality-bar) before showing the draft. Reuse decisions the user has already made in this workflow or recorded on the project. When the feature areas change, propose the matching [Tag Catalog](tags.md) update in the same review.
+2. **User Experiences** — Build the stories from the saved Product Brief. Reuse what it already answers (who, why, how often, appetite, success) and ask only what is left. Find the stories with the [story mapping steps](#how-to-find-the-stories), write each one in the [story block](formats.md#user-experiences), then check it against the [story quality bar](formats.md#story-quality-bar) before showing the draft. When the feature areas change, propose the matching [Tag Catalog](tags.md) update in the same review.
 3. **Technical Stack** — Inspect the confirmed checkout. Use the README, manifests, and configuration to fill in the current stack. Check that the stack supports the P0 stories, for example offline use or sync. Discuss open platform or deployment decisions with the user. Put rules that are not user needs, such as conflicts, retention and permission gates, under System rules.
 4. **Design Profile** — Turn the stories into screen intent and concrete screen designs. If source records are missing, use confirmed stories and local/chat drafts without creating placeholder records. Use the [direction review](#choose-a-visual-direction) when selecting or revisiting the visual direction. Prepare the [Design Profile content](formats.md#design-profile), then follow [Visuals](visuals.md#choose-the-path) for the drafts. Flag unresolved product behavior as a User Experiences decision and show which screen or state depends on it.
 
@@ -95,6 +89,16 @@ Prepare selected documents in the [local workspace](local-workspace.md) and show
 For a preview that may be saved, persist the target ID and revision, or that the target is missing, in the local draft metadata described in [Local workspace](local-workspace.md#location-map-and-draft-baselines). Include any source record revisions the draft depends on. Before saving that preview, compare its baseline with the current records. If a revision changed or a previously missing target now exists, read the changes and refresh the draft and impact review. Ask only if the refreshed proposal changes the agreed scope or needs a missing decision. Use the verified baseline revision for the save and handle conflicts the same way. Update the intended record in place and report its link and verified revision.
 
 User Experiences uses a standard User Story record. Repeat its exact-title lookup immediately before creating it so an existing record can be reused. Read project constraints before choosing devices, a stack, or a deployment target. If the user selects Tag Catalog, follow the [catalog and assignment rules](tags.md).
+
+### How to find the stories
+
+Use **story mapping** (Jeff Patton): lay the user's steps out in order, and write the stories under them.
+
+1. **Walk the backbone.** Take the Brief's core loop or main workflow and list the user's steps in order, for example *open the link → play the course → see the result*.
+2. **One story per distinct want.** Under each step, write a story wherever the user wants something different. Merge steps that share a trigger (seeing the result and retrying happen at the same moment). Split any story with more than one trigger.
+3. **Cut the first slice.** The smallest set that works end to end is the *walking skeleton*. Fit it to the Brief's appetite; that slice is **P0 · Must**. The next slice is **P1 · Should**. Anything else worth keeping is **P2 · Could**. Every story uses the same format, whatever its priority. What the Brief lists under Won't have stays out entirely. Ask the user to confirm the Should and Could split.
+4. **Move qualities out.** Speed, smoothness and security aren't steps the user takes. Put them in Technical Stack and success measures, not in stories.
+5. **Check what the platform forces.** Look for situations every user will hit even though nobody asked for them: browser rules (pointer lock, autoplay), permissions, going offline, sessions expiring. Add a "Done when" check where one affects a story, describe it as an outcome, and mark it *(proposed)* until the user confirms it.
 
 ## Asking good questions
 
@@ -122,7 +126,7 @@ Ask for the **direction**, not the detail, when precision isn't needed yet. Ask 
 - If an answer is about something other than what you asked (for example, it describes the game mode rather than the player), record what it decides. Then re-ask the missing part once, in a different way.
 - Label anything you add without the user's input *(proposed)* or *(assumption)*, and confirm it before saving.
 - **Stop asking** when every section can be written without guessing.
-- **Never save a product decision as "Open".** If the user wants to postpone a decision, write it under Out of scope or as an *(assumption)* to test.
+- **Never save a product decision as "Open".** If the user wants to postpone a decision, write it under the Brief's Won't-have list, as a Could story, or as an *(assumption)* to test.
 
 ## Document questions
 
@@ -132,7 +136,7 @@ Use the relevant subset for every selected document. Adapt the wording to the pr
 | --- | --- |
 | Product Brief | Who is the main user, and in what situation? Why would they pick this over what they use today? What is one session or use, and what does it produce? What is the appetite for the first version, and what is explicitly out? How will you know the first version succeeded? |
 | Technical Stack | Which platforms must it support? What existing systems or integrations constrain it? What data/security needs matter? Where will it run? What scale, cost, or maintenance tradeoffs need a decision? Verify existing technology from the checkout. |
-| User Experiences | Who exactly hits this problem, and in what situation? What do they do today, and what does it cost them in time, mistakes or worry? How often does it happen? Is it P0 (without it the product fails its purpose), P1 (needed soon) or P2 (nice to have)? What would they notice that tells them it works? Which failure would they actually run into, and what must they be able to do then? Leave the remaining edge states to tickets. |
+| User Experiences | Which step of the core loop is this, and when exactly does the need arise? Who exactly hits it? What do they do today, and what does it cost them in time, mistakes or worry? How often does it happen? Is it Must (P0: without it the first version fails), Should (P1: next in line) or Could (P2: nice if there's room)? What would they notice that tells them it works? Which failure would they actually run into, and what must they be able to do then? Leave the remaining edge states to tickets. |
 | Design Profile | Which stories do the first screens serve? Feel: what should catch the eye first? Flow: what is the next action, and what can appear later? Show: what information is essential now? Which visual direction fits? How should widgets, controls, charts, and shared styles look? How should layouts adapt? Which interactions must the draft demonstrate before approval? Is this a small change (light path) or a new flow (full canvas)? |
 | Screen Inventory | Which screens, states, and devices need coverage? Which visuals already exist? What is missing? Which source journey or design does each visual represent? Is an HTML canvas or an explicitly requested still image needed? |
 | Tag Catalog | What does each tag mean? Which records should it find? Do proposed tags overlap? Which stable IDs, labels, assignments, or retirement decisions need agreement? |

@@ -43,7 +43,7 @@ One sentence: what it is and the core experience.
 
 ## 6. Boundaries
 - **Appetite:** the time or size budget for the first version.
-- **Out of scope:** what the first version deliberately leaves out.
+- **Won't have (this time):** what is deliberately left out. Should-have and Could-have items belong in User Experiences, not here.
 - **Limitations:** fixed facts the design must respect.
 - **Rabbit holes:** tempting work to avoid, and the simpler choice to make instead.
 ```
@@ -58,38 +58,86 @@ Cover target platforms, the application stack, data and integrations, local setu
 
 Use `document_type: user-story` and the title `User Experiences` for the project's current document. Ask about unresolved product choices before saving instead of leaving them open. Keep file links out of the draft and saved content.
 
-Each story has a **stable ID**: `US-<feature-tag>-<short-slug>`, for example `US-search-saved-place`. Tickets, screens and reviews cite this ID, never a position number. IDs never change. When a story is retired, keep its ID with `Status: Retired` and do not reuse it. Group stories under their feature tag. Show shipping status with the `Status` line, not by moving the story to another section.
+Stories combine the classic user story with a job story: the **situation comes first**, then the person, the want and the value. Keeping the persona avoids "as a user" stories; leading with the situation shows when the need actually arises.
+
+Each story has a **stable ID**, `US-<feature-tag>-<short-slug>`, for example `US-search-saved-place`. Tickets, screens and reviews cite this ID. IDs never change, and a retired story keeps its ID with status `Retired`; the ID is never reused.
+
+Stories are also **numbered for reading**, so reviewers can say "story 4". Numbers follow the document order and may change when stories are added; never use them in tickets or other records.
+
+**Write for human review.** Keep each story to about six lines:
+- **Overview table first:** the whole set fits on one screen.
+- **Same format for every story,** whatever its priority. The priority label alone says how committed it is.
+- **Order:** Must stories in core-loop order, then Should stories, then Could stories, each group in the same order.
+- **One metadata line:** ID · priority · tag · status · frequency · after (dependencies, by number).
+- **The story as one sentence:** When …, as a …, I want …, so that ….
+- **2–4 "Done when" checks.**
+
+**Priority uses MoSCoW,** measured against the Brief's appetite:
+
+| Priority | Meaning | How it's written |
+| --- | --- | --- |
+| **Must** (P0) | The first version fails its purpose without it. Together the Must stories form the walking skeleton and must fit the appetite. | A numbered story |
+| **Should** (P1) | Important and next in line; the first version still works without it. | A numbered story |
+| **Could** (P2) | Nice if there's room. | A numbered story |
+| **Won't (this time)** | Deliberately left out. | Not a story: only in the Brief's Won't-have list |
 
 ```markdown
 State: Draft
 
-## search — Search
+Source: Product Brief. The stories follow the core loop: open the app → find a place → go there.
 
-### US-search-saved-place · Find a saved place while out
-- Status: Shipped | Planned | Retired
-- Priority: P0
-- Tag: search
-- Story
-  - As a **frequent traveller with hundreds of saved places**,
-  - I want to **find one by name, note or list in a few keystrokes**,
-  - so that **I can decide where to go while standing on the street instead of scrolling for minutes**.
-- Trigger and frequency: while out, several times per trip.
-- Done when
-  - Typing part of a name or note shows the matching saved place first.
-  - A search with no match says so and offers to search the map instead.
+## Overview
+| # | Story | Priority | Tag | After |
+| --- | --- | --- | --- | --- |
+| 1 | Find a saved place while out | Must | search | — |
+| 2 | See why I saved it | Should | places | 1 |
+| 3 | Find a place from a photo | Could | search | 1 |
+
+## Stories
+
+### 1. Find a saved place while out
+`US-search-saved-place` · **Must** · search · Planned · several times per trip
+
+When I'm out and need to pick one of my saved places, as a frequent traveller with hundreds of them, I want to find one by name, note or list in a few keystrokes, so that I can decide on the spot instead of scrolling for minutes.
+
+**Done when**
+- Typing part of a name or note shows the matching saved place first.
+- A search with no match says so and offers to search the map instead.
+
+### 2. See why I saved it
+`US-places-saved-note` · **Should** · places · Planned · after 1
+
+When I open a saved place, as a frequent traveller, I want to see the note I wrote when I saved it, so that I remember why it mattered.
+
+**Done when**
+- The place shows its note and the date it was saved.
+- A place without a note shows nothing extra.
+
+### 3. Find a place from a photo
+`US-search-by-photo` · **Could** · search · Planned · now and then · after 1
+
+When I remember a place only by how it looked, as a frequent traveller, I want to find it from a photo I took there, so that I don't lose places whose names I've forgotten.
+
+**Done when**
+- Choosing a photo shows the saved places closest to where it was taken.
+- A photo without a location says so.
 ```
 
 ### Story quality bar
 
-Check every story against this list before showing the draft. Fix the story, or tell the user why it fails a rule. Do not save a story that fails one silently.
+This bar follows Bill Wake's INVEST checklist (Independent, Negotiable, Valuable, Estimable, Small, Testable), plus rules for persona, situation and tags. Check every story against it before showing the draft. Fix the story, or tell the user why it fails a rule. Do not save a story that fails one silently.
 
 | Rule | Fails when |
 | --- | --- |
 | A specific persona | It says only "a user". Name the situation that creates the need: *"someone interrupted by new tasks all day"*, not *"a worker"*. |
 | A real "so that" | The value repeats the feature ("so that I can search") or is missing. It must name a gain the person feels: time, confidence, fewer mistakes, less worry. |
 | A user need, not a system rule | It describes revisions, gates, storage or agent behavior. Move it to Technical Stack → System rules. |
+| Starts with the situation | The sentence doesn't open with "When …", or the situation is vague (*"when using the app"*). Name the moment the need arises. |
 | One need, one trigger | It covers several personas or triggers, or needs sub-sections such as flow, privacy and recovery. Split it, or move the detail into tickets. |
-| 2–4 "Done when" checks | It has more than four checks, or the checks name UI details such as breadcrumbs, colors or exact labels. Those belong in Design Profile or ticket criteria. |
+| Independent, or its dependency is stated | It only works after another story but doesn't say so. List it under "after" in the metadata line. Steps of one core loop may depend on each other; anything else should stand on its own. |
+| Negotiable | A "Done when" check fixes *how* instead of *what*, for example a key, a control or a layout the user never asked for. Describe the outcome, and leave the mechanism to Design Profile or the ticket. |
+| 2–4 "Done when" checks | It has fewer than two or more than four checks, or the checks name UI details such as breadcrumbs, colors or exact labels. Those belong in Design Profile or ticket criteria. |
+| Priority fits the slice | The Must stories together don't fit the appetite. Re-rank or trim them. |
 | Priority and frequency set | Either is missing. Ask the user; if they want to defer, leave the story out of this version instead of saving it half-decided. |
 | Tagged | There is no active feature tag. |
 

@@ -40,6 +40,7 @@ Check the [core documents](#core-documents) and link the matches or mark them Mi
 - **Tag Catalog.** Look for the [Tag Catalog](tags.md). If it is missing and User Experiences exists, propose feature tags taken from the stories and save the catalog after approval. If User Experiences is also missing, say that tags come after Create Documents.
 - **Tag coverage.** Count the documents and tickets that have no tag. If there are any, offer the [backfill](tags.md#backfilling-an-untagged-project).
 - **Story quality.** Count the stories without a [stable ID](formats.md#user-experiences), a specific persona or a priority. Count the tickets that cite stories by number ("User Story 3") or by range ("1–13", "all"); those references break when stories move. Recommend Create Documents; Setup does not edit documents.
+- **Technical companions.** If Technical Stack exists but [System Architecture Design](formats.md#system-architecture-design) or the [Technical Decisions](formats.md#technical-decisions) log doesn't, recommend Create Documents to add the missing one.
 - **Ticket criteria.** Count the open tickets whose acceptance criteria live in the description instead of the `criteria` field. Recommend reworking them with Create Tickets.
 
 ### Report and next step
@@ -62,7 +63,7 @@ Use these titles and AgentBoard types for the four core documents in each projec
 | --- | --- | --- |
 | Product Brief | `product-vision` | What it is, why we build it, who wants it, how it differs, what success looks like, and its boundaries. |
 | User Experiences | `user-story` | Prioritized stories with stable IDs: who needs what, why, how often, and how they know it works. |
-| Technical Stack | `architecture-topic` | Confirmed platforms, languages, frameworks, data stores, local setup, deployment and system rules. Cite relevant manifests, config, or README paths from the verified checkout. |
+| Technical Stack | `architecture-topic` | Constraints, stack, quality budgets, risks and deferred items. Two companions of the same type are written with it: **System Architecture Design** (an AWS-style overview of where things run, building blocks, data, states, runtime scenarios, system rules) and **Technical Decisions** (the reasons, as ADRs). Existing technology comes from the checkout. Cite relevant manifests, config, or README paths from the verified checkout. |
 | Design Profile | `design-topic` | Screen intent (Feel, Flow, Show), concrete screen designs, shared visual choices, the narrative, drafts and the approved canvas publication. |
 
 Use the same lookup in Setup and Create Documents. Match the type and title in the selected project, ignoring case. Accept Product Vision and Tech Stack as established titles for the same two documents. If multiple records match, link the candidates with distinguishing details and ask which one to use before writing. Reuse the chosen ID and title. Use a leading `State: Draft` line in new core records. Ask the user about missing product decisions before saving. Write technical unknowns as `Deferred to <document or ticket>` in the document that owns them. Add evidence for existing stack claims.
@@ -77,7 +78,7 @@ Work through the selected documents one at a time in this order. Needs come befo
 
 1. **Product Brief** — The Brief must answer five questions: what this is about, why we build it, who wants it, how it differs, and what success looks like. Use project evidence first, then ask the [critical questions](#asking-good-questions), highest level first (who and why before what). Draft in the [Product Brief template](formats.md#product-brief), keep it to one page, and do not save it while a product decision is still unanswered.
 2. **User Experiences** — Build the stories from the saved Product Brief. Reuse what it already answers (who, why, how often, appetite, success) and ask only what is left. Find the stories with the [story mapping steps](#how-to-find-the-stories), write each one in the [story block](formats.md#user-experiences), then check it against the [story quality bar](formats.md#story-quality-bar) before showing the draft. When the feature areas change, propose the matching [Tag Catalog](tags.md) update in the same review.
-3. **Technical Stack** — Inspect the confirmed checkout. Use the README, manifests, and configuration to fill in the current stack. Check that the stack supports the P0 stories, for example offline use or sync. Discuss open platform or deployment decisions with the user. Put rules that are not user needs, such as conflicts, retention and permission gates, under System rules.
+3. **Technical Stack, System Architecture Design and Technical Decisions** — Write the one-page [Technical Stack](formats.md#technical-stack) (what we build on), the [System Architecture Design](formats.md#system-architecture-design) (how the parts fit and behave) and the [Technical Decisions](formats.md#technical-decisions) log (why) together, so nothing is written twice. Inspect the confirmed checkout. Use the README, manifests, and configuration to fill in the current stack. Check that the stack supports the P0 stories, for example offline use or sync. Discuss open platform or deployment decisions with the user. Put rules that are not user needs, such as conflicts, retention and permission gates, under System Architecture Design → System rules.
 4. **Design Profile** — Turn the stories into screen intent and concrete screen designs. If source records are missing, use confirmed stories and local/chat drafts without creating placeholder records. Use the [direction review](#choose-a-visual-direction) when selecting or revisiting the visual direction. Prepare the [Design Profile content](formats.md#design-profile), then follow [Visuals](visuals.md#choose-the-path) for the drafts. Flag unresolved product behavior as a User Experiences decision and show which screen or state depends on it.
 
 **UserScreens** is retired as a separate document: its Feel/Flow/Show intent is now a section of Design Profile. If a project already has a `UserScreens` record, read it as a source, and offer to fold it into Design Profile. Create a new separate UserScreens document only if the user explicitly asks for one. An optional, user-requested [design export](formats.md#design-export) follows the reviewed Design Profile.
@@ -104,6 +105,15 @@ Use **story mapping** (Jeff Patton): lay the user's steps out in order, and writ
 
 The goal is to get the decisions that change the document with as few questions as possible. A question is **critical** when the answer changes what is built, who it is for, the scope, or how success is judged. If every reasonable answer would produce the same document, don't ask: pick a sensible default and say which one you picked.
 
+**Defaults are for implementation details, never for constraints.** Constraints are facts only the user knows, and every later decision rests on them. Always ask about them, even when a default seems obvious:
+- who builds and maintains it, and what they know
+- the weakest device or environment it must support
+- the money limit
+- the data it keeps, and whether any of it is personal
+- what later plans today's choices must not block
+
+A guessed constraint is a hidden decision.
+
 **How to ask**
 - **Highest level first.** Settle who and why before what and how. A wrong audience makes every later answer wrong.
 - **One decision per question.** Send one question, or a small batch of up to four independent ones with the host's question tool. Never stack sub-questions inside one question.
@@ -117,7 +127,7 @@ The goal is to get the decisions that change the document with as few questions 
 | --- | --- | --- |
 | Product Brief | Audience, why, value against alternatives, appetite, what is out, success | Formulas, UI details, frame rates, libraries |
 | User Experiences | Each need: who, trigger, how often, priority, what "done" looks like | Screen layout, edge cases nobody will hit |
-| Technical Stack | Platforms, data, hosting, performance budgets, technical risks | Product scope already settled in the Brief |
+| Technical Stack, Architecture and Decisions | Platforms, engine or framework, data, hosting, performance budgets, technical risks, the main parts and how they behave, and the alternatives for each big choice | Product scope already settled in the Brief; code-level detail |
 | Design Profile | Direction, the first screens, what catches the eye first | Behavior the stories haven't decided |
 
 Ask for the **direction**, not the detail, when precision isn't needed yet. Ask *"speed first, precision first, or balanced?"* rather than for the score formula.
@@ -135,7 +145,9 @@ Use the relevant subset for every selected document. Adapt the wording to the pr
 | Document | Starting question subset |
 | --- | --- |
 | Product Brief | Who is the main user, and in what situation? Why would they pick this over what they use today? What is one session or use, and what does it produce? What is the appetite for the first version, and what is explicitly out? How will you know the first version succeeded? |
-| Technical Stack | Which platforms must it support? What existing systems or integrations constrain it? What data/security needs matter? Where will it run? What scale, cost, or maintenance tradeoffs need a decision? Verify existing technology from the checkout. |
+| Technical Stack | Work in three tiers. **1. Look up, don't ask:** the existing stack from the checkout, platform rules from official docs, provider limits from their docs. **2. Constraints (always ask):** Who builds and maintains it, and what do they know? What is the weakest device it must run well on? What existing systems or accounts must it use? What is the money limit? What data does it keep, and is any of it personal? What must still work when something fails? What later plan must today's choices not block? **3. Decisions:** for each hard-to-reverse choice, offer the real alternatives with their costs and a recommendation (see Technical Decisions). |
+| Technical Decisions | For each hard-to-reverse choice: what forces it (requirements, budgets, constraints)? Which real alternatives exist? What does each cost? Which one does the user accept? |
+| System Architecture Design | Mostly worked out from the stories and stack, then checked with the user: Where does each part run, and what is outside the system? What are its main parts, and which story does each serve? What data does it keep, where, and for how long? Which modes or states does it have? What must happen on the main path, and when something fails or the page reloads? |
 | User Experiences | Which step of the core loop is this, and when exactly does the need arise? Who exactly hits it? What do they do today, and what does it cost them in time, mistakes or worry? How often does it happen? Is it Must (P0: without it the first version fails), Should (P1: next in line) or Could (P2: nice if there's room)? What would they notice that tells them it works? Which failure would they actually run into, and what must they be able to do then? Leave the remaining edge states to tickets. |
 | Design Profile | Which stories do the first screens serve? Feel: what should catch the eye first? Flow: what is the next action, and what can appear later? Show: what information is essential now? Which visual direction fits? How should widgets, controls, charts, and shared styles look? How should layouts adapt? Which interactions must the draft demonstrate before approval? Is this a small change (light path) or a new flow (full canvas)? |
 | Screen Inventory | Which screens, states, and devices need coverage? Which visuals already exist? What is missing? Which source journey or design does each visual represent? Is an HTML canvas or an explicitly requested still image needed? |

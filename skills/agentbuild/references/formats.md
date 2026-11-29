@@ -52,7 +52,162 @@ Keep alternatives only in section 4; section 2 describes the pain itself. A **li
 
 ### Technical Stack
 
-Cover target platforms, the application stack, data and integrations, local setup, deployment, evidence and open choices. Add a **System rules** section for behavior that users never ask for directly but the product must guarantee, such as revision conflicts, audit history, permission gates or data retention. These rules are not user stories; tickets cite them by heading.
+Use `document_type: architecture-topic` and the title `Technical Stack`. It answers **what we build on, and what limits it**, in one page: constraints, technologies, budgets and risks. It follows a trimmed arc42 structure plus the performance budgets of a game technical design document. How the parts fit together is in [System Architecture Design](#system-architecture-design); why each choice was made is in [Technical Decisions](#technical-decisions).
+
+- **Keep it current.** Rewrite it to match the accepted decisions; it doesn't keep history.
+- **Back every claim:** cite the checkout's manifests, config or README for existing technology, and the source of any platform rule.
+- **No open questions.** Product decisions and constraints are asked; a technical unknown is written as `Deferred to <document or ticket>`.
+
+```markdown
+State: Draft
+
+Sources: Product Brief (revision N), User Experiences (revision N). How the parts fit together is in System Architecture Design; why each choice was made is in Technical Decisions.
+
+## 1. Constraints
+- **Platform:** devices, browsers or OS versions, input.
+- **Hardware floor:** the weakest device that must work well.
+- **Builders:** who writes and maintains it, and what they know.
+- **Money:** the limit for hosting and services.
+- Other fixed limits from the Brief (time to first use, appetite, no server, …).
+
+## 2. Stack
+| Part | Choice | Decision |
+| --- | --- | --- |
+| <language, framework, storage, hosting, …> | <choice> | ADR-00N or — |
+
+## 3. Quality budgets
+| Measure | Budget | Decision |
+| --- | --- | --- |
+| <frame rate, load time, response time, size, …> | <measurable limit> | ADR-00N |
+
+## 4. Risks
+| Risk | Impact | What we do |
+| --- | --- | --- |
+| <what could go wrong> | <effect on users or the plan> | <mitigation or check> |
+
+## 5. Deferred
+- **<Unknown>:** *Deferred to <document or ticket>*.
+```
+
+### System Architecture Design
+
+Use `document_type: architecture-topic` and the title `System Architecture Design`. It answers **how the system is put together and how it behaves**. It follows the C4 model's context and component levels and arc42's building block, runtime and deployment views, drawn in the style of AWS architecture diagrams. Create it together with Technical Stack and Technical Decisions.
+
+- **Two AWS-style graphs, in fenced code blocks tagged `mermaid`:**
+  - **Overview** uses `architecture-beta`: nested groups for where things run (hosting, the user's device, the browser or app), with icon tiles for services and stores. It combines the context and deployment views. Labels can't contain punctuation such as apostrophes, and arrows can't carry labels, so explain each connection in one bullet below the graph.
+  - **Building blocks** uses `flowchart LR` with one dashed `subgraph` for the system boundary. Label every arrow with what flows along it, and color blocks with these classes:
+
+    ```text
+    classDef compute fill:#ED7100,stroke:#ED7100,color:#fff   processing and logic
+    classDef data fill:#7AA116,stroke:#7AA116,color:#fff      records, scoring, storage
+    classDef ui fill:#8C4FFF,stroke:#8C4FFF,color:#fff        screens and views
+    classDef external fill:#DD344C,stroke:#DD344C,color:#fff  hosting and outside services
+    classDef person fill:#fff,stroke:#232F3E,color:#232F3E    people
+    ```
+  - **States** uses `stateDiagram-v2`, only when the product has modes.
+  - **No sequence diagrams.** Runtime scenarios are short numbered lists.
+- **Check that every graph renders** with Mermaid 11 or newer before showing the draft. `architecture-beta` needs version 11, and a syntax error hides the whole graph. The AgentBoard reader may show graph source as code until it can draw Mermaid; the source stays readable.
+- **Top level only.** At most about ten building blocks; code-level detail belongs in tickets.
+- **Trace both ways.** Every block names the stories or system rules it serves, and every Must story is served by at least one block. Flag a block with no story as possible scope creep.
+- **Three to five scenarios:** the main success path, at least one failure or recovery, and anything the platform forces (reloads, lost permissions, going offline).
+
+````markdown
+State: Draft
+
+Sources: Technical Stack, Technical Decisions, User Experiences (revision N). What it's built with is in Technical Stack; why is in Technical Decisions.
+
+## 1. Overview
+```mermaid
+architecture-beta
+    group host(cloud)[Hosting]
+    service app(server)[App] in host
+
+    group device(internet)[User device]
+    service client(server)[Product] in device
+    service store(database)[Local storage] in device
+
+    app:R --> L:client
+    client:R <--> L:store
+```
+- **Hosting → product:** how it's built, deployed and delivered.
+- **Product ↔ storage:** what is kept there.
+- **Outside the system:** what it explicitly doesn't talk to.
+
+## 2. Building blocks
+```mermaid
+flowchart LR
+    user([User])
+    subgraph system["Product"]
+        a[B1 Block]
+        b[B2 Block]
+    end
+    user -->|what they do| a
+    a -->|what flows| b
+    classDef compute fill:#ED7100,stroke:#ED7100,color:#fff
+    classDef data fill:#7AA116,stroke:#7AA116,color:#fff
+    classDef person fill:#fff,stroke:#232F3E,color:#232F3E
+    class a compute
+    class b data
+    class user person
+    style system fill:#FFFFFF,stroke:#ED7100,stroke-dasharray: 4 3
+```
+| # | Block | Does | Serves |
+| --- | --- | --- | --- |
+| B1 | <name> | <one-line job> | <story numbers or rule> |
+
+## 3. Data
+| Record | Holds | Lives in | Written by | Read by | Kept until |
+| --- | --- | --- | --- | --- | --- |
+| <record> | <key fields> | <memory, storage, database> | <block> | <blocks> | <lifetime> |
+
+## 4. States (only if the product has modes)
+```mermaid
+stateDiagram-v2
+    [*] --> First
+    First --> Second: event
+```
+
+## 5. Runtime scenarios
+**S1. <Main success path>** (stories N–N)
+1. <Block> does … ; <Block> does …
+
+**S2. <Failure or recovery>** (story N)
+1. …
+
+## 6. System rules
+- Behavior users never ask for but the product must guarantee. Tickets cite these by heading.
+````
+
+### Technical Decisions
+
+Use `document_type: architecture-topic` and the title `Technical Decisions`, one per project. It is a log of **Architecture Decision Records** (Michael Nygard's format): why each important technical choice was made, what was given up, and what it costs. Create it together with Technical Stack.
+
+- **Record a decision** when it is hard to reverse, was chosen between real alternatives, or shapes several stories or tickets: engines, frameworks, storage, hosting, data formats, budgets. Library-level details don't need one.
+- **Never delete or rewrite an accepted decision.** When it changes, add a new ADR, set the old one to `Superseded by ADR-00N`, and update Technical Stack.
+- **Status** is `Proposed`, `Accepted`, `Superseded by ADR-00N` or `Deprecated`. A choice the user hasn't confirmed stays `Proposed`.
+- **Consequences list both sides:** `+` for what we gain and `−` for what it costs.
+- **Keep it reviewable:** an overview table first, then numbered ADRs of about six lines each. Tag each ADR with the feature it mainly affects, or "all features".
+
+```markdown
+State: Draft
+
+Why the important technical choices were made. Decisions are never deleted: a changed decision gets a new entry, and the old one is marked Superseded.
+
+## Overview
+| # | Decision | Status | Date |
+| --- | --- | --- | --- |
+| ADR-001 | Use Three.js for 3D rendering | Accepted | 2026-11-29 |
+
+## Decisions
+
+### ADR-001 · Use Three.js for 3D rendering
+**Accepted** · 2026-11-29 · course
+
+- **Context:** the forces at play: requirements, budgets and the user's stated constraints. Name the constraint each decision rests on.
+- **Decision:** what we chose, in one or two sentences.
+- **Alternatives:** each real option and why it lost.
+- **Consequences:** + what we gain. − what it costs or rules out.
+```
 
 ### User Experiences
 
@@ -131,7 +286,7 @@ This bar follows Bill Wake's INVEST checklist (Independent, Negotiable, Valuable
 | --- | --- |
 | A specific persona | It says only "a user". Name the situation that creates the need: *"someone interrupted by new tasks all day"*, not *"a worker"*. |
 | A real "so that" | The value repeats the feature ("so that I can search") or is missing. It must name a gain the person feels: time, confidence, fewer mistakes, less worry. |
-| A user need, not a system rule | It describes revisions, gates, storage or agent behavior. Move it to Technical Stack → System rules. |
+| A user need, not a system rule | It describes revisions, gates, storage or agent behavior. Move it to System Architecture Design → System rules. |
 | Starts with the situation | The sentence doesn't open with "When …", or the situation is vague (*"when using the app"*). Name the moment the need arises. |
 | One need, one trigger | It covers several personas or triggers, or needs sub-sections such as flow, privacy and recovery. Split it, or move the detail into tickets. |
 | Independent, or its dependency is stated | It only works after another story but doesn't say so. List it under "after" in the metadata line. Steps of one core loop may depend on each other; anything else should stand on its own. |

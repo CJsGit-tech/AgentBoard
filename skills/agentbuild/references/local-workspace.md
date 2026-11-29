@@ -19,6 +19,8 @@ Use this layout when the project has no established convention. Create document 
       drafts/
         product-brief.md
         technical-stack.md
+        system-architecture.md
+        technical-decisions.md
         user-experiences.md
         design-profile.md
         user-screens.md

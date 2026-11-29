@@ -42,7 +42,7 @@ Use the native `tags` array on documents and tickets.
 | Record | Required tags |
 | --- | --- |
 | User Experiences story | One `feature` tag, written in the story block (see [Formats](formats.md#user-experiences)). The document itself carries every feature tag its stories use. |
-| Product Brief, Technical Stack, Design Profile | Every feature tag the document covers. Leave a document untagged only if it really is project-wide, and say so in its description. |
+| Product Brief, Technical Stack, System Architecture Design, Technical Decisions, Design Profile | Every feature tag the document covers. Leave a document untagged only if it really is project-wide, and say so in its description. |
 | Ticket | The feature tag of every story it serves. Add `qa` or `decision` where that applies. |
 | Evidence (`review-evidence`, `screen-inventory`, `review-report`) | Copy the tags of the ticket it proves. |
 

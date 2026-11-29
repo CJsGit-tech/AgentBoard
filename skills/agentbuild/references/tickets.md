@@ -34,7 +34,7 @@ Write acceptance criteria in the native `criteria` field, not in the description
 1. **Three to five criteria per ticket, six at most.** Needing more means the ticket is too big: split it.
 2. **One observable check per criterion.** Use the form *"When ‹action or condition›, ‹observable result›."* If a sentence joins several outcomes with "and", or lists several states ("loading, empty, offline and failed"), it is several criteria. Keep the one that matters most for this slice and move the rest elsewhere.
 3. **Only what this ticket changes.** Behavior already covered by existing tests or earlier tickets is not re-tested here. That is what regression suites and `qa` tickets are for.
-4. **Edge states must be justified.** Include an empty, offline, failure or permission state only if the linked story's "Done when" or Open list names it, or the change creates a new way to fail. Do not invent edge states to look thorough.
+4. **Edge states must be justified.** Include an empty, offline, failure or permission state only if the linked story's "Done when" list names it, or the change creates a new way to fail. Do not invent edge states to look thorough.
 5. **Each criterion ends with how it will be verified.** The executing agent must be able to do that check in its environment:
 
 | Tag | Meaning | `evidence_required` |

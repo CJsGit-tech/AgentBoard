@@ -4,23 +4,51 @@ Use Markdown for readable text in chat and the repository. The AgentBoard reader
 
 ## Document templates
 
-New core documents start with the line `State: Draft`. Add `Open` beside unknown decisions. Keep this state in the document text.
+New core documents start with the line `State: Draft`. Do not leave product decisions open in a document: ask the user before saving (see [Asking good questions](planning.md#asking-good-questions)). Only a technical unknown that a later document or ticket owns may be written as `Deferred to <document or ticket>`.
 
 ### Product Brief
 
-Use `document_type: product-vision` and one current Product Brief per project. Use three sections. Every pain point names who has it, and every feature names the pain point it relieves and its priority.
+Use `document_type: product-vision` and one current Product Brief per project. A reader must be able to answer five questions from it: **What is this about? Why do we build it? Who will want it? How is it different? What does success look like?** Each numbered section answers one of them, and section 6 sets the boundaries.
+
+Keep it to one page: 1–5 one-line bullets or table rows per section.
+- **No feature list.** Stories in User Experiences hold the features.
+- **No open-decisions list.** Ask the user about missing product decisions before saving (see [Asking good questions](planning.md#asking-good-questions)). Technical unknowns go to Technical Stack.
+- **Mark guesses.** Label anything not stated by the user or backed by evidence *(assumption)*. Label your own suggestions *(proposed)* until the user confirms them.
 
 ```markdown
-## Product Overview
-One paragraph about the product, who it is for and the intended outcome.
+State: Draft
 
-## PainPoints
-- **Frequent traveller with 200+ saved places** — cannot find a saved spot while standing on the street; scrolls for minutes or gives up. Several times per trip.
+## 1. What is this about?
+One sentence: what it is and the core experience.
+- **Core loop or main workflow:** 3–4 verbs, for example "aim, shoot, beat the clock, retry".
+- **First version:** platform and scope, in one line.
+- **Later:** what comes after, if known.
 
-## Features & Value Proposition
-**Saved place search** (P0 · relieves: frequent traveller)
-- Find a saved spot in seconds, even when the list is long.
+## 2. Why we build this
+- **<Pain point>** *(evidence: <source> | assumption)*: what hurts and why it matters.
+
+## 3. Who will want this
+- **<The person, named by their situation>:** who they are and when the pain hits.
+- **What it costs them:** time, mistakes, worry or a lost chance.
+- **How often:** how often the pain or the use happens.
+- **Who to win first:** the early adopters.
+
+## 4. How it's different
+| Alternative | Why it falls short | What we offer |
+| --- | --- | --- |
+| How people cope today | <one line> | <one line> |
+
+## 5. What success looks like
+- **<Outcome>:** a measurable result, not a feature.
+
+## 6. Boundaries
+- **Appetite:** the time or size budget for the first version.
+- **Out of scope:** what the first version deliberately leaves out.
+- **Limitations:** fixed facts the design must respect.
+- **Rabbit holes:** tempting work to avoid, and the simpler choice to make instead.
 ```
+
+Keep alternatives only in section 4; section 2 describes the pain itself. A **limitation** is a fixed fact you design around (*"mouse look needs a click first"*). A **rabbit hole** is a risk that could eat the appetite (*"realistic bullet physics: use simple instant hits"*).
 
 ### Technical Stack
 
@@ -28,7 +56,7 @@ Cover target platforms, the application stack, data and integrations, local setu
 
 ### User Experiences
 
-Use `document_type: user-story` and the title `User Experiences` for the project's current document. Mark unresolved product choices **Open**. Keep file links out of the draft and saved content.
+Use `document_type: user-story` and the title `User Experiences` for the project's current document. Ask about unresolved product choices before saving instead of leaving them open. Keep file links out of the draft and saved content.
 
 Each story has a **stable ID**: `US-<feature-tag>-<short-slug>`, for example `US-search-saved-place`. Tickets, screens and reviews cite this ID, never a position number. IDs never change. When a story is retired, keep its ID with `Status: Retired` and do not reuse it. Group stories under their feature tag. Show shipping status with the `Status` line, not by moving the story to another section.
 
@@ -49,8 +77,6 @@ State: Draft
 - Done when
   - Typing part of a name or note shows the matching saved place first.
   - A search with no match says so and offers to search the map instead.
-- Open
-  - Whether results include places shared by friends.
 ```
 
 ### Story quality bar
@@ -64,7 +90,7 @@ Check every story against this list before showing the draft. Fix the story, or 
 | A user need, not a system rule | It describes revisions, gates, storage or agent behavior. Move it to Technical Stack → System rules. |
 | One need, one trigger | It covers several personas or triggers, or needs sub-sections such as flow, privacy and recovery. Split it, or move the detail into tickets. |
 | 2–4 "Done when" checks | It has more than four checks, or the checks name UI details such as breadcrumbs, colors or exact labels. Those belong in Design Profile or ticket criteria. |
-| Priority and frequency set | Either is missing. If the user is unsure, write **Open**, but ask once. |
+| Priority and frequency set | Either is missing. Ask the user; if they want to defer, leave the story out of this version instead of saving it half-decided. |
 | Tagged | There is no active feature tag. |
 
 Edge states such as offline, empty, slow or denied permission belong in a story only when the persona would really hit them in that trigger. Tickets own the rest.

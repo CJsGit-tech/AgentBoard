@@ -60,12 +60,12 @@ Use these titles and AgentBoard types for the four core documents in each projec
 
 | Title | Type | Inputs |
 | --- | --- | --- |
-| Product Brief | `product-vision` | Who it is for, their pain points, and the intended value. |
+| Product Brief | `product-vision` | What it is, why we build it, who wants it, how it differs, what success looks like, and its boundaries. |
 | User Experiences | `user-story` | Prioritized stories with stable IDs: who needs what, why, how often, and how they know it works. |
 | Technical Stack | `architecture-topic` | Confirmed platforms, languages, frameworks, data stores, local setup, deployment and system rules. Cite relevant manifests, config, or README paths from the verified checkout. |
 | Design Profile | `design-topic` | Screen intent (Feel, Flow, Show), concrete screen designs, shared visual choices, the narrative, drafts and the approved canvas publication. |
 
-Use the same lookup in Setup and Create Documents. Match the type and title in the selected project, ignoring case. Accept Product Vision and Tech Stack as established titles for the same two documents. If multiple records match, link the candidates with distinguishing details and ask which one to use before writing. Reuse the chosen ID and title. Use a leading `State: Draft` line in new core records. Mark unknown decisions **Open** and add evidence for existing stack claims. Those decisions block only work that depends on them.
+Use the same lookup in Setup and Create Documents. Match the type and title in the selected project, ignoring case. Accept Product Vision and Tech Stack as established titles for the same two documents. If multiple records match, link the candidates with distinguishing details and ask which one to use before writing. Reuse the chosen ID and title. Use a leading `State: Draft` line in new core records. Ask the user about missing product decisions before saving. Write technical unknowns as `Deferred to <document or ticket>` in the document that owns them. Add evidence for existing stack claims.
 
 ## Planning documents
 
@@ -75,7 +75,7 @@ For a feature, screen, or requirements change, follow [Change reviews](reviews.m
 
 Work through the selected documents one at a time in this order. Needs come before technology and design, because both should serve the stories. Use the [content formats](formats.md).
 
-1. **Product Brief** — Use project evidence to propose who it is for, their pain points and the intended value. Ask about the most important open decision first.
+1. **Product Brief** — The Brief must answer five questions: what this is about, why we build it, who wants it, how it differs, and what success looks like. Use project evidence first, then ask the [critical questions](#asking-good-questions), highest level first (who and why before what). Draft in the [Product Brief template](formats.md#product-brief), keep it to one page, and do not save it while a product decision is still unanswered.
 2. **User Experiences** — Start with the Product Brief's pain points. Each story starts from a person in a specific situation with a problem, not from a screen or a system rule. For each pain point, establish four things:
    - who has it, described by their situation
    - what they do today and what it costs them
@@ -90,11 +90,39 @@ Work through the selected documents one at a time in this order. Needs come befo
 
 For each document, share the starting point and use its own [question subset](#document-questions). Start with unresolved high-level context and decisions, then deepen the discussion with follow-ups based on the user's answers, examples, corrections, and earlier chat. Ask one focused question at a time and explain why it matters. The subsets are starting points, not a fixed questionnaire. Reuse known answers and inspect implementation facts directly; when the needed context is available, draft without an extra question.
 
-Prepare selected documents in the [local workspace](local-workspace.md) and show them in chat with file links, or work entirely in chat/IDE when requested. Mark deferred decisions **Open**. Saving follows the approval rule in [SKILL.md](../SKILL.md). Explain changes to agreed scope through the scope-confirmation flow. Verify saved records and complete their impact reviews. If the user skips a document, move on. Show proposed replacements of human-approved decisions before applying them.
+Prepare selected documents in the [local workspace](local-workspace.md) and show them in chat with file links, or work entirely in chat/IDE when requested. Ask for missing product decisions before presenting the draft. Saving follows the approval rule in [SKILL.md](../SKILL.md). Explain changes to agreed scope through the scope-confirmation flow. Verify saved records and complete their impact reviews. If the user skips a document, move on. Show proposed replacements of human-approved decisions before applying them.
 
 For a preview that may be saved, persist the target ID and revision, or that the target is missing, in the local draft metadata described in [Local workspace](local-workspace.md#location-map-and-draft-baselines). Include any source record revisions the draft depends on. Before saving that preview, compare its baseline with the current records. If a revision changed or a previously missing target now exists, read the changes and refresh the draft and impact review. Ask only if the refreshed proposal changes the agreed scope or needs a missing decision. Use the verified baseline revision for the save and handle conflicts the same way. Update the intended record in place and report its link and verified revision.
 
 User Experiences uses a standard User Story record. Repeat its exact-title lookup immediately before creating it so an existing record can be reused. Read project constraints before choosing devices, a stack, or a deployment target. If the user selects Tag Catalog, follow the [catalog and assignment rules](tags.md).
+
+## Asking good questions
+
+The goal is to get the decisions that change the document with as few questions as possible. A question is **critical** when the answer changes what is built, who it is for, the scope, or how success is judged. If every reasonable answer would produce the same document, don't ask: pick a sensible default and say which one you picked.
+
+**How to ask**
+- **Highest level first.** Settle who and why before what and how. A wrong audience makes every later answer wrong.
+- **One decision per question.** Send one question, or a small batch of up to four independent ones with the host's question tool. Never stack sub-questions inside one question.
+- **Give concrete options.** Offer 2–4 options, each with its consequence in one line, and put your recommendation first. *"Chrome only, Chrome and Firefox, or every desktop browser including Safari?"* beats *"Which browsers?"*.
+- **Say why it matters,** in one line, so the user can judge how carefully to answer.
+- **Read before asking.** Don't ask what the checkout, the saved documents or earlier answers already say.
+
+**Stay at the document's level**
+
+| Document | Ask about | Don't ask about (it belongs elsewhere) |
+| --- | --- | --- |
+| Product Brief | Audience, why, value against alternatives, appetite, what is out, success | Formulas, UI details, frame rates, libraries |
+| User Experiences | Each need: who, trigger, how often, priority, what "done" looks like | Screen layout, edge cases nobody will hit |
+| Technical Stack | Platforms, data, hosting, performance budgets, technical risks | Product scope already settled in the Brief |
+| Design Profile | Direction, the first screens, what catches the eye first | Behavior the stories haven't decided |
+
+Ask for the **direction**, not the detail, when precision isn't needed yet. Ask *"speed first, precision first, or balanced?"* rather than for the score formula.
+
+**Using the answers**
+- If an answer is about something other than what you asked (for example, it describes the game mode rather than the player), record what it decides. Then re-ask the missing part once, in a different way.
+- Label anything you add without the user's input *(proposed)* or *(assumption)*, and confirm it before saving.
+- **Stop asking** when every section can be written without guessing.
+- **Never save a product decision as "Open".** If the user wants to postpone a decision, write it under Out of scope or as an *(assumption)* to test.
 
 ## Document questions
 
@@ -102,7 +130,7 @@ Use the relevant subset for every selected document. Adapt the wording to the pr
 
 | Document | Starting question subset |
 | --- | --- |
-| Product Brief | Who is it for? What problem matters most? What outcome would help? What belongs in the first scope? How will success be recognized? |
+| Product Brief | Who is the main user, and in what situation? Why would they pick this over what they use today? What is one session or use, and what does it produce? What is the appetite for the first version, and what is explicitly out? How will you know the first version succeeded? |
 | Technical Stack | Which platforms must it support? What existing systems or integrations constrain it? What data/security needs matter? Where will it run? What scale, cost, or maintenance tradeoffs need a decision? Verify existing technology from the checkout. |
 | User Experiences | Who exactly hits this problem, and in what situation? What do they do today, and what does it cost them in time, mistakes or worry? How often does it happen? Is it P0 (without it the product fails its purpose), P1 (needed soon) or P2 (nice to have)? What would they notice that tells them it works? Which failure would they actually run into, and what must they be able to do then? Leave the remaining edge states to tickets. |
 | Design Profile | Which stories do the first screens serve? Feel: what should catch the eye first? Flow: what is the next action, and what can appear later? Show: what information is essential now? Which visual direction fits? How should widgets, controls, charts, and shared styles look? How should layouts adapt? Which interactions must the draft demonstrate before approval? Is this a small change (light path) or a new flow (full canvas)? |

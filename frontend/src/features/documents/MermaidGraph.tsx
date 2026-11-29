@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useState, type CSSProperties } from "react";
 import { graphLabel } from "./mermaid-graph";
 
 type MermaidApi = typeof import("mermaid").default;
@@ -13,6 +13,9 @@ function loadMermaid(): Promise<MermaidApi> {
       suppressErrorRendering: true,
       theme: "neutral",
       fontFamily: "Inter, system-ui, sans-serif",
+      // Draw at natural size; the reader frame scrolls wide graphs instead of shrinking their text.
+      ...Object.fromEntries(["flowchart", "state", "sequence", "architecture", "class", "er", "gantt", "journey", "c4", "pie", "mindmap", "timeline"]
+        .map(kind => [kind, { useMaxWidth: false }])),
     });
     return mermaid;
   }).catch(error => { loader = undefined; throw error; });
@@ -39,9 +42,12 @@ export function MermaidGraph({ source, line, info, context }: { source: string; 
   }, [id, source]);
 
   if (state.status === "ready") {
+    // The natural width lets CSS shrink a wide graph only so far before the frame scrolls.
+    const width = Number(/^<svg\b[^>]*?\swidth="([\d.]+)"/.exec(state.svg)?.[1]) || undefined;
     // Mermaid's strict security level sanitizes the SVG it returns.
     return <figure className="reader-graph" data-md-line={line} data-md-info={info} tabIndex={0} role="img"
-      aria-label={graphLabel(source, context)} dangerouslySetInnerHTML={{ __html: state.svg }}/>;
+      aria-label={graphLabel(source, context)} style={width ? { "--graph-width": width + "px" } as CSSProperties : undefined}
+      dangerouslySetInnerHTML={{ __html: state.svg }}/>;
   }
   const failed = state.status === "failed";
   const code = <pre data-md-line={failed ? undefined : line} data-md-info={failed ? undefined : info} tabIndex={0} aria-label="Code example" aria-busy={state.status === "loading" || undefined}><code>{source}</code></pre>;

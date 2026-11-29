@@ -18,5 +18,6 @@ test('a drawn graph is named by its title or kind and its section', () => {
   assert.equal(graphLabel('%% note\nstateDiagram-v2\n  [*] --> Idle', 'Lifecycle'), 'Lifecycle: State diagram');
   assert.equal(graphLabel('sequenceDiagram\n  accTitle: Sign in\n  A->>B: hi'), 'Sign in');
   assert.equal(graphLabel('---\ntitle: Context\n---\ngraph TD\n A-->B'), 'Flowchart');
+  assert.equal(graphLabel('architecture-beta\n  service db(database)[DB]', 'Overview'), 'Overview: Architecture diagram');
   assert.equal(graphLabel('nonsense'), 'Diagram');
 });

@@ -17,6 +17,7 @@ const kinds: [RegExp, string][] = [
   [/^mindmap\b/, "Mind map"],
   [/^timeline\b/, "Timeline"],
   [/^C4\w*\b/, "C4 diagram"],
+  [/^architecture(-beta)?\b/, "Architecture diagram"],
 ];
 
 /** Accessible name for a rendered graph: its accTitle if given, else its kind, plus the section it sits in. */

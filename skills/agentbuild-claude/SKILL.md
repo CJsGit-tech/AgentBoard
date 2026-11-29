@@ -28,11 +28,11 @@ Match the request to one command, ignoring case and accepting the hyphenated spe
 
 With no command, show the [command guide](references/commands.md) and stop. Later replies supply details for the active command. A new workflow starts only when the user names one of the four. Impact reviews and scope checks are part of the active workflow, as is local screen drafting when Create Documents prepares a Design Profile.
 
-For live work also read [Connection](references/connection.md) and [Records](references/records.md). Use [Tags](references/tags.md) to find related records and before saving tagged records; Create Documents owns the catalog.
+For live work also read [Connection](references/connection.md) and [Records](references/records.md). Read [Tags](references/tags.md) before saving any document, ticket or evidence record: every one needs at least one active tag, and saving an untagged record is a defect to report. Setup and Create Documents propose catalog changes.
 
 ## Rules for every workflow
 
-**Approval.** Prepare documents and designs as local drafts or in chat first. Present the exact version, apply feedback, then save or upload only the version the user approves. Reuse approval already given for that version. An approval covers what the user saw: a changed draft needs a new one. For "chat only", create no local files and report only what was done.
+**Approval.** This is the one approval rule; reference files point here. Prepare documents and designs as local drafts or in chat first. Present the exact version, apply feedback, then save or upload only the version the user approves. Reuse approval already given for that exact version without asking again. An approval covers what the user saw: a changed draft needs a new one. A workflow command alone never approves saving unfinished documents or designs. For "chat only", create no local files and report only what was done.
 
 **Scope.** For feature or screen changes, and for new or changed tickets, compare the work with the latest content of linked documents, not link labels. Ask about scope only when the agreed scope changes. The user decides; record their exact words and a chat reference. Keep findings with the draft until record writes are authorized, then log them with the review tools. Gates for In progress, Done, editing runs and publication are in [Change reviews](references/reviews.md). Pause your own edits when a hold appears; AgentBoard cannot stop this session.
 

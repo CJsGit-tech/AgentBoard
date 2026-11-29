@@ -23,16 +23,17 @@ checks = load('checks', 'check-skills.py')
 
 class DistributionTests(unittest.TestCase):
     def test_cli_scope_resolution(self):
-        for host, directory in [('codex', '.agents'), ('claude', '.claude')]:
-            for scope in ('project', 'personal'):
-                with self.subTest(host=host, scope=scope), tempfile.TemporaryDirectory() as scratch:
-                    base = Path(scratch)
-                    command = [sys.executable, str(SCRIPTS / 'install-skill.py'), 'install',
-                               '--host', host, '--scope', scope, '--project', str(base / 'project')]
-                    result = subprocess.run(command, env={**os.environ, 'HOME': str(base)}, capture_output=True, text=True)
-                    self.assertEqual(result.returncode, 0, result.stderr)
-                    parent = base / 'project' if scope == 'project' else base
-                    self.assertTrue((parent / directory / 'skills/agentbuild/SKILL.md').is_file())
+        cases = {('codex', 'project'): '.agents', ('codex', 'personal'): '.codex',
+                 ('claude', 'project'): '.claude', ('claude', 'personal'): '.claude'}
+        for (host, scope), directory in cases.items():
+            with self.subTest(host=host, scope=scope), tempfile.TemporaryDirectory() as scratch:
+                base = Path(scratch)
+                command = [sys.executable, str(SCRIPTS / 'install-skill.py'), 'install',
+                           '--host', host, '--scope', scope, '--project', str(base / 'project')]
+                result = subprocess.run(command, env={**os.environ, 'HOME': str(base)}, capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                parent = base / 'project' if scope == 'project' else base
+                self.assertTrue((parent / directory / 'skills/agentbuild/SKILL.md').is_file())
 
     def test_symlink_is_not_removed(self):
         with tempfile.TemporaryDirectory() as scratch:

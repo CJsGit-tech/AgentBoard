@@ -24,7 +24,7 @@ Use `assess_change_review(id, revision, assessment)` with:
     {
       "document_id": "<document-from-the-snapshot>",
       "outcome": "No update needed",
-      "reason": "User Story 3 requires an error beside an invalid field. The existing story covers this fix."
+      "reason": "US-places-edit-details requires an error beside an invalid field. The existing story covers this fix."
     }
   ]
 }
@@ -35,7 +35,7 @@ Give exactly one finding for every snapshot document. Use `No update needed` or 
 | Result | Next step |
 | --- | --- |
 | Ready | Continue authorized work without another confirmation. |
-| Needs updates | Prepare affected document updates locally, save the reviewed version when approved, then read and assess the new current reviews. Reuse approval already given for that version. |
+| Needs updates | Prepare affected document updates locally, save them under the approval rule, then read and assess the new current reviews. |
 | Unclear | Collect the missing product decision or evidence. Continue independent work where possible. |
 | Awaiting confirmation | Explain the exact scope difference in chat. Wait for the user's decision, then record their exact words and conversation reference. |
 | Confirmed | Continue the confirmed scope after required document updates and other impact checks are complete. |

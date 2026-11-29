@@ -8,81 +8,105 @@ New core documents start with the line `State: Draft`. Add `Open` beside unknown
 
 ### Product Brief
 
-Use `document_type: product-vision` and one current Product Brief per project. Use three sections.
+Use `document_type: product-vision` and one current Product Brief per project. Use three sections. Every pain point names who has it, and every feature names the pain point it relieves and its priority.
 
 ```markdown
 ## Product Overview
-One paragraph about the product, audience and intended outcome.
+One paragraph about the product, who it is for and the intended outcome.
 
 ## PainPoints
-- A specific problem the user faces.
+- **Frequent traveller with 200+ saved places** — cannot find a saved spot while standing on the street; scrolls for minutes or gives up. Several times per trip.
 
 ## Features & Value Proposition
-**Saved place search**
-- Users can find a saved spot when their list grows.
+**Saved place search** (P0 · relieves: frequent traveller)
+- Find a saved spot in seconds, even when the list is long.
 ```
 
 ### Technical Stack
 
-Cover target platforms, the application stack, data and integrations, local setup, deployment, evidence, and open choices.
+Cover target platforms, the application stack, data and integrations, local setup, deployment, evidence and open choices. Add a **System rules** section for behavior that users never ask for directly but the product must guarantee, such as revision conflicts, audit history, permission gates or data retention. These rules are not user stories; tickets cite them by heading.
 
 ### User Experiences
 
-Use `document_type: user-story` and the title `User Experiences` for the project's current document. Use the numbered block below for every user story in a draft or saved document. Continue the numbering across sections. When the document covers existing and planned features, put verified current stories first and planned stories after. Use observable validation checks for the journey and any relevant blocked or recovery states. Mark unresolved product choices **Open**. Keep file links out of the draft and saved content.
+Use `document_type: user-story` and the title `User Experiences` for the project's current document. Mark unresolved product choices **Open**. Keep file links out of the draft and saved content.
+
+Each story has a **stable ID**: `US-<feature-tag>-<short-slug>`, for example `US-search-saved-place`. Tickets, screens and reviews cite this ID, never a position number. IDs never change. When a story is retired, keep its ID with `Status: Retired` and do not reuse it. Group stories under their feature tag. Show shipping status with the `Status` line, not by moving the story to another section.
 
 ```markdown
 State: Draft
 
-## Current features
+## search — Search
 
-### User Story 1:
-
-- Description
-  - As a user, I want to see the latest run status so I know when work needs my attention.
-- Validation
-  - The run shows its current status and last reported time.
-  - If updates stop, the last report remains visible.
+### US-search-saved-place · Find a saved place while out
+- Status: Shipped | Planned | Retired
+- Priority: P0
+- Tag: search
+- Story
+  - As a **frequent traveller with hundreds of saved places**,
+  - I want to **find one by name, note or list in a few keystrokes**,
+  - so that **I can decide where to go while standing on the street instead of scrolling for minutes**.
+- Trigger and frequency: while out, several times per trip.
+- Done when
+  - Typing part of a name or note shows the matching saved place first.
+  - A search with no match says so and offers to search the map instead.
+- Open
+  - Whether results include places shared by friends.
 ```
+
+### Story quality bar
+
+Check every story against this list before showing the draft. Fix the story, or tell the user why it fails a rule. Do not save a story that fails one silently.
+
+| Rule | Fails when |
+| --- | --- |
+| A specific persona | It says only "a user". Name the situation that creates the need: *"someone interrupted by new tasks all day"*, not *"a worker"*. |
+| A real "so that" | The value repeats the feature ("so that I can search") or is missing. It must name a gain the person feels: time, confidence, fewer mistakes, less worry. |
+| A user need, not a system rule | It describes revisions, gates, storage or agent behavior. Move it to Technical Stack → System rules. |
+| One need, one trigger | It covers several personas or triggers, or needs sub-sections such as flow, privacy and recovery. Split it, or move the detail into tickets. |
+| 2–4 "Done when" checks | It has more than four checks, or the checks name UI details such as breadcrumbs, colors or exact labels. Those belong in Design Profile or ticket criteria. |
+| Priority and frequency set | Either is missing. If the user is unsure, write **Open**, but ask once. |
+| Tagged | There is no active feature tag. |
+
+Edge states such as offline, empty, slow or denied permission belong in a story only when the persona would really hit them in that trigger. Tickets own the rest.
 
 ### Design Profile
 
-Design Profile is the screen-design deliverable. Prepare its written design decisions and build the concrete screens as local drafts using the [Visuals contract](visuals.md). For an explicit chat-only request, prepare the design specification in chat and defer runnable file-based drafts. Review the package locally or in chat/IDE, then save the approved written profile as `design-topic` and upload the approved canvas as its attachment. UserScreens provides the Feel/Flow/Show intent; Design Profile realizes it through concrete layout, widgets, styling, interactions, and states.
+Design Profile is the single source of truth for how screens look and behave. It holds the screen intent (previously a separate UserScreens document), the shared visual decisions and the concrete designs. Prepare it locally or in chat, then save the approved text as `design-topic` and upload the approved canvas or screenshots to it (see [Visuals](visuals.md#choose-the-path)). Tag it with every feature tag its screens serve.
 
-- **Design intent and sources** — Identify the journeys and UserScreens blocks being realized, selected screens, devices, and states. Local/chat sources are valid during preparation; preserve their baselines without inventing record IDs.
-- **Shared visual decisions** — Record the selected [visual direction](planning.md#choose-a-visual-direction), palette, typography, spacing, component appearance, and accessibility rules once and reuse them across screens.
-- **Screen realization** — Specify composition, widget anatomy, button placement, information density, charts, progressive disclosure, and interaction states. Explain how the visible choices satisfy each screen's Feel/Flow/Show intent rather than duplicating the full UserScreens description.
-- **Local drafts and rationale** — Link the narrative and runnable screen drafts, identify illustrative data, and explain the principles behind important choices. Use the [local build procedure](visuals.md#build-the-local-draft).
-- **Review and publication** — Incorporate feedback in the local version. Record the verified publication reference only after approval and successful upload; use the [publication procedure](visuals.md#publish-and-verify).
+Use these sections in this order:
 
-### UserScreens
-
-When requested, prepare a separate document titled `UserScreens` with `document_type: design-topic`. Describe how the app should look, feel, and behave through three core dimensions: **Feel (Visual Hierarchy)** sets focal points, contrast, and layout structure; **Flow (User Experience & Progressive Disclosure)** guides tasks and reveals information/actions when needed; **Show (Information & Visual Density)** balances useful detail and scannability without clutter. Use User Experiences and conversation decisions, whether local or saved. Put verified current screens before planned screens and continue numbering across sections. Keep explicit user constraints and observable behavior here; Design Profile supplies the concrete screen designs. Prepare and review this document locally or in chat before saving the approved version.
+1. **Sources** — The story IDs and devices covered, and the source revisions. Local/chat sources are valid during preparation; keep their baselines without inventing record IDs.
+2. **Shared visual decisions** — The selected [visual direction](planning.md#choose-a-visual-direction), palette, typography, spacing, component appearance and accessibility rules, written once and reused by every screen.
+3. **Screens** — One block per screen, as below. Give each screen a stable ID, `SCR-<slug>`, and list the story IDs it serves. A screen that serves no story is either a missing story or scope creep: flag it and do not quietly design it. Use a `Status` line instead of reordering or renumbering screens. List only the states the served stories or their tickets name.
+4. **Drafts and publication** — Links to the narrative, drafts and the verified publication, recorded only after approval and a successful upload.
 
 ```markdown
-State: Draft
+### SCR-dashboard · Dashboard
 
-### Screen 1:
-
-- Description
-  - Dashboard. Help users see project progress and choose what needs attention.
-- Feel (Visual Hierarchy)
-  - Make completion and urgent work the first focal points; group supporting details below.
-- Flow (User Experience & Progressive Disclosure)
-  - Let users open a milestone for its tickets; reveal editing actions when an item is selected.
-- Show (Information & Visual Density)
-  - Show completion, ticket counts, and blockers first; defer detailed activity until requested.
-- Validation
-  - The progress display includes a completed ticket count.
-  - Users can find blocked work and open its details without scanning the full activity history.
+- Status: Shipped
+- Serves: US-progress-attention, US-progress-overdue
+- Purpose
+  - Help people see progress and choose what needs attention.
+- Feel (what catches the eye first)
+  - Completion and urgent work lead; supporting details sit below.
+- Flow (next action, and what appears later)
+  - Open a milestone for its tickets; editing actions appear once an item is selected.
+- Show (what is essential now)
+  - Completion, ticket counts and blockers first; activity history only on request.
+- States: default, no tickets yet
+- Design
+  - Composition, widget anatomy, button placement and density, written as concretely as the narrative in [Visuals](visuals.md#design-narrative).
 ```
+
+A legacy `UserScreens` document is a source for this profile. When you fold it in, keep its screen IDs and say in the profile's change note which revision you merged.
 
 ### Design export
 
-Only when the user requests a local `DESIGN.md` export, write the Design Profile's visual rules into the confirmed project checkout. A local/chat draft is a valid source; identify its local snapshot, or record the exact revision when using a saved record. Refresh the export when those rules change. Use UserScreens to brief individual mockups. Keep the export local until storage is approved; exporting does not require uploading its source documents. No external design CLI or service is required.
+Only when the user requests a local `DESIGN.md` export, write the Design Profile's visual rules into the confirmed project checkout. A local/chat draft is a valid source; identify its local snapshot, or record the exact revision when using a saved record. Refresh the export when those rules change. Use the profile's screen blocks to brief individual mockups. Keep the export local until storage is approved; exporting does not require uploading its source documents. No external design CLI or service is required.
 
 ### Screen Inventory
 
-For HTML visuals, attach the canvas to Design Profile with a change note and exact source revisions. Follow the [local review and publication flow](visuals.md). For requested still images, use a `screen-inventory` with screen names, states, devices, sources and upload-ready JPG paths. Follow [JPG image uploads](image-uploads.md).
+For HTML visuals, attach the canvas to Design Profile with a change note and exact source revisions. Follow the [local review and publication flow](visuals.md). For requested still images, use a `screen-inventory` with `SCR-` IDs, states, devices, sources and upload-ready JPG paths. Name and tag it as described in [Tags](tags.md#naming-evidence-documents). Follow [JPG image uploads](image-uploads.md).
 
 ## Ticket payload example
 
@@ -92,23 +116,28 @@ Send this to `create_record` after verifying all fixture IDs in the real project
 {
   "kind": "tickets",
   "fields": {
-    "name": "Show an empty state for unmatched place searches",
+    "name": "PM-40 · Empty state for unmatched saved-place searches",
     "project": "P-123456789abc",
     "milestone": "M-123456789abc",
     "status": "Planned",
     "work_type": "BUILD",
     "execution_role": "FE",
-    "tags": ["saved-places"],
+    "tags": ["search"],
     "role": "R-123456789abc",
     "documents": ["D-123456789abc"],
-    "description": "Outcome: show a clear empty state.\nAcceptance: an unmatched query shows the message and a clear button."
+    "description": "**Outcome:** People know immediately when no saved place matches, and can widen the search.\n**Serves:** US-search-saved-place\n**Out of scope:** offline search (PM-31)\n**Depends on:** PM-05",
+    "criteria": [
+      {"id": "no-match-message", "text": "When a search matches no saved place, the list shows a no-match message instead of an empty list. [sim]", "evidence_required": true, "design": {"document_id": "D-223456789abc", "version": 3}},
+      {"id": "search-map-action", "text": "When the no-match message is shown, tapping Search the map runs the same query on the map. [sim]", "evidence_required": true},
+      {"id": "query-kept", "text": "When the no-match message is shown, the query stays in the field and can be edited. [auto]", "evidence_required": false}
+    ]
   }
 }
 ```
 
-Use live milestone, role, and Context document IDs for saved tickets. Use the example tag only when the project catalog contains that active ID and it applies to the ticket. See [managed tags](tags.md).
+Use live milestone, role, Context document and Design Profile IDs for saved tickets. Use the example tag only when the project catalog contains that active ID and it applies to the ticket. See [Tags](tags.md) and the [criteria rules](tickets.md#write-bounded-criteria).
 
-For a criterion-level handoff, save `criteria` after reading the ticket schema. Each criterion has a stable `id` and observable `text`. Set `evidence_required` when completion depends on proof. Pin `design` with the reviewed publication's `document_id` and `version`. After saving each relevant evidence document as a ticket Output, record verified targets within the matching criterion:
+Criteria are written when the ticket is filed. During the evidence handoff, keep their IDs and text unchanged. After saving each relevant evidence document as a ticket Output, record verified targets within the matching criterion:
 
 - Report proof uses `kind: report`, `document_id`, the current `revision`, and an optional zero-based `section_line` for the relevant Markdown heading.
 - Screenshot proof uses `kind: screenshot`, `document_id`, and the exact `filename` and `digest` returned by readback.

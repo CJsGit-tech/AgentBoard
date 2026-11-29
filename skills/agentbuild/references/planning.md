@@ -2,29 +2,68 @@
 
 ## Project structure
 
-**Setup** reuses a uniquely matched project or creates it when the supplied name has no match. The Setup command authorizes project creation and initialization of missing default roles. Ask for the project name if no project was identified or the supplied ID cannot be found. If a name matches multiple projects, link the candidates and use a checkout path or other distinguishing detail to help the user choose. If the user provides a local checkout, verify it and save it on the project as `checkout_path`. Reuse an existing mapping. Initialize the six default roles where missing and preserve customized role instructions. Check the [core documents](#core-documents) and link the matches or mark them Missing or Needs selection. Read back newly saved project and role records. Document creation and revision belong to Create Documents.
+**Setup** reuses a uniquely matched project or creates it when the supplied name has no match. The Setup command authorizes project creation and initialization of missing default roles. If a name matches multiple projects, link the candidates and use a checkout path or other distinguishing detail to help the user choose. Ask for the project name if no project was identified or the supplied ID cannot be found. If the user asked for a new project without naming it, propose a name and wait for confirmation before creating it: the name appears on every link and report. If the user provides a local checkout, verify it and save it on the project as `checkout_path`. Reuse an existing mapping. Read back newly saved project and role records. Document creation and revision belong to Create Documents.
 
 Resolve and prepare the [local planning workspace](local-workspace.md). Reuse the verified checkout or local project folder supplied by the user. Create missing draft, visual, and evidence directories and report their absolute paths. Setup authorizes these local steps without an extra confirmation. If no local folder can be identified, ask for one while continuing independent project checks. Do not infer the folder from the AgentBoard server checkout, create placeholder documents, or require a Docker mount for host-side planning.
 
-| Default role | Starting instructions |
+### Default roles
+
+Role instructions are prompts: agents read them on every run in that role, so every word becomes behavior. Create missing roles with exactly this name, description and instruction.
+
+| Role | Description | Instructions |
+| --- | --- | --- |
+| Product Manager | Product direction, user outcomes, and requirements. | Clarify who has which problem, how often and how much it costs them. Write prioritized stories with stable IDs. Slice accepted stories into tickets with a few bounded, verifiable criteria. |
+| Solution Architect | Application structure, interfaces, data, and technical tradeoffs. | Inspect the code and constraints. Record the architecture, interfaces, data and tradeoffs the current stories need, with evidence and open decisions. |
+| Product Designer | User journeys, interaction design, visual design, and accessibility. | Design the screens the approved stories need, for the target devices. Specify only the states those stories and tickets name; propose any other state instead of drawing it. |
+| Frontend Programmer | Native and web interface implementation. | Implement the ticket's UI in the confirmed checkout and stack. Verify each criterion the way its tag says. Report other problems you notice as notes; do not widen the ticket. |
+| Backend Programmer | Data, services, and API implementation. | Implement the ticket's API, data or service change and preserve compatibility. Verify each criterion the way its tag says. Report other problems you notice as notes; do not widen the ticket. |
+| Code Reviewer | Evidence-based review of artifacts and changes. | Review the change against the ticket's criteria and Out of scope line. Report findings with evidence, severity and a suggested fix. Flag work outside the ticket as scope creep. |
+
+Keep role instructions that the user customized. A role whose instructions exactly match one of the **previous defaults** below was never customized: show the old and new text side by side and offer to update it. Update only after the user agrees.
+
+<details>
+<summary>Previous defaults</summary>
+
+- Product Manager: "Clarify the product, users and outcomes. Write concise vision and stories. Turn accepted scope into testable tickets."
+- Solution Architect: "Inspect the code and constraints. Record architecture, interfaces, data and tradeoffs, with evidence and open decisions."
+- Product Designer: "Use the approved user journeys and target devices. Specify screen states, interactions and accessibility requirements."
+- Frontend Programmer: "Implement the authorized UI in the confirmed checkout and stack. Verify the full affected interface and user flows."
+- Backend Programmer: "Implement the authorized API, data or service changes. Preserve compatibility and verify errors and data integrity."
+- Code Reviewer: "Review the supplied artifact or change against its requirements. Report findings with evidence, severity and suggested fixes."
+
+</details>
+
+### Health check
+
+Check the [core documents](#core-documents) and link the matches or mark them Missing or Needs selection. Existing is not the same as usable, so also report these signals. Fixing them is optional and happens only when the user approves:
+
+- **Tag Catalog.** Look for the [Tag Catalog](tags.md). If it is missing and User Experiences exists, propose feature tags taken from the stories and save the catalog after approval. If User Experiences is also missing, say that tags come after Create Documents.
+- **Tag coverage.** Count the documents and tickets that have no tag. If there are any, offer the [backfill](tags.md#backfilling-an-untagged-project).
+- **Story quality.** Count the stories without a [stable ID](formats.md#user-experiences), a specific persona or a priority. Count the tickets that cite stories by number ("User Story 3") or by range ("1–13", "all"); those references break when stories move. Recommend Create Documents; Setup does not edit documents.
+- **Ticket criteria.** Count the open tickets whose acceptance criteria live in the description instead of the `criteria` field. Recommend reworking them with Create Tickets.
+
+### Report and next step
+
+Report the project, roles, local folders and health check with links. End with **one** recommended next command, based on what is missing:
+
+| State | Next step |
 | --- | --- |
-| Product Manager | Clarify the product, users and outcomes. Write concise vision and stories. Turn accepted scope into testable tickets. |
-| Solution Architect | Inspect the code and constraints. Record architecture, interfaces, data and tradeoffs, with evidence and open decisions. |
-| Product Designer | Use the approved user journeys and target devices. Specify screen states, interactions and accessibility requirements. |
-| Frontend Programmer | Implement the authorized UI in the confirmed checkout and stack. Verify the full affected interface and user flows. |
-| Backend Programmer | Implement the authorized API, data or service changes. Preserve compatibility and verify errors and data integrity. |
-| Code Reviewer | Review the supplied artifact or change against its requirements. Report findings with evidence, severity and suggested fixes. |
+| No Product Brief or User Experiences | Create Documents → Product Brief, then User Experiences |
+| Stories exist but fail the quality bar, or no Tag Catalog | Create Documents → User Experiences |
+| No Technical Stack or Design Profile | Create Documents → the missing one |
+| Documents ready, no tickets for P0 stories | Create Tickets for the P0 stories |
+| Open tickets without native criteria | Create Tickets to rework them |
 
 ## Core documents
 
-Use these titles and AgentBoard types for the four core documents in each project.
+Use these titles and AgentBoard types for the four core documents in each project, in this order.
 
 | Title | Type | Inputs |
 | --- | --- | --- |
-| Product Brief | `product-vision` | Product concept, target users, pain points, and intended value. |
-| Technical Stack | `architecture-topic` | Confirmed platforms, languages, frameworks, data stores, local setup and deployment. Cite relevant manifests, config, or README paths from the verified checkout. |
-| User Experiences | `user-story` | User journeys, expected behavior, key decisions, and the states the experience must handle. |
-| Design Profile | `design-topic` | Concrete screen designs, shared visual choices, narrative, local React/Mantine drafts, and the approved canvas publication. |
+| Product Brief | `product-vision` | Who it is for, their pain points, and the intended value. |
+| User Experiences | `user-story` | Prioritized stories with stable IDs: who needs what, why, how often, and how they know it works. |
+| Technical Stack | `architecture-topic` | Confirmed platforms, languages, frameworks, data stores, local setup, deployment and system rules. Cite relevant manifests, config, or README paths from the verified checkout. |
+| Design Profile | `design-topic` | Screen intent (Feel, Flow, Show), concrete screen designs, shared visual choices, the narrative, drafts and the approved canvas publication. |
 
 Use the same lookup in Setup and Create Documents. Match the type and title in the selected project, ignoring case. Accept Product Vision and Tech Stack as established titles for the same two documents. If multiple records match, link the candidates with distinguishing details and ask which one to use before writing. Reuse the chosen ID and title. Use a leading `State: Draft` line in new core records. Mark unknown decisions **Open** and add evidence for existing stack claims. Those decisions block only work that depends on them.
 
@@ -32,24 +71,30 @@ Use the same lookup in Setup and Create Documents. Match the type and title in t
 
 **Create Documents** checks the project for the [core documents](#core-documents). Show which exist, which are missing, and which need the user to select a match. If the user gives only the project, guide them through the missing documents. Use any requested document names to limit the scope. “All” selects the four core documents. Revise existing content when the user requests a change. If all four exist and there are no requested changes, report their links.
 
-For a feature, screen, or requirements change, follow [Change reviews](reviews.md) within this workflow. Read the request and impacted documents, then keep findings with the local/chat draft. Use `source_documents` for verified document dependencies when saving and managed tags for related features. Flag affected documents outside the selected writing scope; do not silently edit them. Submit formal findings once the approved storage writes are authorized. Scope agreement and approval to store a reviewed draft are separate decisions; reuse either when already given for the current version.
+For a feature, screen, or requirements change, follow [Change reviews](reviews.md) within this workflow. Read the request and impacted documents, then keep findings with the local/chat draft. Use `source_documents` for verified document dependencies when saving, and [tags](tags.md) for related features. Flag affected documents outside the selected writing scope; do not silently edit them. Submit formal findings once the approved storage writes are authorized. Scope agreement and approval to save a draft are separate decisions.
 
-Work through the selected documents one at a time in this order. Use the [content formats](formats.md).
+Work through the selected documents one at a time in this order. Needs come before technology and design, because both should serve the stories. Use the [content formats](formats.md).
 
-1. **Product Brief** — Use project evidence to propose the audience, problem, and intended value. Ask about the most important open decision first.
-2. **Technical Stack** — Inspect the confirmed checkout. Use the README, manifests, and configuration to fill in the current stack. Discuss open platform or deployment decisions with the user.
-3. **User Experiences** — Start with the Product Brief and existing requirements. Walk through one key journey at a time. Confirm what the user wants to do, how the journey starts, what the user and system do, and what happens when the journey succeeds or runs into a problem. Reuse decisions the user has already made in this workflow or recorded on the project.
-4. **Design Profile** — Turn User Experiences and any UserScreens Feel/Flow/Show guidance into concrete screen designs and local visual drafts. If source records are missing, use confirmed journeys and local/chat drafts without creating placeholder records. Use the [direction review](#choose-a-visual-direction) when selecting or revisiting the visual direction. Prepare the [Design Profile content](formats.md#design-profile), then use the [local Visuals procedure](visuals.md#build-the-local-draft) for the narrative and React/Mantine screen drafts within this selected document. Flag unresolved product behavior as a User Experiences decision and show which screen or state depends on it.
+1. **Product Brief** — Use project evidence to propose who it is for, their pain points and the intended value. Ask about the most important open decision first.
+2. **User Experiences** — Start with the Product Brief's pain points. Each story starts from a person in a specific situation with a problem, not from a screen or a system rule. For each pain point, establish four things:
+   - who has it, described by their situation
+   - what they do today and what it costs them
+   - how often it happens
+   - what outcome would show it is solved
 
-When the user requests [UserScreens](formats.md#userscreens), prepare its Feel/Flow/Show screen descriptions before building the dependent Design Profile drafts. Use confirmed journeys from User Experiences and current conversation context. Design Profile implements those screen descriptions; do not require a saved Design Profile before preparing UserScreens. An optional, user-requested [design export](formats.md#design-export) follows the reviewed Design Profile.
+   Then agree on a priority. Reach agreement on the needs before discussing the flow. Write each story in the [story block](formats.md#user-experiences), then check it against the [story quality bar](formats.md#story-quality-bar) before showing the draft. Reuse decisions the user has already made in this workflow or recorded on the project. When the feature areas change, propose the matching [Tag Catalog](tags.md) update in the same review.
+3. **Technical Stack** — Inspect the confirmed checkout. Use the README, manifests, and configuration to fill in the current stack. Check that the stack supports the P0 stories, for example offline use or sync. Discuss open platform or deployment decisions with the user. Put rules that are not user needs, such as conflicts, retention and permission gates, under System rules.
+4. **Design Profile** — Turn the stories into screen intent and concrete screen designs. If source records are missing, use confirmed stories and local/chat drafts without creating placeholder records. Use the [direction review](#choose-a-visual-direction) when selecting or revisiting the visual direction. Prepare the [Design Profile content](formats.md#design-profile), then follow [Visuals](visuals.md#choose-the-path) for the drafts. Flag unresolved product behavior as a User Experiences decision and show which screen or state depends on it.
 
-For each document, share the starting point and use its own [question subset](#document-questions). Start with unresolved high-level context and decisions, then deepen the discussion with follow-ups based on the user's answers, examples, corrections, and earlier chat. Ask one focused question at a time and explain why it matters. The subsets are starting points, not a fixed questionnaire or a limit on useful follow-ups. Reuse known answers and inspect implementation facts directly; when the needed context is available, draft without an extra question.
+**UserScreens** is retired as a separate document: its Feel/Flow/Show intent is now a section of Design Profile. If a project already has a `UserScreens` record, read it as a source, and offer to fold it into Design Profile. Create a new separate UserScreens document only if the user explicitly asks for one. An optional, user-requested [design export](formats.md#design-export) follows the reviewed Design Profile.
 
-Use the answers in the draft before presenting it for review. Prepare selected documents in the [local workspace](local-workspace.md) and show them in chat with file links, or work entirely in chat/IDE when requested. This preparation comes before application storage writes, including edits to existing documents and Design Profile attachments. Mark deferred decisions **Open**. Present the concrete document or design package, apply feedback locally, then save/upload the version the user approves. Reuse existing approval for that exact version without another confirmation; a workflow command alone does not publish unfinished documents or designs. Explain changes to agreed scope through the scope-confirmation flow. Verify saved records and complete their impact reviews. If the user skips a document, move on. Show proposed replacements of human-approved decisions before applying them.
+For each document, share the starting point and use its own [question subset](#document-questions). Start with unresolved high-level context and decisions, then deepen the discussion with follow-ups based on the user's answers, examples, corrections, and earlier chat. Ask one focused question at a time and explain why it matters. The subsets are starting points, not a fixed questionnaire. Reuse known answers and inspect implementation facts directly; when the needed context is available, draft without an extra question.
+
+Prepare selected documents in the [local workspace](local-workspace.md) and show them in chat with file links, or work entirely in chat/IDE when requested. Mark deferred decisions **Open**. Saving follows the approval rule in [SKILL.md](../SKILL.md). Explain changes to agreed scope through the scope-confirmation flow. Verify saved records and complete their impact reviews. If the user skips a document, move on. Show proposed replacements of human-approved decisions before applying them.
 
 For a preview that may be saved, persist the target ID and revision, or that the target is missing, in the local draft metadata described in [Local workspace](local-workspace.md#location-map-and-draft-baselines). Include any source record revisions the draft depends on. Before saving that preview, compare its baseline with the current records. If a revision changed or a previously missing target now exists, read the changes and refresh the draft and impact review. Ask only if the refreshed proposal changes the agreed scope or needs a missing decision. Use the verified baseline revision for the save and handle conflicts the same way. Update the intended record in place and report its link and verified revision.
 
-User Experiences uses a standard User Story record. Repeat its exact-title lookup immediately before creating it so an existing record can be reused. Use source IDs and revisions when they matter to the document. Read project constraints before choosing devices, a stack, or a deployment target. If the user selects Tag Catalog, follow the [catalog and assignment rules](tags.md).
+User Experiences uses a standard User Story record. Repeat its exact-title lookup immediately before creating it so an existing record can be reused. Read project constraints before choosing devices, a stack, or a deployment target. If the user selects Tag Catalog, follow the [catalog and assignment rules](tags.md).
 
 ## Document questions
 
@@ -59,9 +104,8 @@ Use the relevant subset for every selected document. Adapt the wording to the pr
 | --- | --- |
 | Product Brief | Who is it for? What problem matters most? What outcome would help? What belongs in the first scope? How will success be recognized? |
 | Technical Stack | Which platforms must it support? What existing systems or integrations constrain it? What data/security needs matter? Where will it run? What scale, cost, or maintenance tradeoffs need a decision? Verify existing technology from the checkout. |
-| User Experiences | What goal starts each journey? Where does it begin? What should the user and system do? What counts as success? What happens with empty data, waiting, failures, recovery, or different permissions? |
-| UserScreens | Feel: what should attract attention first, and how should contrast/grouping guide the eye? Flow: what is the next action, and which information or actions appear later? Show: what information is essential now, and how much detail can be deferred? Which devices and states must these choices support? |
-| Design Profile | Which screens and states should be drafted first? Which visual direction fits the UserScreens intent? How should widgets, controls, charts, and shared styles look? How should layouts adapt? Which interactions must the local prototype demonstrate before approval? |
+| User Experiences | Who exactly hits this problem, and in what situation? What do they do today, and what does it cost them in time, mistakes or worry? How often does it happen? Is it P0 (without it the product fails its purpose), P1 (needed soon) or P2 (nice to have)? What would they notice that tells them it works? Which failure would they actually run into, and what must they be able to do then? Leave the remaining edge states to tickets. |
+| Design Profile | Which stories do the first screens serve? Feel: what should catch the eye first? Flow: what is the next action, and what can appear later? Show: what information is essential now? Which visual direction fits? How should widgets, controls, charts, and shared styles look? How should layouts adapt? Which interactions must the draft demonstrate before approval? Is this a small change (light path) or a new flow (full canvas)? |
 | Screen Inventory | Which screens, states, and devices need coverage? Which visuals already exist? What is missing? Which source journey or design does each visual represent? Is an HTML canvas or an explicitly requested still image needed? |
 | Tag Catalog | What does each tag mean? Which records should it find? Do proposed tags overlap? Which stable IDs, labels, assignments, or retirement decisions need agreement? |
 | Review Report | What artifact and version are being reviewed? Against which requirements or criteria? Which findings affect the user's decision? What remains unresolved? |
@@ -70,7 +114,7 @@ Use the relevant subset for every selected document. Adapt the wording to the pr
 
 ## Choose a visual direction
 
-1. Read the project description, Product Brief, User Experiences, and any existing Design Profile or UserScreens needed for the request. Identify the screens, audience, and task that the references should serve.
+1. Read the project description, Product Brief, User Experiences, and any existing Design Profile (or legacy UserScreens) needed for the request. Identify the screens, audience, and task that the references should serve.
 2. If the direction is unresolved, present two or three distinct, relevant options using the existing interface, user-provided examples, or accessible references. Inspect any referenced screenshots or previews and explain the specific layout, visual hierarchy, or styling decision each option would inform. No particular gallery or service is required.
 3. Ask the user which direction to use and wait for their choice before applying it to the design documents or drafts. A recommendation helps the user compare the options. A direction the user has already chosen for the same scope can be reused unless they ask to revisit it.
-4. Record the selected direction and the traits the user wants to adopt in the Design Profile. Use that direction when drafting UserScreens, creating visual drafts, or preparing a requested design export.
+4. Record the selected direction and the traits the user wants to adopt in the Design Profile. Use that direction when writing screen intent, creating visual drafts, or preparing a requested design export.

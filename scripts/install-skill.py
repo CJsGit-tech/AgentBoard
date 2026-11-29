@@ -55,6 +55,20 @@ def install(target, host, action):
         staged.rename(target)
 
 
+def target_folder(host, scope, project):
+    """Where each host discovers the skill.
+
+    Personal Codex skills are read from ~/.codex/skills; project Codex skills
+    and all Claude Code skills keep their existing folders.
+    """
+    if host == 'claude':
+        base = project.resolve() if scope == 'project' else Path.home()
+        return base / '.claude' / 'skills' / 'agentbuild'
+    if scope == 'project':
+        return project.resolve() / '.agents' / 'skills' / 'agentbuild'
+    return Path.home() / '.codex' / 'skills' / 'agentbuild'
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=['install', 'update', 'uninstall'])
@@ -62,8 +76,7 @@ def main():
     parser.add_argument('--scope', choices=['project', 'personal'], default='project')
     parser.add_argument('--project', type=Path, default=Path.cwd())
     args = parser.parse_args()
-    base = args.project.resolve() if args.scope == 'project' else Path.home()
-    target = base / ('.agents' if args.host == 'codex' else '.claude') / 'skills' / 'agentbuild'
+    target = target_folder(args.host, args.scope, args.project)
     try:
         install(target, args.host, args.action)
     except (ValueError, OSError, json.JSONDecodeError) as error:

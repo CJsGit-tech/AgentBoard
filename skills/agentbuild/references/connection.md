@@ -10,7 +10,7 @@ The command guide is available offline. Setup checks the live session before cha
 
 ## Install only as requested
 
-Install from the AgentBoard checkout using `python3 scripts/install-skill.py install --host codex --scope project` or `--host claude`. Project targets are `.agents/skills/agentbuild` for Codex and `.claude/skills/agentbuild` for Claude. Use `--project /path/to/your/project` for another checkout, or `--scope personal` for `~/.agents/skills/agentbuild` or `~/.claude/skills/agentbuild`. Existing legacy `~/.codex/skills/agentbuild` installations are not changed automatically; avoid duplicate installations.
+Install from the AgentBoard checkout using `python3 scripts/install-skill.py install --host codex --scope project` or `--host claude`. Project targets are `.agents/skills/agentbuild` for Codex and `.claude/skills/agentbuild` for Claude. Use `--project /path/to/your/project` for another checkout, or `--scope personal` for `~/.codex/skills/agentbuild` (the folder Codex reads personal skills from) or `~/.claude/skills/agentbuild`. Older personal Codex installs in `~/.agents/skills/agentbuild` are not changed automatically; remove them with the previous installer or by hand so Codex does not see two copies.
 
 Use the same options with `update` or `uninstall`. Updates preserve the previous managed bundle outside skill discovery. Modified or unmanaged installations are refused. Both hosts share the same references and helper scripts. Codex invocation policy ships in `agents/openai.yaml`. For Claude Code, the installer adds the files in `skills/agentbuild-claude`, including its explicit-only entry file, and leaves out the Codex metadata. The installer does not register MCP or change credentials.
 

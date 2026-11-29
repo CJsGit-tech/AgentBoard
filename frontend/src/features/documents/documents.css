@@ -33,3 +33,8 @@
 .document-workspace > .inline-record .record-actionbar { inset-block-start:calc(var(--top) + var(--reader-actions-height,0px)); }
 .document-workspace > .inline-record { max-width: 88ch; }
 @media(max-width:800px) { .document-workspace > .inline-record .record-actionbar { inset-block-start:var(--top); } .document-workspace .inline-record .rte-tools { inset-block-start:calc(var(--top) + var(--record-actions-height,70px)); } }
+.reader-graph { margin:20px 0; padding:16px; max-width:100%; overflow:auto; background:var(--subtle); border-radius:10px; text-align:center; }
+.reader-graph svg { max-width:100%; height:auto; }
+.reader-graph:focus-visible { outline:2px solid var(--signal); outline-offset:2px; }
+.reader-graph-fallback { margin-block:12px; }
+.reader-graph-fallback .reader-graph-note { margin-block:0 6px; font-size:12px; color:var(--muted); }

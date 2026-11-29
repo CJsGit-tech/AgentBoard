@@ -1,4 +1,6 @@
 import { type ReactNode } from "react";
+import { MermaidGraph } from "./MermaidGraph";
+import { isMermaidBlock } from "./mermaid-graph";
 export type ReaderBlock =
   | { type: "heading"; level: number; value: string; line: number }
   | { type: "paragraph" | "quote"; value: string; line: number }
@@ -72,13 +74,17 @@ function ReaderList({lines,ordered,resolveRecord}: {lines:string[];ordered:boole
  }
  const List=ordered?"ol":"ul";return <List>{items}</List>;
 }
-export function Markdown({text, blocks = splitReaderText(text), prefix, resolveRecord}: {text:string;blocks?:ReaderBlock[];prefix?:string;resolveRecord?:(id:string)=>string|undefined}) {
+// graphs=false keeps Mermaid blocks as source; the rich-text editor projects this DOM back into Markdown.
+export function Markdown({text, blocks = splitReaderText(text), prefix, resolveRecord, graphs = true}: {text:string;blocks?:ReaderBlock[];prefix?:string;resolveRecord?:(id:string)=>string|undefined;graphs?:boolean}) {
   const headings = blocks.filter(b => b.type === "heading");
   const shallowest = headings.length ? Math.min(...headings.map(b => b.level)) : 1;
   return <div className="cp-prose cp-document-prose">{blocks.map(b => {
     if (b.type === "heading") {
       const Level = (["h2","h3","h4","h5","h6"] as const)[Math.min(4,b.level-shallowest)];
       return <Level key={b.line} data-md-line={b.line} data-md-level={b.level} tabIndex={-1} id={prefix ? prefix+"-"+b.line : undefined}>{readerInline(b.value,resolveRecord)}</Level>;
+    }
+    if (b.type === "code" && graphs && isMermaidBlock(b.info)) {
+      return <MermaidGraph key={b.line} source={b.value} line={b.line} info={b.info} context={headings.filter(h=>h.line < b.line).at(-1)?.value}/>;
     }
     if (b.type === "code") return <pre key={b.line} data-md-line={b.line} data-md-info={b.info} tabIndex={0} aria-label="Code example"><code>{b.value}</code></pre>;
     if (b.type === "quote") return <blockquote key={b.line} data-md-line={b.line}>{readerInline(b.value,resolveRecord)}</blockquote>;

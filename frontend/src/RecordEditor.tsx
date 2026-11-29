@@ -559,7 +559,7 @@ export function RecordEditor({
               input("description", "Description", true)}
             {k === "roles" &&
               input("instructions", "Reusable instructions", true)}
-            {k === "documents" && <RichTextEditor disabled={busy} value={current("content")} onChange={value=>set("content",value)} render={text=><Markdown text={text}/>} invalid={!!error&&!current("content").trim()}/>}
+            {k === "documents" && <RichTextEditor disabled={busy} value={current("content")} onChange={value=>set("content",value)} render={text=><Markdown text={text} graphs={false}/>} invalid={!!error&&!current("content").trim()}/>}
             {k === 'documents' && <div><div className="field-info"><label htmlFor={sourceInputId}>Source documents</label><InfoHelp label="source documents" id={sourceHelpId}>Changes to these documents trigger an impact review.</InfoHelp></div><MultiSelect id={sourceInputId} ref={describeWithHelp(sourceHelpId)} searchable
               data={choices('documents').filter(doc => doc.value !== row?.id)} value={draft.source_documents as string[]} onChange={value => set('source_documents', value)} /></div>}
             {k === "tickets" && (

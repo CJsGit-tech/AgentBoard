@@ -1,6 +1,6 @@
 # Record content and file formats
 
-Use Markdown for readable text in chat and the repository. The AgentBoard reader displays headings, bullet lists, bold text and code. Plain IDs for records in the same project open those records. Set the document type, title, project and short description in native fields. Use the server's revision for edits. Keep unpublished planning Markdown, visual sources, screenshots and runnable contracts in the resolved [local workspace](local-workspace.md). Reuse the confirmed checkout when one exists; a host-side planning folder can be prepared before code or Docker file access is configured. Use a repo-relative path plus a commit or named local snapshot in the record that describes them.
+Use Markdown for readable text in chat and the repository. The AgentBoard reader displays headings, bullet lists, bold text, tables, code and Mermaid graphs (code blocks tagged `mermaid`). Plain IDs for records in the same project open those records. Set the document type, title, project and short description in native fields. Use the server's revision for edits. Keep unpublished planning Markdown, visual sources, screenshots and runnable contracts in the resolved [local workspace](local-workspace.md). Reuse the confirmed checkout when one exists; a host-side planning folder can be prepared before code or Docker file access is configured. Use a repo-relative path plus a commit or named local snapshot in the record that describes them.
 
 ## Document templates
 
@@ -106,7 +106,7 @@ Use `document_type: architecture-topic` and the title `System Architecture Desig
     ```
   - **States** uses `stateDiagram-v2`, only when the product has modes.
   - **No sequence diagrams.** Runtime scenarios are short numbered lists.
-- **Check that every graph renders** with Mermaid 11 or newer before showing the draft. `architecture-beta` needs version 11, and a syntax error hides the whole graph. The AgentBoard reader may show graph source as code until it can draw Mermaid; the source stays readable.
+- **Check that every graph renders** with Mermaid 11 or newer before showing the draft. `architecture-beta` needs version 11, and a syntax error hides the whole graph. The AgentBoard reader draws these graphs; one that fails to parse falls back to its source with a note, so a broken graph is visible in review.
 - **Top level only.** At most about ten building blocks; code-level detail belongs in tickets.
 - **Trace both ways.** Every block names the stories or system rules it serves, and every Must story is served by at least one block. Flag a block with no story as possible scope creep.
 - **Three to five scenarios:** the main success path, at least one failure or recovery, and anything the platform forces (reloads, lost permissions, going offline).

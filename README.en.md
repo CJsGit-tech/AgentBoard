@@ -10,7 +10,7 @@
 ![Local Docker deployment](https://img.shields.io/badge/deployment-local%20Docker-585b58)
 ![Codex and Claude Code](https://img.shields.io/badge/agents-Codex%20%2B%20Claude%20Code-5148a4)
 
-[🚀 Start](#install-the-service) · [🧩 Skill](#install-the-skill) · [🗂️ Workflows](#first-project) · [📊 Reports](#track-progress) · [🛠️ Develop](#development-and-verification) · [📝 Changes](CHANGELOG.md)
+[🆕 What's new](#whats-new) · [🚀 Start](#install-the-service) · [🧩 Skill](#install-the-skill) · [🗂️ Workflows](#first-project) · [🎨 Canvas](#design-canvas) · [📊 Reports](#track-progress) · [🛠️ Develop](#development-and-verification) · [📝 Changes](CHANGELOG.md)
 
 </div>
 
@@ -22,7 +22,7 @@ No model key is needed for the board or external agent connection. New installat
   <img src="assets/agentboard-walkthrough.gif" alt="AgentBoard walkthrough: projects, documents, Canvas, tickets, milestones, roles and assistant settings." width="960">
 </p>
 
-*44-second interface tour · 43 views · [Open full size](assets/agentboard-walkthrough.gif). Includes fictional demo projects; not an end-to-end test report. Recorded before the V5 interface update; see [what changed](CHANGELOG.md).*
+*44-second interface tour · 43 views · [Open full size](assets/agentboard-walkthrough.gif). Includes fictional demo projects; not an end-to-end test report. Recorded before the V5 interface and the design Canvas; see [what's new](#whats-new).*
 
 ---
 
@@ -41,6 +41,20 @@ No model key is needed for the board or external agent connection. New installat
   <img src="assets/agentboard-system.svg" alt="The browser and coding agents share the same project records through AgentBoard and AgentBuild." width="100%">
 </picture>
 
+<a id="whats-new"></a>
+
+## 🆕 What's new
+
+| Date | Update | Highlights |
+| --- | --- | --- |
+| 2026-11-30 | **Design Canvas** | Screens built from shared, versioned components · one Draft, saved versions · **Copy ID** to change a part with Claude or Codex · one AgentBuild skill for both hosts |
+| 2026-11-28 | **V5 interface** | Dashboard scorecard against targets · Portfolio report · charts with table views · ⌘K quick switcher |
+| 2026-11-28 | **Evidence workflows** | Proof on each acceptance criterion · faster, project-scoped reads |
+| 2026-11-27 | **AgentBuild for Claude Code** | The skill runs in Claude Code as well as Codex |
+| 2026-11-25 | **First public release** | Source release · bilingual guides |
+
+Details and migration notes: [CHANGELOG.md](CHANGELOG.md).
+
 <a id="track-progress"></a>
 
 ## 📊 Track progress
@@ -53,6 +67,30 @@ No model key is needed for the board or external agent connection. New installat
 | **Milestones · Runs · Roles** | A milestone timeline and time-to-last-update plot, an agent run timeline, and ranked work per role. |
 
 Targets default to 100% completion, 90% evidence coverage, 95% run success and 4 hours or less. Change them in **project settings → Dashboard targets**. Every chart has a **Table** view. Press **⌘K** (Ctrl+K) to jump to any project, document or ticket.
+
+<a id="design-canvas"></a>
+
+## 🎨 Design with the Canvas
+
+Designs are built from small parts and versioned like code.
+
+| Layer | What it is | Where it lives |
+| --- | --- | --- |
+| **Design Profile** | The direction in words: what must hold (Fixed), what's guided, what's open | A document |
+| **Components** `CMP-…` | Shared parts: buttons, cards, inputs, HUD counters… | The renderer code |
+| **Screens** `SCR-…` | Full layouts, forms, drawers and overlays built only from components | The renderer code |
+
+- **One Draft, saved versions.** Every change goes into the Draft. **Save as vN** (a name and a one-line reason) makes it Live. Builders and tickets use saved versions only, and older versions stay readable.
+- **Shared by default.** Change a component once and every screen that uses it updates; each moves up a version with the reason recorded.
+- **The Canvas tab** lists the versions as cards. Open one to see **Screens** as artboards at their real size and **Components** as a gallery. Click any part to inspect it.
+
+**Change one part.** In the inspector, click **Copy ID**, paste into Claude or Codex and add what you want:
+
+```text
+Targeting Canvas My Game (P-1234 · Draft), Component CMP-button / Button: make it pill-shaped
+```
+
+The agent edits that part's code, rebuilds and uploads it into the Draft. Review it on the Canvas, then save the next version.
 
 <a id="install-the-service"></a>
 
@@ -80,7 +118,7 @@ Expect `db`, `api` and `web` to be healthy. An empty Projects screen is normal.
 
 ## 🧩 2. Install AgentBuild
 
-Install Python 3.12+ and your agent host. **Choose one block** and run it from the AgentBoard checkout.
+Install Python 3.12+ and your agent host. **Choose one block** and run it from the AgentBoard checkout. Both hosts install the same skill.
 
 ### Codex
 
@@ -135,7 +173,7 @@ Then name the workflow you need:
 | --- | --- |
 | Setup | Project, default roles and document check. |
 | Create Documents | Requirements and design drafts for review. |
-| Create Visuals | Local Canvas; publish when requested. |
+| Create Visuals | Screens and components built locally, uploaded to the Canvas Draft, saved as a version after review. |
 | Create Tickets | Planned milestone tickets with acceptance criteria. |
 
 Approve document/design drafts before saving. Confirm changes to agreed scope. See [workflow examples](skills/agentbuild/references/commands.md).
@@ -196,7 +234,7 @@ To uninstall instead:
 python3 scripts/install-skill.py uninstall --host codex --scope project
 ```
 
-Updates back up managed copies. Modified copies are preserved. Uninstall does not remove the service or MCP registration.
+Updates back up managed copies. Modified copies are preserved. Uninstall does not remove the service or MCP registration. Start a new host session after updating.
 
 > [!IMPORTANT]
 > Keep the `agentboard_mvp_workspace_v1` database volume and matching `.local/db_password` together. **Do not run `docker compose down --volumes` on a working installation:** it deletes workspace data. Verify backups before moving important data.
@@ -205,7 +243,7 @@ Updates back up managed copies. Modified copies are preserved. Uninstall does no
 
 ## 🛠️ Development and verification
 
-Browser clients read the directory at `GET /api/workspace?view=projects` and a project at `GET /api/workspace?project=<id>`. An older tab polling `GET /api/workspace` receives HTTP 410 with a reload instruction. A local integration that needs every record and review snapshot can request `GET /api/workspace?view=export` with the `X-AgentBoard-UI: 1` header. This full JSON export supports ETag revalidation. Dashboard and Portfolio figures come from the read-only `GET /api/projects/<id>/metrics` and `GET /api/portfolio` endpoints; both accept `start`, `end` (dates) and `tz_offset` (minutes).
+Browser clients read the directory at `GET /api/workspace?view=projects` and a project at `GET /api/workspace?project=<id>`. An older tab polling `GET /api/workspace` receives HTTP 410 with a reload instruction. A local integration that needs every record and review snapshot can request `GET /api/workspace?view=export` with the `X-AgentBoard-UI: 1` header. This full JSON export supports ETag revalidation. Dashboard and Portfolio figures come from the read-only `GET /api/projects/<id>/metrics` and `GET /api/portfolio` endpoints; both accept `start`, `end` (dates) and `tz_offset` (minutes). A design board is `GET /api/projects/<id>/design?version=live|draft|<N>`; renderers are served sandboxed from port 8081.
 
 Use Python 3.12+ and Node.js 22:
 
@@ -281,6 +319,8 @@ Versions: [npm lockfile](frontend/package-lock.json) · [Python dependencies](ba
 | Agent tools missing | Check MCP registration and local Docker access; restart the host session. |
 | Skill missing | Check host, installation scope and duplicate legacy copies. |
 | Empty project list | Run Setup with your project name. |
+| Canvas artboards stay blank | Check that port 8081 is reachable and the browser allows WebGL; reload the page. |
+| Renderer upload refused | Read the message: components have no switches (`fields`), and every screen may only use listed components. |
 | Assistant Not configured | Check model settings and file access separately. |
 | Save outcome uncertain | Read saved state or use Retry sync before resubmitting. |
 

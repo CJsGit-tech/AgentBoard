@@ -10,7 +10,7 @@
 ![Docker 本機部署](https://img.shields.io/badge/deployment-local%20Docker-585b58)
 ![Codex 與 Claude Code](https://img.shields.io/badge/agents-Codex%20%2B%20Claude%20Code-5148a4)
 
-[🚀 啟動](#install-the-service) · [🧩 技能](#install-the-skill) · [🗂️ 專案](#first-project) · [📊 報表](#track-progress) · [🛠️ 開發](#development-and-verification) · [📝 更新紀錄](CHANGELOG.md)
+[🆕 最新更新](#whats-new) · [🚀 啟動](#install-the-service) · [🧩 技能](#install-the-skill) · [🗂️ 專案](#first-project) · [🎨 Canvas](#design-canvas) · [📊 報表](#track-progress) · [🛠️ 開發](#development-and-verification) · [📝 更新紀錄](CHANGELOG.md)
 
 </div>
 
@@ -22,7 +22,7 @@
   <img src="assets/agentboard-walkthrough.gif" alt="AgentBoard 操作導覽: 專案、文件、Canvas、任務、里程碑、角色與助理設定。" width="960">
 </p>
 
-*44 秒介面導覽 · 43 個畫面 · [查看原尺寸](assets/agentboard-walkthrough.gif)。含虛構示範專案, 非端對端測試報告。錄製於 V5 介面更新之前, 變更內容見[更新紀錄](CHANGELOG.md)。*
+*44 秒介面導覽 · 43 個畫面 · [查看原尺寸](assets/agentboard-walkthrough.gif)。含虛構示範專案, 非端對端測試報告。錄製於 V5 介面與設計 Canvas 之前, 變更內容見[最新更新](#whats-new)。*
 
 ---
 
@@ -41,6 +41,20 @@
   <img src="assets/agentboard-system.svg" alt="瀏覽器、Codex 與 Claude Code 透過 AgentBoard 和 AgentBuild 共用專案紀錄。" width="100%">
 </picture>
 
+<a id="whats-new"></a>
+
+## 🆕 最新更新
+
+| 日期 | 更新 | 重點 |
+| --- | --- | --- |
+| 2026-11-30 | **設計 Canvas** | 畫面由共用、有版本的元件組成 · 一份 Draft 與已儲存版本 · 用 **Copy ID** 請 Claude 或 Codex 修改單一元件 · 兩種代理共用同一個 AgentBuild 技能 |
+| 2026-11-28 | **V5 介面** | 依目標評分的 Dashboard · Portfolio 報表 · 附表格檢視的圖表 · ⌘K 快速切換 |
+| 2026-11-28 | **驗證證據流程** | 每項驗收條件可附證明 · 依專案讀取, 速度更快 |
+| 2026-11-27 | **Claude Code 版 AgentBuild** | 技能可在 Claude Code 與 Codex 使用 |
+| 2026-11-25 | **首次公開發布** | 原始碼發布 · 中英雙語指南 |
+
+詳細內容與遷移說明: [CHANGELOG.md](CHANGELOG.md)。
+
 <a id="track-progress"></a>
 
 ## 📊 掌握進度
@@ -53,6 +67,30 @@
 | **Milestones · Runs · Roles** | 里程碑時間軸與完成時間分布、代理執行時間軸, 以及各角色的工作量排名。 |
 
 目標預設為完成率 100%、證據覆蓋率 90%、執行成功率 95%、中位數 4 小時以內, 可在**專案設定 → Dashboard targets** 調整。每張圖表都提供 **Table** 檢視。按 **⌘K** (Ctrl+K) 可快速跳到任一專案、文件或任務。
+
+<a id="design-canvas"></a>
+
+## 🎨 用 Canvas 做設計
+
+設計由小元件組成, 並像程式碼一樣管理版本。
+
+| 層級 | 內容 | 存放位置 |
+| --- | --- | --- |
+| **Design Profile** | 用文字描述設計方向: 必須遵守 (Fixed)、有方向 (Guided)、自由發揮 (Open) | 文件 |
+| **元件** `CMP-…` | 共用零件: 按鈕、卡片、輸入框、HUD 計數器… | Renderer 程式碼 |
+| **畫面** `SCR-…` | 只用元件組成的完整版面、表單、抽屜與覆蓋層 | Renderer 程式碼 |
+
+- **一份 Draft, 多個已儲存版本。** 所有修改先進入 Draft。按 **Save as vN** (填名稱與一句原因) 後成為 Live。開發與工單只使用已儲存版本, 舊版本仍可查看。
+- **預設共用。** 改一次元件, 所有使用它的畫面都會更新, 版本各自加一並記錄原因。
+- **Canvas 分頁**以卡片列出各版本。打開後, **Screens** 以實際尺寸顯示畫板, **Components** 以圖庫呈現。點任何部分即可查看細節。
+
+**修改單一部分。** 在檢視面板點 **Copy ID**, 貼到 Claude 或 Codex, 再寫下想要的修改:
+
+```text
+Targeting Canvas My Game (P-1234 · Draft), Component CMP-button / Button: make it pill-shaped
+```
+
+代理會修改該部分的程式碼、重新建置並上傳到 Draft。在 Canvas 檢查後, 再儲存成下一個版本。
 
 <a id="install-the-service"></a>
 
@@ -80,7 +118,7 @@ docker compose ps
 
 ## 🧩 2. 安裝 AgentBuild
 
-準備 Python 3.12+ 與你的代理工具。**選擇一組指令**, 在 AgentBoard 資料夾內執行。
+準備 Python 3.12+ 與你的代理工具。**選擇一組指令**, 在 AgentBoard 資料夾內執行。兩種代理安裝的是同一個技能。
 
 ### Codex
 
@@ -135,7 +173,7 @@ $agentbuild Setup My Project
 | --- | --- |
 | Setup | 專案、預設角色與文件檢查。 |
 | Create Documents | 供你審閱的需求與設計草稿。 |
-| Create Visuals | 本機 Canvas, 依要求發布。 |
+| Create Visuals | 在本機建立畫面與元件, 上傳到 Canvas 的 Draft, 檢查後儲存成版本。 |
 | Create Tickets | 含驗收條件的里程碑任務。 |
 
 文件與設計草稿經你確認後再儲存; 變更已同意的範圍也需確認。更多用法見[工作流程範例](skills/agentbuild/references/commands.md)。
@@ -196,7 +234,7 @@ python3 scripts/install-skill.py update --host codex --scope project
 python3 scripts/install-skill.py uninstall --host codex --scope project
 ```
 
-更新會備份受管理的技能副本, 保留你修改過的副本。解除安裝不會移除服務或 MCP 註冊。
+更新會備份受管理的技能副本, 保留你修改過的副本。解除安裝不會移除服務或 MCP 註冊。更新後請開啟新的代理工作階段。
 
 > [!IMPORTANT]
 > 請一併保留 `agentboard_mvp_workspace_v1` 資料庫磁碟區與對應的 `.local/db_password`。**不要對使用中的安裝執行 `docker compose down --volumes`: 這會刪除工作區資料。** 搬移重要資料前, 請確認備份可還原。
@@ -205,7 +243,7 @@ python3 scripts/install-skill.py uninstall --host codex --scope project
 
 ## 🛠️ 開發與驗證
 
-瀏覽器透過 `GET /api/workspace?view=projects` 讀取專案清單, 透過 `GET /api/workspace?project=<id>` 讀取單一專案. 舊版分頁查詢 `GET /api/workspace` 時會收到 HTTP 410 與重新載入提示. 需要所有紀錄與審查快照的本機整合可使用 `GET /api/workspace?view=export`, 並傳入 `X-AgentBoard-UI: 1` 標頭. 完整 JSON 匯出支援 ETag 重新驗證. Dashboard 與 Portfolio 的數據來自唯讀的 `GET /api/projects/<id>/metrics` 與 `GET /api/portfolio`, 兩者皆接受 `start`、`end` (日期) 與 `tz_offset` (分鐘) 參數.
+瀏覽器透過 `GET /api/workspace?view=projects` 讀取專案清單, 透過 `GET /api/workspace?project=<id>` 讀取單一專案. 舊版分頁查詢 `GET /api/workspace` 時會收到 HTTP 410 與重新載入提示. 需要所有紀錄與審查快照的本機整合可使用 `GET /api/workspace?view=export`, 並傳入 `X-AgentBoard-UI: 1` 標頭. 完整 JSON 匯出支援 ETag 重新驗證. Dashboard 與 Portfolio 的數據來自唯讀的 `GET /api/projects/<id>/metrics` 與 `GET /api/portfolio`, 兩者皆接受 `start`、`end` (日期) 與 `tz_offset` (分鐘) 參數. 設計看板為 `GET /api/projects/<id>/design?version=live|draft|<N>`; renderer 透過 8081 埠以沙盒方式提供.
 
 使用 Python 3.12+ 與 Node.js 22:
 
@@ -281,6 +319,8 @@ compose.yaml         本機服務設定
 | 代理找不到工具 | 檢查 MCP 註冊與本機 Docker 存取, 再開啟新的代理對話。 |
 | 找不到技能 | 檢查 host、安裝範圍與重複的舊版副本。 |
 | 專案清單空白 | 使用你的專案名稱執行 Setup。 |
+| Canvas 畫板一直空白 | 確認 8081 埠可連線、瀏覽器允許 WebGL, 然後重新整理頁面。 |
+| Renderer 上傳被拒 | 閱讀錯誤訊息: 元件沒有開關 (`fields`), 而且每個畫面只能使用清單中的元件。 |
 | 助理顯示 Not configured | 分別檢查模型設定與檔案存取。 |
 | 不確定是否已儲存 | 先讀取已存狀態或使用 Retry sync, 再決定是否重送。 |
 

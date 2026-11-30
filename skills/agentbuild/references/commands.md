@@ -23,7 +23,7 @@ Example: “AgentBuild Create Documents for PocketMap.”
 - Build screens from shared components: choose the path (adjust values, update the renderer, or first design), propose the components and their fields first, then the narrative, then build and check the renderer locally. Every screen has an `SCR-` ID and lists the stories it serves; every part comes from a `CMP-` component. A screen with no story is raised as a scope question, not drawn.
 - **Input** — Project and optional screens, states, components or ticket to link. Use User Experiences for needs, Design Profile for the direction, `get_design` for current components and values, and the design narrative for each screen's spec.
 - **Local output** — `design-narrative.md` and the renderer sources in the [local workspace](local-workspace.md); a built `renderer.html` and `manifest.json`, checked by opening the entry directly.
-- **Published output** — A renderer version on the project's Design page, and component versions for approved value changes. Follow [Create Visuals](visuals.md#steps).
+- **Published output** — The Draft in the Canvas tab, then a saved board version (vN) once the user approves it. Follow [Create Visuals](visuals.md#steps).
 
 Example: “AgentBuild Create Visuals for PocketMap. Show the saved-places screens and an empty saved list.”
 

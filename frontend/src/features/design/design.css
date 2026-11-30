@@ -26,6 +26,8 @@
 .design-nav-list button.on { background: var(--signal-soft); color: var(--signal-2); }
 .design-nav-list button.off { color: var(--faint); }
 .design-nav-list span { display: grid; min-width: 0; font-weight: 550; font-size: 13px; }
+.design-nav-list span > b { font-weight: 550; display: flex; align-items: center; gap: 6px; }
+.design-nav-list .design-dot { margin-left: 0; }
 .design-nav-list small { font-weight: 400; font-size: 11.5px; color: var(--faint); }
 .design-nav-list button.on small { color: var(--signal); }
 .design-nav-list em { font: 500 11.5px var(--mono); font-style: normal; color: var(--faint); }
@@ -95,3 +97,38 @@
   .design-nav { position: static; }
   .design-nav-list { max-height: 220px; }
 }
+
+/* Version tools and the Draft / saved-version bar. */
+.design-heading { align-items: flex-end; }
+.design-version-tools { display: flex; gap: 8px; align-items: center; }
+.design-bar {
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 12px 20px; flex-wrap: wrap;
+  margin-bottom: 16px; padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--r-lg);
+  background: var(--surface); box-shadow: var(--shadow-1); font-size: 13px; color: var(--ink-2);
+}
+.design-bar.dirty { border-color: var(--amber-line); background: var(--amber-soft); color: var(--amber-ink); }
+.design-bar.saved { background: var(--subtle); }
+.design-bar b { color: var(--ink); font-weight: 650; }
+.design-bar.dirty b { color: var(--amber-ink); }
+.design-bar-text > span { color: var(--muted); }
+.design-bar ul { margin: 6px 0 0; padding-left: 18px; }
+.design-bar li { margin: 2px 0; }
+.design-bar-text { min-width: 0; flex: 1 1 360px; line-height: 1.5; }
+.design-save { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.design-save .mantine-TextInput-root:first-child { width: 190px; }
+.design-save .mantine-TextInput-root:nth-child(2) { width: 260px; }
+.design-save .design-error { flex-basis: 100%; margin: 0; }
+
+/* Version list (Canvas landing): cards share the Project card styles. */
+.design-back { display: inline-block; margin-bottom: 6px; font-size: 13px; color: var(--muted); text-decoration: none; }
+.design-back:hover { color: var(--signal-2); }
+.design-version-card { cursor: pointer; }
+.design-version-card .folder-title { text-decoration: none; color: inherit; }
+.folders .design-version-card.is-draft { background: var(--amber-soft); box-shadow: 0 0 0 1px var(--amber-line), var(--shadow-1); }
+.design-chip { margin-inline-start: auto; }
+.design-chip[data-tone="green"] { background: var(--teal-soft); color: var(--teal); }
+.design-chip[data-tone="grey"] { background: var(--sunken); color: var(--muted); }
+.design-seg-changed { background: var(--signal); }
+.design-seg-same { background: var(--line-2); }
+.design-legend { display: flex; align-items: center; gap: 6px 14px; flex-wrap: wrap; margin-top: 14px; font-size: 12px; color: var(--muted); }
+.design-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: -8px; }

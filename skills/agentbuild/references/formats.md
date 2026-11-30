@@ -300,7 +300,7 @@ Edge states such as offline, empty, slow or denied permission belong in a story 
 
 ### Design Profile
 
-Design Profile is the single source of truth for **how the product should look, sound and feel everywhere**, and the index of its screens. Each flow's screen spec lives in its [design narrative](visuals.md#design-narrative). Prepare the profile locally or in chat, then save the approved text as `design-topic`. Screens and components are published to the project's Design page (see [Visuals](visuals.md)). Tag it with every feature tag its screens serve.
+Design Profile is the single source of truth for **how the product should look, sound and feel everywhere**, and the index of its screens. Each flow's screen spec lives in its [design narrative](visuals.md#design-narrative). Prepare the profile locally or in chat, then save the approved text as `design-topic`. Screens and components live in the project's Canvas tab (see [Visuals](visuals.md)). Tag it with every feature tag its screens serve.
 
 **Write for quick review:**
 - **Questions, answered in a table.** Each row is one design-direction question, identified by a short label; a legend at the top maps each label to its full question.
@@ -351,7 +351,7 @@ Sources: Product Brief rN · User Experiences rN · Technical Stack, Technical D
 | `SCR-<slug>` · <name> | <story numbers> | Planned / Shipped | <flow vN> |
 
 ## 3. Components and publication
-Design page: `/#project/<id>/design` · renderer v<N> · <one line on what changed>
+Canvas: `/#project/<id>/canvas` · Live v<N> · <one line on what changed>
 ```
 
 **Screens:**
@@ -367,7 +367,7 @@ Only when the user requests a local `DESIGN.md` export, write the Design Profile
 
 ### Screen Inventory
 
-For screen designs, publish a renderer to the Design page following [Visuals](visuals.md). For requested still images, use a `screen-inventory` with `SCR-` IDs, states, devices, sources and upload-ready JPG paths. Name and tag it as described in [Tags](tags.md#naming-evidence-documents). Follow [JPG image uploads](image-uploads.md).
+For screen designs, upload a renderer into the Draft and save a version following [Visuals](visuals.md). For requested still images, use a `screen-inventory` with `SCR-` IDs, states, devices, sources and upload-ready JPG paths. Name and tag it as described in [Tags](tags.md#naming-evidence-documents). Follow [JPG image uploads](image-uploads.md).
 
 ## Ticket payload example
 

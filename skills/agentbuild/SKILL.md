@@ -33,9 +33,9 @@ Local planning and preview building run on the host. They do not need Docker acc
 
 This workflow does not require another design skill, design CLI, or reference-gallery service.
 
-Design Profile answers the design-direction questions once for the whole product and indexes the screens. Screens are built only from shared, versioned components (`CMP-…`); AgentBoard holds every component's values, so read `get_design` before changing design code. A value change is a draft plus a publish with a one-line reason, never a rebuild; publishing a component moves every screen that uses it up a version.
+Design Profile answers the design-direction questions once for the whole product and indexes the screens. Screens are built only from shared, versioned components (`CMP-…`); AgentBoard holds every component's values, so read `get_design` before changing design code.
 
-Propose the components (job, fields, options, screens using them) and get approval, then write the design narrative, then build the renderer in the project's real stack and check it locally. After approval, publish the renderer; the user reviews and adjusts it on the Design page (`/#project/<id>/design`). Follow the [Create Visuals contract](references/visuals.md) for paths, the renderer format, publishing and verification.
+All design changes, renderer uploads and switch changes alike, go to one **Draft**. Builders and tickets only use **saved versions**; the latest is Live. Save the Draft as the next version only after the user approves that exact Draft. Propose the components and get approval, write the design narrative, build and check the renderer locally, upload it into the Draft, review the Draft with the user in the Canvas tab (`/#project/<id>/canvas?version=draft`), then save. Follow the [Create Visuals contract](references/visuals.md) for paths, the renderer format, the Draft and saving.
 
 ## Ticket evidence completion gate
 

@@ -8,12 +8,19 @@ from psycopg.types.json import Jsonb
 
 from ..db import connect
 from ..store import get_row
-from .domain import ComponentBump, ComponentState, FieldSpec, ScreenState
+from .domain import Board, ComponentBump, ComponentState, FieldSpec, ScreenState, board_from
 
 
 def _fields(raw: list) -> dict[str, FieldSpec]:
     # Stored as an ordered list: JSONB objects do not keep key order, and field order is part of the design.
     return {item["name"]: FieldSpec.model_validate(item["spec"]) for item in raw}
+
+
+def _version_meta(r) -> dict:
+    return {"version": r["version"], "name": r["name"], "note": r["note"], "kind": r["kind"],
+            "renderer_version": r["renderer_version"], "publisher": r["publisher"],
+            "saved_at": r["saved_at"].isoformat(),
+            "screen_count": len(r["snapshot"]["screens"]), "component_count": len(r["snapshot"]["components"])}
 
 
 class PostgresUnit:
@@ -24,22 +31,92 @@ class PostgresUnit:
     def project_name(self):
         return self._name
 
-    def components(self):
-        rows = self.conn.execute("""SELECT * FROM design_components WHERE project=%s
-                                    ORDER BY removed, position, id""", (self.project,))
-        return {r["id"]: ComponentState(r["id"], r["name"], r["job"], _fields(r["fields"]), r["version"],
-                                        r["values"], r["draft"], r["removed"]) for r in rows}
+    # ---- Draft ---------------------------------------------------------------------------------------
+    def draft_meta(self):
+        r = self.conn.execute("SELECT * FROM design_drafts WHERE project=%s", (self.project,)).fetchone()
+        if not r:
+            return None
+        return {"renderer_version": r["renderer_version"], "base_version": r["base_version"], "kind": r["kind"],
+                "screen_notes": r["screen_notes"], "updated_by": r["updated_by"],
+                "updated_at": r["updated_at"].isoformat()}
 
-    def screens(self):
-        rows = self.conn.execute("""SELECT * FROM design_screens WHERE project=%s
-                                    ORDER BY removed, position, id""", (self.project,))
-        return {r["id"]: ScreenState(r["id"], r["name"], r["stories"], r["states"], r["uses"], r["version"],
-                                     r["removed"]) for r in rows}
+    def draft_board(self):
+        meta = self.draft_meta()
+        components = {r["id"]: ComponentState(r["id"], r["name"], r["job"], _fields(r["fields"]), r["version"], r["values"])
+                      for r in self.conn.execute("""SELECT * FROM design_components WHERE project=%s AND NOT removed
+                                                    ORDER BY position, id""", (self.project,))}
+        screens = {r["id"]: ScreenState(r["id"], r["name"], r["stories"], r["states"], r["uses"], r["version"])
+                   for r in self.conn.execute("""SELECT * FROM design_screens WHERE project=%s AND NOT removed
+                                                 ORDER BY position, id""", (self.project,))}
+        return Board(meta["renderer_version"] if meta else None, components, screens)
 
-    def renderer(self):
-        return self.conn.execute("""SELECT version, asset_key, digest, entry, change_note, publisher, published_at
-                                    FROM design_renderers WHERE project=%s ORDER BY version DESC LIMIT 1""",
-                                 (self.project,)).fetchone()
+    def write_draft(self, board: Board):
+        self.conn.execute("UPDATE design_components SET removed=true WHERE project=%s", (self.project,))
+        self.conn.execute("UPDATE design_screens SET removed=true WHERE project=%s", (self.project,))
+        for position, c in enumerate(board.components.values()):
+            self.conn.execute("""INSERT INTO design_components(project,id,name,job,fields,version,"values",position,removed)
+                VALUES (%s,%s,%s,%s,%s,%s,%s,%s,false)
+                ON CONFLICT (project,id) DO UPDATE SET name=EXCLUDED.name, job=EXCLUDED.job, fields=EXCLUDED.fields,
+                  version=EXCLUDED.version, "values"=EXCLUDED."values", position=EXCLUDED.position, removed=false""",
+                (self.project, c.id, c.name, c.job, Jsonb([{"name": k, "spec": v.model_dump()} for k, v in c.fields.items()]),
+                 c.version, Jsonb(c.values), position))
+        for position, s in enumerate(board.screens.values()):
+            self.conn.execute("""INSERT INTO design_screens(project,id,name,stories,states,uses,version,position,removed)
+                VALUES (%s,%s,%s,%s,%s,%s,%s,%s,false)
+                ON CONFLICT (project,id) DO UPDATE SET name=EXCLUDED.name, stories=EXCLUDED.stories,
+                  states=EXCLUDED.states, uses=EXCLUDED.uses, version=EXCLUDED.version,
+                  position=EXCLUDED.position, removed=false""",
+                (self.project, s.id, s.name, Jsonb(s.stories), Jsonb(s.states), Jsonb(s.uses), s.version, position))
+
+    def set_component_values(self, component_id, values):
+        self.conn.execute("""UPDATE design_components SET "values"=%s WHERE project=%s AND id=%s""",
+                          (Jsonb(values), self.project, component_id))
+
+    def set_draft_meta(self, *, renderer_version, base_version, kind, screen_notes, actor):
+        self.conn.execute("""INSERT INTO design_drafts(project,renderer_version,base_version,kind,screen_notes,updated_by,updated_at)
+            VALUES (%s,%s,%s,%s,%s,%s,now())
+            ON CONFLICT (project) DO UPDATE SET renderer_version=EXCLUDED.renderer_version,
+              base_version=EXCLUDED.base_version, kind=EXCLUDED.kind, screen_notes=EXCLUDED.screen_notes,
+              updated_by=EXCLUDED.updated_by, updated_at=now()""",
+            (self.project, renderer_version, base_version, kind, Jsonb(screen_notes), actor))
+
+    def touch_draft(self, actor):
+        self.conn.execute("UPDATE design_drafts SET updated_by=%s, updated_at=now() WHERE project=%s", (actor, self.project))
+
+    # ---- Saved versions ------------------------------------------------------------------------------
+    def versions(self):
+        """Saved versions, newest first, each with what changed since the version before it."""
+        out, before = [], {"components": {}, "screens": {}}
+        for r in self.conn.execute("SELECT * FROM design_versions WHERE project=%s ORDER BY version", (self.project,)):
+            now = {kind: {item["id"]: item["version"] for item in r["snapshot"][kind]} for kind in ("components", "screens")}
+            meta = _version_meta(r)
+            for kind in ("components", "screens"):
+                meta["changed_" + kind] = sum(1 for k, v in now[kind].items() if before[kind].get(k) != v)
+            out.append(meta)
+            before = now
+        return out[::-1]
+
+    def saved(self, version):
+        r = self.conn.execute("SELECT * FROM design_versions WHERE project=%s AND version=%s",
+                              (self.project, version)).fetchone()
+        return (_version_meta(r), board_from(r["snapshot"])) if r else None
+
+    def add_version(self, version, name, note, kind, snapshot, actor):
+        self.conn.execute("""INSERT INTO design_versions(project,version,name,note,kind,renderer_version,snapshot,publisher)
+                             VALUES (%s,%s,%s,%s,%s,%s,%s,%s)""",
+                          (self.project, version, name, note, kind, snapshot["renderer_version"], Jsonb(snapshot), actor))
+
+    def add_component_version(self, bump: ComponentBump, note, actor):
+        self.conn.execute("""INSERT INTO design_component_versions(project,id,version,"values",diff,change_note,publisher)
+                             VALUES (%s,%s,%s,%s,%s,%s,%s)
+                             ON CONFLICT (project,id,version) DO NOTHING""",
+                          (self.project, bump.id, bump.version, Jsonb(bump.values), Jsonb(bump.diff), note, actor))
+
+    def add_screen_version(self, screen_id, version, renderer_version, components, note, actor):
+        self.conn.execute("""INSERT INTO design_screen_versions(project,id,version,renderer_version,components,change_note,publisher)
+                             VALUES (%s,%s,%s,%s,%s,%s,%s)
+                             ON CONFLICT (project,id,version) DO NOTHING""",
+                          (self.project, screen_id, version, renderer_version, Jsonb(components), note, actor))
 
     def component_history(self, limit):
         out: dict[str, list[dict]] = {}
@@ -62,6 +139,16 @@ class PostgresUnit:
                 "published_at": r["published_at"].isoformat()})
         return out
 
+    # ---- Renderer code and legacy canvases ------------------------------------------------------------
+    def renderer(self, version):
+        return self.conn.execute("""SELECT version, asset_key, digest, entry, change_note, publisher, published_at
+                                    FROM design_renderers WHERE project=%s AND version=%s""",
+                                 (self.project, version)).fetchone()
+
+    def latest_renderer_version(self):
+        return self.conn.execute("SELECT COALESCE(MAX(version),0) AS v FROM design_renderers WHERE project=%s",
+                                 (self.project,)).fetchone()["v"]
+
     def add_renderer(self, version, asset_key: UUID, digest, entry, manifest, note, actor, files):
         self.conn.execute("""INSERT INTO design_renderers(project,version,asset_key,digest,entry,manifest,change_note,publisher)
                              VALUES (%s,%s,%s,%s,%s,%s,%s,%s)""",
@@ -70,53 +157,15 @@ class PostgresUnit:
             cursor.executemany("INSERT INTO design_renderer_files(asset_key,path,content) VALUES (%s,%s,%s)",
                                [(asset_key, path, data) for path, data in files.items()])
 
-    def save_component(self, state: ComponentState, position):
-        self.conn.execute("""INSERT INTO design_components(project,id,name,job,fields,version,"values",draft,position,removed)
-            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,false)
-            ON CONFLICT (project,id) DO UPDATE SET name=EXCLUDED.name, job=EXCLUDED.job, fields=EXCLUDED.fields,
-              version=EXCLUDED.version, "values"=EXCLUDED."values", draft=EXCLUDED.draft,
-              position=EXCLUDED.position, removed=false""",
-            (self.project, state.id, state.name, state.job,
-             Jsonb([{"name": k, "spec": v.model_dump()} for k, v in state.fields.items()]), state.version, Jsonb(state.values),
-             Jsonb(state.draft) if state.draft else None, position))
-
-    def add_component_version(self, bump: ComponentBump, actor):
-        self.conn.execute("""INSERT INTO design_component_versions(project,id,version,"values",diff,change_note,publisher)
-                             VALUES (%s,%s,%s,%s,%s,%s,%s)""",
-                          (self.project, bump.id, bump.version, Jsonb(bump.values), Jsonb(bump.diff), bump.note, actor))
-        self.conn.execute("""UPDATE design_components SET version=%s, "values"=%s WHERE project=%s AND id=%s""",
-                          (bump.version, Jsonb(bump.values), self.project, bump.id))
-
-    def remove_component(self, component_id):
-        self.conn.execute("UPDATE design_components SET removed=true, draft=NULL WHERE project=%s AND id=%s",
-                          (self.project, component_id))
-
-    def save_screen(self, state: ScreenState, position):
-        self.conn.execute("""INSERT INTO design_screens(project,id,name,stories,states,uses,version,position,removed)
-            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,false)
-            ON CONFLICT (project,id) DO UPDATE SET name=EXCLUDED.name, stories=EXCLUDED.stories,
-              states=EXCLUDED.states, uses=EXCLUDED.uses, version=EXCLUDED.version,
-              position=EXCLUDED.position, removed=false""",
-            (self.project, state.id, state.name, Jsonb(state.stories), Jsonb(state.states), Jsonb(state.uses),
-             state.version, position))
-
-    def set_screen_version(self, screen_id, version):
-        self.conn.execute("UPDATE design_screens SET version=%s WHERE project=%s AND id=%s",
-                          (version, self.project, screen_id))
-
-    def add_screen_version(self, screen_id, version, renderer_version, components, note, actor):
-        self.conn.execute("""INSERT INTO design_screen_versions(project,id,version,renderer_version,components,change_note,publisher)
-                             VALUES (%s,%s,%s,%s,%s,%s,%s)""",
-                          (self.project, screen_id, version, renderer_version, Jsonb(components), note, actor))
-
-    def remove_screen(self, screen_id):
-        self.conn.execute("UPDATE design_screens SET removed=true WHERE project=%s AND id=%s", (self.project, screen_id))
-
-    def set_draft(self, component_id, draft, actor):
-        self.conn.execute("""UPDATE design_components SET draft=%s, draft_by=%s, draft_at=CASE WHEN %s THEN now() END
-                             WHERE project=%s AND id=%s""",
-                          (Jsonb(draft) if draft else None, actor if draft else None, draft is not None,
-                           self.project, component_id))
+    def legacy_canvases(self):
+        return [{"document_id": r["document_id"], "document_name": r["name"], "version": r["version"],
+                 "change_note": r["change_note"], "published_at": r["published_at"].isoformat(),
+                 "screen_count": r["screen_count"]}
+                for r in self.conn.execute("""SELECT v.document_id, d.data->>'name' AS name, v.version, v.change_note,
+                                                     v.published_at, v.screen_count
+                                              FROM canvas_versions v JOIN records d ON d.id=v.document_id
+                                              WHERE d.project=%s AND NOT d.deleted
+                                              ORDER BY v.published_at DESC""", (self.project,))]
 
     def log(self, actor, name, changes):
         # Activity drives the workspace refresh signal, so every design write is recorded here.

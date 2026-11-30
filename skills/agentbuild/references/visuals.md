@@ -13,9 +13,20 @@ For an explicit chat-only request, discuss and write the specification in chat; 
 | **Screens** (`SCR-…`) | Full screens laid out by you, built only from components | You | The renderer |
 
 - **AgentBoard is the source of truth for component values.** Read `get_design` before changing design code or implementing a screen. Never hard-code a value that a field controls.
-- **Code and values are kept apart.** A value change never needs a rebuild: it is a draft, then a publish with a one-line reason. Code changes (a new component, a new field, a new layout) publish a new **renderer**.
-- **Components are shared by default.** Publishing one moves it and every screen that uses it up a version, with the reason recorded. A screen version records the renderer version and every component version it was drawn with.
-- The Design page (`/#project/<id>/design`) shows the navigator, the selected screen, and that screen's component cards. The user can change and publish values there themselves.
+- **Code and values are kept apart.** A value change never needs a rebuild. Code changes (a new component, a new field, a new layout) upload a new **renderer**.
+- **One Draft, saved versions (the recipe book).** Live is the printed recipe book builders cook from; the **Draft** is the notebook where changes collect; **Save as vN** prints a new edition. Every renderer upload and switch change goes to the Draft. Builders and tickets only use **saved versions**, and older versions stay readable.
+- **Saving is the user's step.** Save the Draft as a version only after the user approves that exact Draft (`save_design_version`, with a short name and a one-line reason). Each changed component, and every screen using it, moves up a version with the reason recorded.
+- **Components are shared by default.** A change to one component shows on every Draft screen that uses it.
+- The **Canvas** tab (`/#project/<id>/canvas`) shows one board at a time: the Draft or any saved version, picked from the version menu, with the navigator, the screen, and its component rows. The user can change switches in the Draft, save, discard, or start the next round there. Old HTML canvases are listed in the same menu as legacy.
+
+| Tool | Use |
+| --- | --- |
+| `get_design(project, version)` | `"live"` (default; build from this), `"draft"`, or a saved number |
+| `publish_renderer` | Upload code and layouts into the Draft |
+| `set_component_values` | Change switches in the Draft |
+| `save_design_version` | Freeze the Draft as vN, only after the user's approval |
+| `discard_design_draft` | Return the Draft to Live, only when the user asks |
+| `start_design_draft` | Next round: `from_version` for minor changes, or `fresh` for a full rebuild |
 
 ## Choose the path
 
@@ -23,9 +34,12 @@ Pick the lightest path, and say which one you chose and why.
 
 | Path | Use when | What you do |
 | --- | --- | --- |
-| **Adjust values** | The look of existing parts changes: shape, size, density, colour choice, speed… | `draft_component_values`, show the user the Design page, `publish_component` only after their approval. No code. |
-| **Update the renderer** | A new or changed component or field, or a screen's layout changes | Steps 3–7 below for the changed parts |
+| **Minor changes** | The look of existing parts changes: shape, size, density, colour choice, speed… | If the Draft is clean, `start_design_draft(from_version)` (usually Live). `set_component_values`, show the user the Draft in the Canvas tab, save after approval. No code. |
+| **Update the renderer** | A new or changed component or field, or a screen's layout changes | Start from a version as above, then steps 3–7 for the changed parts |
+| **Full rebuild** | A new visual direction, or the board no longer fits | `start_design_draft(fresh=true)`, then all the steps below. Keep IDs for parts that mean the same thing. |
 | **First design** | The project has no renderer yet | All the steps below |
+
+If the Draft already has unsaved changes that you did not make in this session, show them to the user and ask whether to keep building on them, save them first, or discard them.
 
 ## Steps
 
@@ -44,9 +58,11 @@ Pick the lightest path, and say which one you chose and why.
 4. **Write the [design narrative](#design-narrative)** for the selected screens, naming the components each one uses. Wait for approval, especially of its Fixed lines.
 5. **Build the renderer** in the project's real stack (see [Build the renderer](#build-the-renderer)).
 6. **Check it locally** before any upload: open `renderer.html` directly. It lists every screen and preview. Check each screen's "Done when" rows and the Design Profile's "Never break" row first, then every state, every component preview, and a few field changes through `&values=`. Report what you checked.
-7. **Publish after approval.** Show the user the local check and the component table. On approval, run `publish_renderer.py` (Claude: `${CLAUDE_SKILL_DIR}/scripts/publish_renderer.py`) with a one-line `--note`, plus `--layout-notes` naming each existing screen whose drawing changed and why. It verifies the saved digest. Then give the user the Design page link, `/#project/<id>/design?screen=SCR-…`, and open it to confirm every screen loads.
+7. **Upload into the Draft.** Run `publish_renderer.py` (Claude: `${CLAUDE_SKILL_DIR}/scripts/publish_renderer.py`) with a one-line `--note`, plus `--layout-notes` naming each existing screen whose drawing changed and why. It verifies the uploaded digest. Uploading is a storage write, so follow the approval rule in [SKILL.md](../SKILL.md); it does not change what builders use.
+8. **Review the Draft with the user.** Give the link `/#project/<id>/canvas?version=draft&screen=SCR-…`, open it to confirm every screen loads, and list the Draft's changes from `get_design(version="draft")`.
+9. **Save after approval.** On the user's explicit approval of this Draft, call `save_design_version` with a short name and a one-line reason. Read back the new Live version and report it. Never save on your own judgment.
 
-If a new renderer narrows a field so a current value is no longer accepted, the publish is refused. Ask the user which replacement to use, and pass it with `--replacements`.
+If a new renderer narrows a field so a current value is no longer accepted, the upload is refused. Ask the user which replacement to use, and pass it with `--replacements`.
 
 ## Build the renderer
 
@@ -107,9 +123,10 @@ Direction: Design Profile → Design direction. Sources: User Experiences rN · 
 
 ## Implementation and tickets
 
-- A build ticket names the exact screen version it implements, for example `SCR-hud v3`, and its component versions come from that screen's history.
-- Product code reads component values from `get_design` into the product's theme or tokens. When values change later, the screens that use them show it on the Design page, and their implementation tickets compare against the new screen version.
+- A build ticket names the saved board version and screen it implements, for example "Canvas v4 · `SCR-hud`", in its description and acceptance criteria. Never point a ticket at the Draft.
+- Product code reads component values from `get_design(version=N)` for that saved version into the product's theme or tokens.
+- When a new version is saved, list open tickets that name an older version and the screens that changed, and ask the user whether each should move to the new version or finish on the old one.
 
 ## Legacy canvas publications
 
-Projects published before the Design page keep their HTML canvas versions on the Design Profile, readable at `/#canvas/<profile-id>/<version>`. Do not create new canvas publications unless the user asks for one; use the renderer instead.
+Projects published before saved board versions keep their HTML canvas versions on the Design Profile. They appear as "Legacy canvases" in the Canvas tab's version menu and open at `/#canvas/<profile-id>/<version>`. Do not create new canvas publications unless the user asks for one; use the renderer and the Draft instead.

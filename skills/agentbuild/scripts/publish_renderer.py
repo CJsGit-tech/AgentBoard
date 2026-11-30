@@ -1,4 +1,4 @@
-"""Publish a built design renderer (files + manifest) to AgentBoard via MCP, then read it back.
+"""Upload a built design renderer (files + manifest) into the AgentBoard Draft via MCP, then read it back.
 
 The renderer folder holds the built files and manifest.json. manifest.json lists the components (id, name, job,
 fields with options or range and a default) and screens (id, name, stories, states, uses), plus "files": the
@@ -70,9 +70,12 @@ def main():
                 raise RuntimeError(str(result["content"]))
             design = result["structuredContent"]
             if design["renderer"]["digest"] != digest:
-                raise RuntimeError("The saved renderer differs from the local files. Check the design history.")
-            screens = ", ".join(f"{s['id']} v{s['version']}" for s in design["screens"])
-            print(f"Renderer v{design['renderer']['version']} · {len(design['components'])} components · {screens}")
+                raise RuntimeError("The uploaded renderer differs from the local files. Check the Draft.")
+            changes = design["draft"]["changes"] if design.get("draft") else []
+            print(f"Draft updated: renderer v{design['renderer']['version']} · {len(design['components'])} components · "
+                  f"{len(design['screens'])} screens · nothing is live until the user saves a version")
+            for line in changes:
+                print(f"  - {line}")
         finally:
             process.stdin.close()
 

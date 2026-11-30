@@ -92,36 +92,44 @@ def build_server(actor: str):
         return publish(actor, document_id, revision, files, change_note, sources, screen_count)
 
     @server.tool
-    def get_design(project: str) -> dict:
-        """Read a project's design (design.json): renderer, shared components with fields, current values, drafts,
-        the screens built from them, and version history. Read it before changing design code: AgentBoard holds the values."""
-        return design.design(project)
+    def get_design(project: str, version: str = "live") -> dict:
+        """Read one design board (design.json): version "live" (latest saved; build from this), "draft" (work in progress)
+        or a saved version number. Includes components with fields and values, screens, saved versions, the Draft's
+        unsaved changes, and legacy canvases. AgentBoard holds the values: read it before changing design code."""
+        return design.design(project, version)
 
     @server.tool
     def publish_renderer(project: str, files: dict[str, str], manifest: dict[str, Any], change_note: str,
                          layout_notes: dict[str, str] | None = None,
                          replacements: dict[str, dict[str, Any]] | None = None) -> dict:
-        """Publish built design code: base64 files including manifest.entry (default renderer.html) and a manifest of
-        components (id CMP-…, name, job, fields with options or range and a default) and screens (id SCR-…, name,
-        stories, states, uses). Current values are kept. Give layout_notes {SCR-…: reason} for every screen whose
-        drawing changed; give replacements {CMP-…: {field: value}} when a new field no longer accepts a current value."""
+        """Upload built design code into the Draft (never live): base64 files including manifest.entry (default
+        renderer.html) and a manifest of components (id CMP-…, name, job, fields with options or range and a default)
+        and screens (id SCR-…, name, stories, states, uses). Current values are kept. Give layout_notes {SCR-…: reason}
+        for every screen whose drawing changed; give replacements {CMP-…: {field: value}} when a new field no longer
+        accepts a current value."""
         return design.publish_renderer(actor, project, files, manifest, change_note, layout_notes, replacements)
 
     @server.tool
-    def draft_component_values(project: str, component: str, version: Revision, values: dict[str, Any]) -> dict:
-        """Change the shared draft of one component (no rebuild). Every screen previews it until published or discarded."""
-        return design.set_draft(actor, project, component, version, values)
+    def set_component_values(project: str, component: str, values: dict[str, Any]) -> dict:
+        """Change one component's switches in the Draft (no rebuild, nothing goes live)."""
+        return design.set_values(actor, project, component, values)
 
     @server.tool
-    def discard_component_draft(project: str, component: str, version: Revision) -> dict:
-        """Drop a component's unpublished draft."""
-        return design.discard_draft(actor, project, component, version)
+    def save_design_version(project: str, name: str, note: str) -> dict:
+        """Freeze the Draft as the next saved version, which becomes Live for builders. Call only after the user
+        approved this exact Draft in chat; name it briefly and give a one-line reason."""
+        return design.save_version(actor, project, name, note)
 
     @server.tool
-    def publish_component(project: str, component: str, version: Revision, change_note: str) -> dict:
-        """Publish a component's draft with a one-line reason. The component and every screen using it move up a version.
-        Publish only what the user approved."""
-        return design.publish_component(actor, project, component, version, change_note)
+    def discard_design_draft(project: str) -> dict:
+        """Throw away the Draft's unsaved changes; it returns to the Live version. Only when the user asks."""
+        return design.discard_draft(actor, project)
+
+    @server.tool
+    def start_design_draft(project: str, from_version: int | None = None, fresh: bool = False) -> dict:
+        """Start the next round of UI updates: from_version copies a saved version into the Draft for minor changes;
+        fresh=true marks a full rebuild (then publish a new renderer). Refused while the Draft has unsaved changes."""
+        return design.start_draft(actor, project, from_version, fresh)
 
     @server.tool
     def list_change_reviews(project: str | None = None, subject: str | None = None,

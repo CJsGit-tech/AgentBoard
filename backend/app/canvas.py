@@ -19,9 +19,9 @@ MEDIA = {".html": "text/html", ".css": "text/css", ".js": "text/javascript",
 MAX_BYTES = 12 * 1024 * 1024
 
 
-def unpack(files):
-    if not 1 <= len(files) <= 200 or not files.get("gallery.html"):
-        raise Problem(422, "Include gallery.html and up to 199 supporting files.")
+def unpack(files, entry="gallery.html"):
+    if not isinstance(files, dict) or not 1 <= len(files) <= 200 or not files.get(entry):
+        raise Problem(422, f"Include {entry} and up to 199 supporting files.")
     total = 0
     decoded = {}
     digest = hashlib.sha256()
@@ -110,10 +110,16 @@ def publish(actor, document_id, revision, files, change_note, sources, screen_co
 
 def read_asset(asset_key: UUID, path: str, *, include_content: bool):
     with connect() as conn:
+        # Design renderers are served the same way as canvases: immutable, sandboxed, on the canvas origin.
         row = conn.execute("""SELECT CASE WHEN %s THEN f.content END AS content,
                    octet_length(f.content) AS size FROM canvas_files f
             JOIN canvas_versions v USING(asset_key) JOIN records r ON r.id=v.document_id
-            WHERE f.asset_key=%s AND f.path=%s AND NOT r.deleted""", (include_content, asset_key, path)).fetchone()
+            WHERE f.asset_key=%s AND f.path=%s AND NOT r.deleted
+            UNION ALL
+            SELECT CASE WHEN %s THEN f.content END, octet_length(f.content) FROM design_renderer_files f
+            JOIN design_renderers v USING(asset_key) JOIN records r ON r.id=v.project
+            WHERE f.asset_key=%s AND f.path=%s AND NOT r.deleted""",
+            (include_content, asset_key, path, include_content, asset_key, path)).fetchone()
         if not row:
             raise Problem(404, "Canvas file unavailable.")
         return row["content"], row["size"], MEDIA[PurePosixPath(path).suffix.lower()]

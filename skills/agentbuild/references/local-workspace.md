@@ -27,14 +27,12 @@ Use this layout when the project has no established convention. Create document 
         DESIGN.md
         ticket-plan.md
     designs/
-      visuals/
-        <flow>/
-          version-N/
-            design-narrative.md
-            gallery.html
-            canvas-files.json
-            publication.json
-            assets/
+      renderer/
+        design-narrative.md
+        src/
+        build/
+          renderer.html
+          manifest.json
     evidence/
 ```
 
@@ -62,7 +60,7 @@ For each document draft, record its target record and baseline revision, or that
 
 - **Setup:** Prepare locations and report them. Check saved documents without creating placeholder drafts or canonical document records.
 - **Create Documents:** Prepare only selected drafts as local Markdown and chat previews, or entirely in chat/IDE when requested. Design Profile also includes local screen drafts using the Visuals contract. Review and revise before any document storage write. Save under the approval rule in [SKILL.md](../SKILL.md), update the intended record in place, and record the readback revision locally.
-- **Create Visuals:** Use current saved sources and identified local/chat drafts to write the narrative, editable preview source, and built gallery under the chosen flow/version folder. Keep source baselines, reviewed runtime files, and manifest together. Prepare publication metadata with exact saved revisions after the approved source documents have been saved. Unpublished revisions may reuse their active draft folder. Preserve a published version's local snapshot; choose an unused folder for the next version and verify the build actually writes there. Never run an old build command that overwrites a published folder. Upload under the approval rule in [SKILL.md](../SKILL.md).
+- **Create Visuals:** Keep the narrative, renderer sources and build in `designs/renderer/`. AgentBoard keeps every published renderer version and the component values, so the local build is a working copy: read `get_design` before changing it. Upload under the approval rule in [SKILL.md](../SKILL.md).
 - **Create Tickets:** Put a requested planning draft in `ticket-plan.md`. Default ticket creation still files Planned records under the existing command authorization; local staging does not add another approval step. Keep requirements and source baselines with the local plan.
 
 Creating these folders does not grant the in-app Assistant access to host files. Docker mounts and runtime editing permissions are separate from host-side planning.

@@ -15,6 +15,7 @@ import {
 } from "@mantine/core";
 import { useFocusTrap, useMediaQuery } from "@mantine/hooks";
 import { CanvasWorkspace, DesignCanvas } from "./DesignCanvas";
+import { DesignPage } from "./features/design/DesignPage";
 import { Dashboard } from "./Dashboard";
 import { Assistant } from "./Assistant";
 import { Empty, History, Icon } from "./Common";
@@ -45,7 +46,7 @@ import {
 
 const navigation = [
   { label: "Workspace", pages: ["projects", "portfolio"] },
-  { label: "Project work", pages: ["dashboard", "documents", "canvas", "tickets", "milestones"] },
+  { label: "Project work", pages: ["dashboard", "documents", "design", "canvas", "tickets", "milestones"] },
   { label: "Operations", pages: ["runs", "assistant"] },
   { label: "Project settings", pages: ["roles"] },
 ] as const;
@@ -447,7 +448,7 @@ export default function App() {
       ? db && !db.projects.length
         ? "projects"
         : "tickets"
-      : page === "canvas" ? "documents" : page === "activity"
+      : page === "canvas" || page === "design" ? "documents" : page === "activity"
         ? "projects" : page === "assistant" ? "tickets"
         : page === "portfolio" ? "projects"
         : page;
@@ -551,7 +552,7 @@ export default function App() {
                   active={navPage === k}
                   locked={k !== "projects" && k !== "portfolio" && !selectedProjectId}
                   onClick={() => go(k)}
-                  icon={<Icon page={k === "canvas" ? "Design" : k === "assistant" ? "runs" : k === "portfolio" ? "dashboard" : k} />}
+                  icon={<Icon page={k === "canvas" ? "Design" : k === "design" ? "columns" : k === "assistant" ? "runs" : k === "portfolio" ? "dashboard" : k} />}
                   label={k === "runs" ? "Runs & activity" : k === "assistant" ? "Project assistant" : names[k]}
                 />
               ))}
@@ -570,7 +571,7 @@ export default function App() {
           </ol>
         </header>
         <div id="page">
-          {page !== "canvas" && page !== "projects" && page !== "portfolio" && page !== "assistant" && page !== "dashboard" && page !== "tickets" && <div className="heading">
+          {page !== "canvas" && page !== "design" && page !== "projects" && page !== "portfolio" && page !== "assistant" && page !== "dashboard" && page !== "tickets" && <div className="heading">
             <div>
               <h1>{monitoring ? <>Runs <em>&amp;</em> activity</> : section}</h1>
               <p>
@@ -626,7 +627,7 @@ export default function App() {
             </Group>
           )}
           {db && ((!recordRoute || routeTarget) || page === "projects" || page === "portfolio") &&
-            (page === "projects" ? <Projects db={db} openProject={openProject} editProject={(row) => setEditor({ kind: "projects", row })} /> : page === "portfolio" ? <Portfolio db={db} openProject={openProject} /> : page === "canvas" ? <CanvasWorkspace db={db} scope={selectedProjectId} /> : page === "assistant" ? (
+            (page === "projects" ? <Projects db={db} openProject={openProject} editProject={(row) => setEditor({ kind: "projects", row })} /> : page === "portfolio" ? <Portfolio db={db} openProject={openProject} /> : page === "canvas" ? <CanvasWorkspace db={db} scope={selectedProjectId} /> : page === "design" ? <DesignPage key={selectedProjectId} project={selectedProjectId} /> : page === "assistant" ? (
               <Assistant
                 key={selectedProjectId}
                 projectId={selectedProjectId}

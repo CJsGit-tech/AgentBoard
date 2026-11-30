@@ -33,13 +33,9 @@ Local planning and preview building run on the host. They do not need Docker acc
 
 This workflow does not require another design skill, design CLI, or reference-gallery service.
 
-Design Profile holds each screen's intent (Feel, Flow, Show), its concrete design and the shared visual choices; a legacy UserScreens record is only a source. Choose the light path for a change to one or two existing screens, and the full canvas for new flows. Use approved project decisions, current local/chat drafts, and saved documents as appropriate; new source documents do not have to be uploaded before design preparation. Present a design narrative before building the screen drafts.
+Design Profile answers the design-direction questions once for the whole product and indexes the screens. Screens are built only from shared, versioned components (`CMP-…`); AgentBoard holds every component's values, so read `get_design` before changing design code. A value change is a draft plus a publish with a one-line reason, never a rebuild; publishing a component moves every screen that uses it up a version.
 
-Draft in the project's real UI stack: React and Mantine for web projects, preview screenshots for native apps, bundled into a local interactive HTML canvas for the full path. Label any web approximation of a native app. Theme the drafts to the confirmed palette and typography. Use a left sidebar index with click-to-switch previews for local drafts. Keep the index independently scrollable, show a clear selected state, and keep the phone or application preview beside it. Include a directly selectable form draft for each supported item/event type when the scope covers the whole app; distinguish create forms from saved-item edit forms. Show current screens first and planned screens after. Keep the narrative available in the gallery so the user can compare intent with the rendered screens and request changes locally.
-
-After the user approves the reviewed design package for upload, save its approved source documents and publish the canvas on the Design Profile. Use the [publication and verification procedure](references/visuals.md#publish-and-verify) for storage writes, Canvas navigation, version history, and evidence.
-
-Follow the [Create Visuals contract](references/visuals.md) for the local files, publication helper, retry rules, and verification.
+Propose the components (job, fields, options, screens using them) and get approval, then write the design narrative, then build the renderer in the project's real stack and check it locally. After approval, publish the renderer; the user reviews and adjusts it on the Design page (`/#project/<id>/design`). Follow the [Create Visuals contract](references/visuals.md) for paths, the renderer format, publishing and verification.
 
 ## Ticket evidence completion gate
 

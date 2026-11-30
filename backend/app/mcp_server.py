@@ -11,6 +11,7 @@ from .db import connect
 from .models import DocumentType, Kind, MODELS, WorkType
 from .store import RECORDS_WITH_EDIT, Problem, activity_row, get_row, public, write
 from . import reviews
+from .design_system import designs as design
 
 PageSize = Annotated[int, Field(ge=1, le=200)]
 Revision = Annotated[int, Field(ge=1)]
@@ -89,6 +90,38 @@ def build_server(actor: str):
                        screen_count: Annotated[int, Field(strict=True, gt=0, le=2147483647)] | None = None) -> dict:
         """Publish reviewed HTML on a Design Profile with source revisions and an optional verified screen count."""
         return publish(actor, document_id, revision, files, change_note, sources, screen_count)
+
+    @server.tool
+    def get_design(project: str) -> dict:
+        """Read a project's design (design.json): renderer, shared components with fields, current values, drafts,
+        the screens built from them, and version history. Read it before changing design code: AgentBoard holds the values."""
+        return design.design(project)
+
+    @server.tool
+    def publish_renderer(project: str, files: dict[str, str], manifest: dict[str, Any], change_note: str,
+                         layout_notes: dict[str, str] | None = None,
+                         replacements: dict[str, dict[str, Any]] | None = None) -> dict:
+        """Publish built design code: base64 files including manifest.entry (default renderer.html) and a manifest of
+        components (id CMP-…, name, job, fields with options or range and a default) and screens (id SCR-…, name,
+        stories, states, uses). Current values are kept. Give layout_notes {SCR-…: reason} for every screen whose
+        drawing changed; give replacements {CMP-…: {field: value}} when a new field no longer accepts a current value."""
+        return design.publish_renderer(actor, project, files, manifest, change_note, layout_notes, replacements)
+
+    @server.tool
+    def draft_component_values(project: str, component: str, version: Revision, values: dict[str, Any]) -> dict:
+        """Change the shared draft of one component (no rebuild). Every screen previews it until published or discarded."""
+        return design.set_draft(actor, project, component, version, values)
+
+    @server.tool
+    def discard_component_draft(project: str, component: str, version: Revision) -> dict:
+        """Drop a component's unpublished draft."""
+        return design.discard_draft(actor, project, component, version)
+
+    @server.tool
+    def publish_component(project: str, component: str, version: Revision, change_note: str) -> dict:
+        """Publish a component's draft with a one-line reason. The component and every screen using it move up a version.
+        Publish only what the user approved."""
+        return design.publish_component(actor, project, component, version, change_note)
 
     @server.tool
     def list_change_reviews(project: str | None = None, subject: str | None = None,

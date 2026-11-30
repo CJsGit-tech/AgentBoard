@@ -23,7 +23,7 @@ Match the request to one command, ignoring case and accepting the hyphenated spe
 | --- | --- | --- |
 | **Setup** | [Planning](references/planning.md#project-structure), [Local workspace](references/local-workspace.md) | Find or create the project, add missing default roles, check core documents, create local folders. |
 | **Create Documents** | [Planning](references/planning.md#planning-documents), [Formats](references/formats.md), [Change reviews](references/reviews.md) | Local or chat drafts. Saving needs approval of that version. |
-| **Create Visuals** | [Visuals](references/visuals.md), [Local workspace](references/local-workspace.md), [Change reviews](references/reviews.md) | Local drafts and canvas build. Publishing needs approval of that package. |
+| **Create Visuals** | [Visuals](references/visuals.md), [Local workspace](references/local-workspace.md), [Change reviews](references/reviews.md) | Component proposal, narrative, local renderer build and check. Publishing a renderer or component values needs approval. |
 | **Create Tickets** | [Tickets](references/tickets.md), [Change reviews](references/reviews.md) | File Planned tickets. A requested ticket-plan draft stays local. |
 
 With no command, show the [command guide](references/commands.md) and stop. Later replies supply details for the active command. A new workflow starts only when the user names one of the four. Impact reviews and scope checks are part of the active workflow, as is local screen drafting when Create Documents prepares a Design Profile.
@@ -50,7 +50,8 @@ Convert all image uploads to genuine JPG to reduce storage, preserving the origi
 
 Both run on the host with Python 3 and talk to AgentBoard through the launcher. Pass `Claude` as the client wherever the shared guides show `Codex`.
 
-- Publish a canvas: `${CLAUDE_SKILL_DIR}/scripts/publish_canvas.py`, used as described in [Visuals](references/visuals.md#publish-and-verify).
+- Publish a renderer: `${CLAUDE_SKILL_DIR}/scripts/publish_renderer.py`, used as described in [Visuals](references/visuals.md#steps). Inline `${CLAUDE_SKILL_DIR}/scripts/design-runtime.js` into the renderer entry.
+- Publish a legacy canvas, only when the user asks for one: `${CLAUDE_SKILL_DIR}/scripts/publish_canvas.py`.
 - Convert one image to JPG and attach it to a screen inventory: `${CLAUDE_SKILL_DIR}/scripts/attach_visual.py`. Run it with `--help` for arguments.
 
 These scripts write to AgentBoard, so the approval rule applies to them too.

@@ -198,6 +198,8 @@ async def provider_error(_request, err):
 
 from .assistant import router as assistant_router
 app.include_router(assistant_router)
+from .design_system.http import router as design_router
+app.include_router(design_router)
 
 
 @app.post("/api/{kind}", status_code=201)

@@ -35,21 +35,21 @@ Changing MCP registration edits the user's Claude settings. Show the exact comma
 
 Show drafts with clickable file paths, in chat, or in the local browser. Do not publish a draft or project content with the `Artifact` tool, a hosted document, or a deployment service. These send content outside the machine. If the user asks for that, treat it as a separate request from saving to AgentBoard. No other design skill or service is required.
 
-## Previewing a canvas
+## Checking a renderer
 
-Serve only the manifest's files with the checkout's preview script:
+Serve the build folder locally and open the entry directly; with no query it lists every screen and component preview:
 
 ```bash
-python3 <agentboard-checkout>/scripts/preview-design-canvas.py <canvas-version-folder>
+python3 -m http.server 8766 --bind 127.0.0.1 --directory <renderer>/build
 ```
 
-It listens on `http://127.0.0.1:8766/gallery.html`; use `--port` if that is taken. In the desktop app, run it in the background and open the address with the in-app browser tools (`mcp__Claude_Browser__*`). In a terminal-only session, use an available headless browser, or give the user the address and say the visual check was not done. Use the user's Chrome only on request. Stop the server and close your tabs when finished.
+Open `http://127.0.0.1:8766/renderer.html` with the in-app browser tools (`mcp__Claude_Browser__*`) in the desktop app. In a terminal-only session, use an available headless browser, or give the user the address and say the visual check was not done. Use the user's Chrome only on request. Stop the server and close your tabs when finished.
 
-Check each screen with screenshots at wide and narrow sizes, read console errors, check network requests for anything outside the preview address, and click through the key interactions.
+Check every screen and state at wide and narrow sizes, every component preview, and a few value changes through `&values=` (URL-encoded JSON such as `{"CMP-button":{"shape":"pill"}}`). Read console errors and check network requests for anything outside the preview address.
 
 ### The published sandbox is stricter
 
-The preview script does not apply AgentBoard's sandbox. The published canvas runs in an iframe with an opaque origin and `connect-src 'none'` (see `canvas_content` in `backend/app/api.py`; reread it if this matters, as it may change). So build for these limits:
+The local server does not apply AgentBoard's sandbox. A published renderer runs in an iframe with an opaque origin and `connect-src 'none'` (see `canvas_content` in `backend/app/api.py`; reread it if this matters, as it may change). So build for these limits:
 
 - Emit one classic script (for Vite, an IIFE build loaded without `type="module"` or `crossorigin`, placed after the root element or deferred). External module scripts fail from an opaque origin.
 - Do not rely on `localStorage`, `sessionStorage`, cookies or IndexedDB. Keep demo state in memory.

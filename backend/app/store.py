@@ -21,7 +21,8 @@ def record_data(row):
     if row["kind"] == "documents":
         defaults = {"document_type": "unclassified", "description": "", "source_documents": []}
     elif row["kind"] == "tickets":
-        defaults = {"work_type": "UNCLASSIFIED", "execution_role": "", "output_documents": [], "criteria": []}
+        defaults = {"milestone": "", "work_type": "UNCLASSIFIED", "execution_role": "", "output_documents": [], "criteria": [],
+                    "outcome": "", "check": [], "run": "", "spec": None}
     if row["kind"] in ("tickets", "documents"):
         defaults["tags"] = []
     if row["kind"] == "runs":

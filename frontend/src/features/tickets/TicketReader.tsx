@@ -1,11 +1,11 @@
 import { Empty, Icon, Tag } from "../../Common";
-import { currentReview, nameOf, type DesignReference, type Row, type Workspace } from "../../model";
+import { currentReview, nameOf, ticketType, type DesignReference, type Row, type Workspace } from "../../model";
+import { TicketAgentSpec, TicketPeopleView } from "./TicketSpecView";
 import { Markdown } from "../documents/Markdown";
 import { designHref, proofHref, resolveProof } from "./proof-links";
 import "./ticket-reader.css";
 
 export type TicketView = "Summary" | "Context" | "Outputs" | "Runs";
-const typeLabel = (row: Row) => row.work_type === "BUG" ? "Bug" : row.work_type === "BUILD" ? "Build" : "Unclassified";
 
 /** V5 ticket panel content: property grid, design card, criteria checklist, and the Context/Outputs/Runs lists. */
 export function TicketReader({ db, ticket, openRun, view = "Summary" }: { db: Workspace; ticket: Row; openRun: (run: Row) => void; view?: TicketView }) {
@@ -45,12 +45,17 @@ export function TicketReader({ db, ticket, openRun, view = "Summary" }: { db: Wo
   });
   const verifiedCount = criteria.filter(item => item.verified.length).length;
 
+  const type = ticketType(ticket);
+  const owner = ticket.role ? nameOf(db, "roles", ticket.role) : ticket.execution_role || "No owner set";
+  const hasSpec = Boolean(ticket.outcome || ticket.check?.length || ticket.run || ticket.spec);
+
   return <div className="ticket-reader">
+    {hasSpec && <TicketPeopleView ticket={ticket} owner={owner} />}
     <dl className="ticket-props">
-      <div><dt>Status</dt><dd><Tag value={ticket.status || "Unspecified"} /></dd></div>
-      <div><dt>Milestone</dt><dd>{nameOf(db, "milestones", ticket.milestone)}</dd></div>
-      <div><dt>Type</dt><dd><Icon page={ticket.work_type === "BUG" ? "bug" : "build"} /> {typeLabel(ticket)}</dd></div>
-      <div><dt>Role</dt><dd>{ticket.role ? nameOf(db, "roles", ticket.role) : "No role set"}</dd></div>
+      {!hasSpec && <div><dt>Status</dt><dd><Tag value={ticket.status || "Unspecified"} /></dd></div>}
+      <div><dt>Milestone</dt><dd className={ticket.milestone ? undefined : "is-muted"}>{ticket.milestone ? nameOf(db, "milestones", ticket.milestone) : "No milestone yet"}</dd></div>
+      {!hasSpec && <div><dt>Type</dt><dd><Icon page={type.icon} /> {type.label}</dd></div>}
+      {!hasSpec && <div><dt>Role</dt><dd>{ticket.role ? nameOf(db, "roles", ticket.role) : "No role set"}</dd></div>}
       <div><dt>Assigned to</dt><dd className="is-muted">Not recorded</dd></div>
       {scopeReviewer && <div><dt>Scope checked by</dt><dd>{scopeReviewer}</dd></div>}
     </dl>
@@ -60,7 +65,7 @@ export function TicketReader({ db, ticket, openRun, view = "Summary" }: { db: Wo
       <span aria-hidden="true">↗</span>
     </a>)}
     {prerequisites.length > 0 && <section><h3>Prerequisites</h3><ul>{prerequisites.map(row => <li key={row.id}><a href={`#tickets/${row.id}`}>{row.name}</a></li>)}</ul></section>}
-    <section><h3>Work</h3>{text ? <Markdown text={text} resolveRecord={recordHref} /> : <Empty>No description recorded.</Empty>}</section>
+    {(text || !hasSpec) && <section><h3>Work</h3>{text ? <Markdown text={text} resolveRecord={recordHref} /> : <Empty>No description recorded.</Empty>}</section>}
     {criteria.length > 0 && <section>
       <div className="ticket-criteria-head"><h3>Acceptance criteria</h3><small>{verifiedCount} of {criteria.length} verified</small></div>
       <ol className="ticket-checklist">{criteria.map(({ criterion, proofs, verified }) => (
@@ -81,6 +86,7 @@ export function TicketReader({ db, ticket, openRun, view = "Summary" }: { db: Wo
         </li>
       ))}</ol>
     </section>}
+    <TicketAgentSpec ticket={ticket} />
   </div>;
 }
 

@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { copyText } from "../../copy-text";
 import { stamp } from "../../model";
 import { type Design, type DesignComponent, type DesignScreen } from "./design-api";
 import { RendererFrame } from "./RendererFrame";
@@ -221,14 +222,6 @@ function ScreenPanel({ screen: s, design, part, onHover, onOpen, onClose }: {
   </>;
 }
 
-/** Fallback for browsers that refuse the Clipboard API. */
-function copyBySelection(text: string) {
-  const box = document.createElement("textarea");
-  box.value = text; box.setAttribute("readonly", ""); box.style.position = "fixed"; box.style.opacity = "0";
-  document.body.appendChild(box); box.select();
-  try { return document.execCommand("copy"); } catch { return false; } finally { box.remove(); }
-}
-
 /** Copy an ID to paste into Claude or Codex: "CMP-wraith: make the eyes red." */
 /** The line people paste into Claude or Codex: which project and board, and which part, by ID and name. */
 function targetLine(design: Design, kind: "Component" | "Screen", id: string, name: string) {
@@ -239,9 +232,7 @@ function targetLine(design: Design, kind: "Component" | "Screen", id: string, na
 function CopyId({ id, text }: { id: string; text: string }) {
   const [copied, setCopied] = useState(false);
   async function copy() {
-    let ok = false;
-    try { await navigator.clipboard.writeText(text); ok = true; } catch { ok = copyBySelection(text); }
-    if (ok) { setCopied(true); window.setTimeout(() => setCopied(false), 1500); }
+    if (await copyText(text)) { setCopied(true); window.setTimeout(() => setCopied(false), 1500); }
   }
   return <button className="cb-copyid" onClick={() => void copy()} title={`Copies: ${text.trim()}`}>
     <code>{id}</code><span>{copied ? "Copied" : "Copy ID"}</span></button>;

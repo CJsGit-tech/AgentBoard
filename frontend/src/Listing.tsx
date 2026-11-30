@@ -1,4 +1,4 @@
-import { workspacePath } from "./model";
+import { ticketType, workspacePath } from "./model";
 import { useOperations } from "./features/operations/Operations";
 import { operations, projectResource } from "./features/operations/operation-store";
 import { mutateRecord } from "./features/operations/record-mutation";
@@ -34,7 +34,7 @@ type Props = {
 type Choice = { value: string; label: string };
 type Filter = { label: string; value: string; change: (value: string) => void; data: (string | Choice)[] };
 const all = (label: string) => ({ value: "", label });
-const workType = (row: Row) => row.work_type === "BUILD" ? "Build" : row.work_type === "BUG" ? "Bug" : "Unclassified";
+const workType = (row: Row) => ticketType(row).label;
 const dateLabel = (row: Row) => isOverdue(row) ? "Overdue" : row.due === localDate() ? "Due today" : "Due " + shortDate(row.due);
 const evidenceStates = ["Verified proof", "Missing required proof", "Linked outputs", "No evidence linked"] as const;
 
@@ -219,7 +219,7 @@ export function Listing({ documentId, db, page: k, scope, milestoneFilter: mil, 
     if (board && grouping === "Status") statuses.forEach((label) => ticketGroups.set(label, { key: label, label, rows: [] }));
     for (const row of rows) {
       const key = grouping === "Milestone" ? row.milestone || "" : grouping === "Status" ? row.status || "" : grouping === "Type" ? workType(row) : "";
-      const label = grouping === "Milestone" ? nameOf(db, "milestones", row.milestone) : grouping === "None" ? undefined : key;
+      const label = grouping === "Milestone" ? (row.milestone ? nameOf(db, "milestones", row.milestone) : "No milestone") : grouping === "None" ? undefined : key;
       const group = ticketGroups.get(key) || { key, label, rows: [] };
       group.rows.push(row);
       ticketGroups.set(key, group);
@@ -249,7 +249,7 @@ export function Listing({ documentId, db, page: k, scope, milestoneFilter: mil, 
           onDragOver={event=>{if(grouping!=="Status"||!dragging.current)return;event.preventDefault();event.dataTransfer.dropEffect="move";setDropTarget(group.label||"");}}
           onDragLeave={event=>{if(!event.currentTarget.contains(event.relatedTarget as Node))setDropTarget("");}}
           onDrop={event=>{event.preventDefault();const ticket=tickets.find(t=>t.id===dragging.current);if(ticket&&grouping==="Status"&&group.label)void moveTicket(ticket,group.label);dragging.current="";setDropTarget("");}}>
-          {collapsedEmpty ? <div className="empty-lane-drop"><h2>{group.label}</h2><small>0</small><span aria-hidden="true">Drop here</span></div> : mil && !group.rows.length ? <h2 className="empty-lane-title">{group.label}<small>0 tickets</small></h2> : <>
+          {collapsedEmpty ? <><h2><span className="row-group-label">{group.label}<small>0</small></span></h2><div className="empty-lane-drop" aria-hidden="true">Drop here</div></> : mil && !group.rows.length ? <h2 className="empty-lane-title">{group.label}<small>0 tickets</small></h2> : <>
           <h2><button className="row-group-label" aria-expanded={!collapsed.has(group.key)} onClick={()=>toggleGroup(group.key)}>{group.label}<small>{group.rows.length}</small></button></h2>
           {!collapsed.has(group.key)&&group.rows.length>0&&<div className="lane-tickets">{shown.map(row=><article className="tile" data-ticket={row.id} key={row.id} draggable={!moving && !operations.locked([projectResource(row.project || scope)])}
             onDragStart={event=>{const target=event.target as HTMLElement;if(target.closest("select,input,a,button:not([data-drag-title])")){event.preventDefault();return;}dragging.current=row.id;event.dataTransfer.setData("text/plain",row.id);event.dataTransfer.effectAllowed="move";}}
@@ -266,7 +266,7 @@ export function Listing({ documentId, db, page: k, scope, milestoneFilter: mil, 
         };
         if (!mil) return <>
           {grouping === "Status" && <StatusStrip counts={statusCountsOf(ticketCohort)} active={status} onPick={value=>setStatus(status===value?"":value)} />}
-          <div className={"board" + (statusLanes ? " status-board" : "")} style={statusLanes ? { gridTemplateColumns: groups.map(g => g.rows.length ? "minmax(232px,1fr)" : "96px").join(" ") } : undefined}>{groups.map(renderLane)}</div>
+          <div className={"board" + (statusLanes ? " status-board" : "")} style={statusLanes ? { gridTemplateColumns: `repeat(${groups.length}, minmax(0, 1fr))` } : undefined}>{groups.map(renderLane)}</div>
         </>;
         return <>
           {occupied.length ? <div className="board milestone-board" data-lanes={occupied.length}>{occupied.map(renderLane)}</div> : <Empty>No matching tickets.</Empty>}
@@ -280,7 +280,7 @@ export function Listing({ documentId, db, page: k, scope, milestoneFilter: mil, 
         collapse={collapsed} toggle={toggleGroup} onOpen={open} makeCells={(row) => [
           <><TicketSummary db={db} ticket={row} open={open} metadata="none"/><TicketEvidence evidence={evidenceByTicket.get(row.id)} /></>,
           <><Tag value={row.status || "Unspecified"} />{needsAttention && attention.get(row.id) !== row.status && <small><Tag value={attention.get(row.id) || "Unspecified"} /></small>}</>,
-          ...(grouping === "Milestone" ? [] : [nameOf(db, "milestones", row.milestone)]),
+          ...(grouping === "Milestone" ? [] : [row.milestone ? nameOf(db, "milestones", row.milestone) : "No milestone"]),
           nameOf(db, "roles", row.role), dueSoon(row) ? <Tag value={dateLabel(row)} /> : shortDate(row.due),
           ...(audit ? [stamp(row.created_at), <>{stamp(row.updated_at)}<small>{latestEditor(row)}</small></>] : []),
         ]} />;

@@ -37,6 +37,9 @@ def problem(status, message):
     raise Problem(status, message)
 
 
+SPEC_CRITERION_KEYS = ('proves', 'level', 'start', 'steps', 'expect')
+
+
 def fields(kind, data):
     keys = ('description', 'content', 'document_type', 'source_documents', 'tags') if kind == 'documents' else (
         'name', 'description', 'documents', 'tags', 'work_type', 'execution_role')
@@ -44,10 +47,14 @@ def fields(kind, data):
     for key in ('documents', 'source_documents', 'tags'):
         if key in result:
             result[key] = sorted(result[key])
+    if kind == 'tickets':
+        # Ticket spec fields are agreed scope; count them only when set so older reviews stay current.
+        result.update({key: data[key] for key in ('outcome', 'check', 'spec') if data.get(key)})
     if kind == 'tickets' and data.get('criteria'):
         # Verification results are outputs, not changes to agreed criteria.
         result['criteria'] = sorted(
-            [{key: criterion[key] for key in ('id', 'text', 'evidence_required', 'design')}
+            [{key: criterion.get(key) for key in ('id', 'text', 'evidence_required', 'design', *SPEC_CRITERION_KEYS)
+              if key in ('id', 'text', 'evidence_required', 'design') or criterion.get(key)}
              for criterion in data['criteria']],
             key=lambda criterion: criterion['id'],
         )

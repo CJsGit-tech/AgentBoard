@@ -16,6 +16,7 @@ from .visuals import read_thumbnail
 from .db import connect, migrate
 from .models import Kind
 from . import browser_workspace, canvas_viewer, metrics, reviews
+from .ticket_spec import ticket_spec
 from .store import Problem, project_deletion_preview, purge_project, state, write
 
 
@@ -139,6 +140,11 @@ def read_canvas_viewer(key: str):
 @app.get("/api/records/{kind}/{key}/project")
 def record_owner(kind: Kind, key: str):
     return browser_workspace.owner(kind, key)
+
+
+@app.get("/api/tickets/{key}/spec")
+def read_ticket_spec(key: str):
+    return ticket_spec(key)
 
 
 @app.get("/api/projects/{project}/reviews")

@@ -18,10 +18,11 @@ from app.models import MODELS, Ticket
 
 
 class DataRules(unittest.TestCase):
-    def test_ticket_requires_milestone_and_valid_date(self):
-        for values in ({"due":"2026-02-30","milestone":"M"}, {"due":""}, {"milestone":" "}):
-            with self.assertRaises(ValidationError):
-                Ticket.model_validate(dict(name="Ticket",project="P",**values))
+    def test_ticket_needs_a_valid_date_but_no_milestone(self):
+        with self.assertRaises(ValidationError):
+            Ticket.model_validate(dict(name="Ticket",project="P",due="2026-02-30",milestone="M"))
+        for values in ({}, {"milestone":" "}):
+            self.assertEqual(Ticket.model_validate(dict(name="Ticket",project="P",**values)).milestone, "")
 
 
 class WorkspaceIntegration(unittest.TestCase):

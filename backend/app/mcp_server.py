@@ -11,6 +11,7 @@ from .db import connect
 from .models import DocumentType, Kind, MODELS, WorkType
 from .store import RECORDS_WITH_EDIT, Problem, activity_row, get_row, public, write
 from . import reviews
+from .ticket_spec import ticket_spec
 from .design_system import designs as design
 
 PageSize = Annotated[int, Field(ge=1, le=200)]
@@ -53,8 +54,16 @@ def build_server(actor: str):
             return public(get_row(conn, kind, id, deleted))
 
     @server.tool
+    def get_ticket_spec(id: str) -> dict:
+        """Read what you need to build and test one ticket: type, owner, outcome, the human check steps, the run
+        command, the agent spec (serves, design, depends_on, out_of_scope, start_here, env, updates), the served
+        stories' 'Done when' lines, and criteria with proves, level, start, steps (action → then), expect and
+        last_run. Read this before opening any document; open more only when the spec points there."""
+        return ticket_spec(id)
+
+    @server.tool
     def create_record(kind: Kind, fields: dict[str, Any], editor_role_id: str | None = None) -> dict:
-        """Create a record. Use record_schema first. Every ticket needs a milestone in its project. Report a new external run with kind=runs."""
+        """Create a record. Use record_schema first. A ticket's milestone is optional: file tickets first, then group them into milestones. Report a new external run with kind=runs."""
         return write(kind, "Created", actor, fields, editor_role_id=editor_role_id)
 
     @server.tool

@@ -101,10 +101,7 @@ function fields(
         ...base,
         project,
         tags: r.tags || [],
-        milestone:
-          r.milestone ||
-          db.milestones.find((m) => m.project === project)?.id ||
-          "",
+        milestone: r.milestone || "",
         description: r.description || "",
         role: r.role || "",
         status: r.status || "Planned",
@@ -114,6 +111,9 @@ function fields(
         criteria: r.criteria || [],
         work_type: r.work_type || "UNCLASSIFIED",
         execution_role: r.execution_role || "",
+        outcome: r.outcome || "",
+        check: r.check || [],
+        run: r.run || "",
       };
     case "runs":
       return {
@@ -171,12 +171,6 @@ export function RecordEditor({
   const db = related.data || parentDB;
   const projectOptions = directory.data?.projects || parentDB.projects;
   const waitingForProject = needsProject && !related.data;
-  useEffect(() => {
-    if (!row && k === "tickets" && !draft.milestone && related.data) {
-      const milestone = related.data.milestones.find(item => item.project === p);
-      if (milestone) setDraft(current => current.project === p && !current.milestone ? { ...current, milestone: milestone.id } : current);
-    }
-  }, [related.data, k, p, row, draft.milestone]);
   const mounted=useRef(true);
   useEffect(()=>()=>{mounted.current=false;},[]);
   const [localBusy, setBusy] = useState(false),
@@ -492,7 +486,7 @@ export function RecordEditor({
                 className="save"
                 type="submit"
                 loading={busy}
-                disabled={waitingForProject || busy || stale || (k === "tickets" && !draft.milestone)}
+                disabled={waitingForProject || busy || stale}
               >
                 {k === "runs" ? "Save report" : "Save " + single[k]}
               </Button>
@@ -564,23 +558,14 @@ export function RecordEditor({
               data={choices('documents').filter(doc => doc.value !== row?.id)} value={draft.source_documents as string[]} onChange={value => set('source_documents', value)} /></div>}
             {k === "tickets" && (
               <>
-                {select("milestone", "Milestone", choices("milestones"), true)}
-                {!choices("milestones").length && (
-                  <Alert color="yellow">
-                    Create a milestone in this project before adding a ticket.{" "}
-                    <button
-                      type="button"
-                      className="link"
-                      onClick={() =>
-                        leave(() => open({ kind: "milestones", project: p }))
-                      }
-                    >
-                      New milestone
-                    </button>
-                  </Alert>
-                )}
+                {select("milestone", "Milestone (optional; group tickets later)", [{ value: "", label: "No milestone" }, ...choices("milestones")])}
                 {select("status", "Status", statuses)}
                 {select("execution_role", "Execution role", [{ value: "", label: "Unspecified" }, "FE", "BE"])}
+                {input("outcome", "Outcome (one sentence people read)")}
+                <Textarea label="Check it (one step per line)" autosize minRows={2} maxRows={10}
+                  value={(draft.check as string[]).join("\n")}
+                  onChange={(e) => set("check", e.currentTarget.value.split("\n"))} />
+                {input("run", "Test command")}
                 {select("role", "Assigned role", [
                   { value: "", label: "Unassigned" },
                   ...choices("roles"),

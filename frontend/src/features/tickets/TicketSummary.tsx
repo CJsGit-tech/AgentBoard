@@ -1,10 +1,26 @@
-import { type Row, type Workspace } from "../../model";
+import { ticketType, type Row, type Workspace } from "../../model";
+import { runSummary } from "./TicketSpecView";
 import { Icon, Tag } from "../../Common";
 import "./tickets.css";
 export function ticketRole(db: Workspace, ticket: Row) { return ticket.role ? db.roles.find(r=>r.id===ticket.role && r.project===ticket.project)?.name || "Role unavailable" : "No role set"; }
 export function ticketMilestone(db: Workspace, ticket: Row) { return ticket.milestone ? db.milestones.find(m=>m.id===ticket.milestone && m.project===ticket.project)?.name || "Milestone unavailable" : "No milestone"; }
+const initials = (name: string) => name.split(/\s+/).map(word => word[0]).join("").slice(0, 2).toUpperCase();
+
 export function TicketSummary({db,ticket,open,status=false,metadata="full"}:{db:Workspace;ticket:Row;open?:(ticket:Row)=>void;status?:boolean;metadata?:"full"|"role"|"none"}) {
- return <div className="ticket-summary"><div className="ticket-context"><Icon page={ticket.work_type==="BUG"?"bug":"build"}/><span>{ticket.work_type==="BUILD"?"Build":ticket.work_type==="BUG"?"Bug":"Unclassified"}</span><span>·</span><span>{ticketMilestone(db,ticket)}</span></div>
-  {open?<button data-drag-title className="ticket-name" onClick={e=>{e.stopPropagation();open(ticket);}}>{ticket.name}</button>:<strong className="ticket-name">{ticket.name}</strong>}
-  {metadata!=="none"&&<dl className="ticket-responsibility">{metadata==="full"&&<div><dt>Assigned to</dt><dd>Not recorded</dd></div>}<div><dt>Role</dt><dd>{ticketRole(db,ticket)}</dd></div></dl>}{status&&<Tag value={ticket.status||"Unspecified"}/>}</div>;
+  const type = ticketType(ticket);
+  const role = ticket.role ? ticketRole(db, ticket) : "";
+  const owner = role;
+  const result = runSummary(ticket.criteria || []);
+  return <div className="ticket-summary">
+    <div className="ticket-context"><span className="ticket-chip" data-type={type.label}><Icon page={type.icon}/>{type.label}</span><span>{ticketMilestone(db,ticket)}</span></div>
+    {open?<button data-drag-title className="ticket-name" onClick={e=>{e.stopPropagation();open(ticket);}}>{ticket.name}</button>:<strong className="ticket-name">{ticket.name}</strong>}
+    {ticket.outcome&&<p className="ticket-card-outcome">{ticket.outcome}</p>}
+    {(metadata!=="none"||result||status)&&<div className="ticket-card-foot">
+      {metadata!=="none"&&(owner
+        ?<span className="ticket-card-owner" title="Owner"><span className="ticket-card-owner__badge" aria-hidden="true">{initials(owner)}</span>{owner}</span>
+        :<span className="ticket-card-owner" data-empty>No owner set</span>)}
+      {result&&<span className="ticket-result" data-tone={result.tone} title={result.text}><i aria-hidden="true"/>{result.text.split(" · ")[0]}</span>}
+      {status&&<Tag value={ticket.status||"Unspecified"}/>}
+    </div>}
+  </div>;
 }

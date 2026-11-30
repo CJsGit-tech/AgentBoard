@@ -14,12 +14,32 @@ export type ProofReference = { document_id: string; status: "verified" | "unveri
   { kind: "report"; revision: number; section_line?: number | null } |
   { kind: "screenshot"; filename: string; digest: string }
 );
+export type CriterionStep = { action: string; then?: string };
+export type LastRun = { status: "passed" | "failed"; at: string; commit?: string; message?: string };
 export type TicketCriterion = {
   id: string;
   text: string;
   evidence_required: boolean;
   design?: DesignReference | null;
   evidence?: ProofReference[];
+  proves?: string;
+  level?: "unit" | "component" | "e2e" | "visual" | "perf" | "manual" | "review" | null;
+  start?: Record<string, unknown> | null;
+  steps?: CriterionStep[];
+  expect?: string;
+  test?: string;
+  last_run?: LastRun | null;
+};
+/** Agent spec: what an agent loads to build and test the ticket. People read outcome, check and run instead. */
+export type TicketSpec = {
+  serves?: string[];
+  design?: { canvas?: number | null; screen?: string; parts?: string[] } | null;
+  depends_on?: string[];
+  out_of_scope?: string[];
+  start_here?: string[];
+  env?: Record<string, string | number>;
+  decided_here?: string;
+  updates?: { target: string; sections?: string[]; before?: string; after: string; why?: string } | null;
 };
 export type ProjectSummary = {
   statuses: Record<string, number>;
@@ -57,6 +77,10 @@ export type Row = {
   tags?: string[];
   work_type?: string;
   execution_role?: string;
+  outcome?: string;
+  check?: string[];
+  run?: string;
+  spec?: TicketSpec | null;
   created_at?: string;
   updated_at?: string;
   latest_edit_role?: string | null;
@@ -224,10 +248,18 @@ export const documentGroups = [
 ];
 export const documentTypes = documentGroups.flatMap((group) => group.types);
 export const workTypes = [
-  { value: "BUILD", label: "BUILD" },
-  { value: "BUG", label: "BUG" },
+  { value: "BUILD", label: "FE or BE (new behavior)" },
+  { value: "BUG", label: "Bug" },
+  { value: "UPDATE", label: "Update (changes finished work or a document)" },
   { value: "UNCLASSIFIED", label: "Unclassified" },
 ];
+/** The four ticket types people see: FE, BE, Bug, Update. Older Build tickets with no execution role read as Build. */
+export function ticketType(row: Row): { label: string; icon: "build" | "bug" | "edit" } {
+  if (row.work_type === "BUG") return { label: "Bug", icon: "bug" };
+  if (row.work_type === "UPDATE") return { label: "Update", icon: "edit" };
+  if (row.work_type === "BUILD") return { label: row.execution_role || "Build", icon: "build" };
+  return { label: "Unclassified", icon: "build" };
+}
 export const latestEditor = (row: Row) =>
   row.latest_edit_role || row.latest_editor || "—";
 export const linkedDocument = (ticket: Row, id: string) =>

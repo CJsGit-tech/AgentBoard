@@ -1,14 +1,14 @@
 from datetime import date, datetime, timezone
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 
 Kind = Literal["projects", "milestones", "tickets", "roles", "documents", "runs"]
 DocumentType = Literal[
     "unclassified", "product-vision", "user-story", "architecture-topic",
     "design-topic", "design-canvas", "screen-inventory", "review-report", "review-evidence",
 ]
-WorkType = Literal["UNCLASSIFIED", "BUILD", "BUG"]
+WorkType = Literal["UNCLASSIFIED", "BUILD", "BUG", "UPDATE"]
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=240)]
 Text = Annotated[str, StringConstraints(max_length=100_000)]
 
@@ -108,6 +108,27 @@ class ScreenshotProof(CriterionTarget):
 CriterionProof = Annotated[ReportProof | ScreenshotProof, Field(discriminator="kind")]
 
 
+Short = Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)]
+Line = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
+TestLevel = Literal["unit", "component", "e2e", "visual", "perf", "manual", "review"]
+
+
+class Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+
+class CriterionStep(Strict):
+    action: Line = Field(description="One action, e.g. 'click CMP-button' or 'hook endRun()'.")
+    then: Short = Field(default="", description="Checkpoint the step must reach, e.g. 'SCR-hud'. A wrong order fails here.")
+
+
+class LastRun(Strict):
+    status: Literal["passed", "failed"]
+    at: Annotated[str, StringConstraints(min_length=1, max_length=64)]
+    commit: Short = ""
+    message: Short = ""
+
+
 class TicketCriterion(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     id: CriterionId
@@ -115,6 +136,19 @@ class TicketCriterion(BaseModel):
     evidence_required: bool = False
     design: CriterionDesign | None = None
     evidence: list[CriterionProof] = Field(default_factory=list, max_length=20)
+    proves: Short = Field(default="", description="The story 'Done when' line, Canvas part or decision this test proves. Required with level.")
+    level: TestLevel | None = Field(default=None, description="Lowest test level that can prove it: unit, component, e2e (one per ticket), visual, perf, manual or review.")
+    start: dict[str, Any] | None = Field(default=None, description="State the test starts in, e.g. {screen: SCR-result, ...}, instead of clicking through.")
+    steps: list[CriterionStep] = Field(default_factory=list, max_length=20)
+    expect: Short = Field(default="", description="The observable result that passes the test.")
+    test: Short = Field(default="", description="Test file and name, e.g. 'tests/e2e/score.spec.ts › real-run'.")
+    last_run: LastRun | None = None
+
+    @model_validator(mode="after")
+    def proves_something(self):
+        if self.level and not self.proves:
+            raise ValueError("Say what this test proves (proves) when you give it a level.")
+        return self
 
     @field_validator("evidence")
     @classmethod
@@ -125,8 +159,34 @@ class TicketCriterion(BaseModel):
         return values
 
 
+class DesignPin(Strict):
+    canvas: int | None = Field(default=None, gt=0, description="Saved Canvas version.")
+    screen: Short = ""
+    parts: list[Line] = Field(default_factory=list, max_length=40)
+
+
+class TicketChange(Strict):
+    target: Name = Field(description="Ticket or document being changed (ID or name).")
+    sections: list[Line] = Field(default_factory=list, max_length=40)
+    before: Text = ""
+    after: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100_000)]
+    why: Short = ""
+
+
+class TicketSpec(Strict):
+    serves: list[Line] = Field(default_factory=list, max_length=20, description="Story IDs, e.g. US-scoring-see-result.")
+    design: DesignPin | None = None
+    depends_on: list[Name] = Field(default_factory=list, max_length=50)
+    out_of_scope: list[Line] = Field(default_factory=list, max_length=20)
+    start_here: list[Line] = Field(default_factory=list, max_length=20, description="Files and commands to start from.")
+    env: dict[str, str | int] = Field(default_factory=dict, description="Browser, size, URL, seed.")
+    decided_here: Short = ""
+    updates: TicketChange | None = Field(default=None, description="Required for Update tickets: what changes, before and after.")
+
+
 class Ticket(Milestone, TaggedRecord):
-    milestone: Name
+    milestone: Annotated[str, StringConstraints(strip_whitespace=True, max_length=240)] = Field(
+        default="", description="Optional. File tickets first, then group them into a milestone.")
     status: Literal["Planned", "In progress", "Blocked", "Done"] = "Planned"
     role: str = ""
     due: str = ""
@@ -135,6 +195,10 @@ class Ticket(Milestone, TaggedRecord):
     documents: list[Name] = Field(default_factory=list, max_length=200, description="Context document IDs used as inputs.")
     output_documents: list[Name] = Field(default_factory=list, max_length=200, description="Output document IDs produced by the work.")
     criteria: list[TicketCriterion] = Field(default_factory=list, max_length=60, description="Stable acceptance criteria with optional pinned design and evidence references.")
+    outcome: Short = Field(default="", description="One sentence: what someone can do after this ticket.")
+    check: list[Line] = Field(default_factory=list, max_length=12, description="How a person checks the outcome on screen, one step per line.")
+    run: Short = Field(default="", description="The one command that runs this ticket's tests.")
+    spec: TicketSpec | None = Field(default=None, description="Agent spec: serves, design, depends_on, out_of_scope, start_here, env, updates.")
 
     @field_validator("due")
     @classmethod
@@ -156,6 +220,19 @@ class Ticket(Milestone, TaggedRecord):
         if len(values) != len({criterion.id for criterion in values}):
             raise ValueError("Use a distinct ID for each acceptance criterion.")
         return values
+
+    @field_validator("check", mode="before")
+    @classmethod
+    def drop_blank_steps(cls, values):
+        return [value for value in values if not isinstance(value, str) or value.strip()] if isinstance(values, list) else values
+
+    @model_validator(mode="after")
+    def ticket_rules(self):
+        if self.work_type == "UPDATE" and not (self.spec and self.spec.updates):
+            raise ValueError("An Update ticket names what it changes in spec.updates (target, before, after).")
+        if sum(criterion.level == "e2e" for criterion in self.criteria) > 1:
+            raise ValueError("Use at most one end-to-end test per ticket; prove the rest at a lower level.")
+        return self
 
 
 class Run(Record):

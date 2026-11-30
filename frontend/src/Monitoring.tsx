@@ -54,7 +54,7 @@ export function RunList({ db, rows, grouping, edit }: { db: Workspace; rows: Row
             <td data-label="Run"><div className="run-cell">
               <button className="plain run-name" onClick={(event) => {event.stopPropagation(); open(row);}}>{row.name}</button>
               {ticket ? <button type="button" className="run-ticket-chip" onClick={(event)=>{event.stopPropagation(); edit({kind:"tickets",row:ticket});}}>
-                <Icon page={ticket.work_type === "BUG" ? "bug" : "tickets"} /><span>{ticket.name}</span></button>
+                <Icon page={ticket.work_type === "BUG" ? "bug" : ticket.work_type === "UPDATE" ? "edit" : "tickets"} /><span>{ticket.name}</span></button>
                 : <span className="run-ticket-chip is-empty">{row.ticket ? "Linked ticket unavailable" : "No linked ticket"}</span>}
             </div></td>
             {grouping !== "Agent" && <td data-label="Agent"><span className="run-agent"><Avatar size={22} color={row.agent === "Claude" ? "orange" : row.agent === "Codex" ? "forest" : "signal"}>{(row.agent || "?").slice(0, 2).toUpperCase()}</Avatar>{row.agent || "Not recorded"}</span></td>}

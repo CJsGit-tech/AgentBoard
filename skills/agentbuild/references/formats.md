@@ -371,32 +371,46 @@ For screen designs, upload a renderer into the Draft and save a version followin
 
 ## Ticket payload example
 
-Send this to `create_record` after verifying all fixture IDs in the real project. A BUG with missing reproduction can be saved with the unknowns stated in the description.
+Send this to `create_record` after verifying every ID in the real project. `milestone` is optional; add it when grouping tickets later.
 
 ```json
 {
   "kind": "tickets",
   "fields": {
-    "name": "PM-40 · Empty state for unmatched saved-place searches",
+    "name": "FPS-07 · Result screen and play again",
     "project": "P-123456789abc",
-    "milestone": "M-123456789abc",
     "status": "Planned",
     "work_type": "BUILD",
     "execution_role": "FE",
-    "tags": ["search"],
     "role": "R-123456789abc",
+    "tags": ["scoring"],
     "documents": ["D-123456789abc"],
-    "description": "**Outcome:** People know immediately when no saved place matches, and can widen the search.\n**Serves:** US-search-saved-place\n**Out of scope:** offline search (PM-31)\n**Depends on:** PM-05",
+    "outcome": "When a run ends, the player sees their score and how they earned it, and can start again in one click.",
+    "check": ["Play a run.", "The result shows the score, then time, hit quality and accuracy.", "Click Hunt again: a new run starts at 0."],
+    "run": "npm run check FPS-07",
+    "spec": {
+      "serves": ["US-scoring-see-result"],
+      "design": {"canvas": 2, "screen": "SCR-result", "parts": ["CMP-result-card", "CMP-button"]},
+      "depends_on": ["FPS-05"],
+      "out_of_scope": ["personal best (FPS-08)"],
+      "start_here": ["src/score.ts", "src/ui/result.ts"],
+      "env": {"browser": "chromium", "size": "1280x720", "url": "localhost:5173", "seed": 42}
+    },
     "criteria": [
-      {"id": "no-match-message", "text": "When a search matches no saved place, the list shows a no-match message instead of an empty list. [sim]", "evidence_required": true, "design": {"document_id": "D-223456789abc", "version": 3}},
-      {"id": "search-map-action", "text": "When the no-match message is shown, tapping Search the map runs the same query on the map. [sim]", "evidence_required": true},
-      {"id": "query-kept", "text": "When the no-match message is shown, the query stays in the field and can be edited. [auto]", "evidence_required": false}
+      {"id": "score-from-run-record", "text": "The score and its parts come from the run record.", "proves": "done_when 1", "level": "unit",
+       "expect": "score(record) returns the total and its three parts; the same record always gives the same score", "evidence_required": false},
+      {"id": "hunt-again-restarts", "text": "Hunt again starts a new run.", "proves": "done_when 2", "level": "component",
+       "start": {"screen": "SCR-result"}, "steps": [{"action": "click CMP-button", "then": "SCR-hud"}],
+       "expect": "the clock reads 0.0", "evidence_required": false},
+      {"id": "real-run-reaches-result", "text": "A real run ends on the result screen.", "proves": "the parts connect", "level": "e2e",
+       "steps": [{"action": "open ?test=1&seed=42", "then": "SCR-start"}, {"action": "click CMP-button", "then": "SCR-hud"}, {"action": "hook endRun()", "then": "SCR-result"}],
+       "expect": "CMP-result-card is visible", "evidence_required": false}
     ]
   }
 }
 ```
 
-Use live milestone, role, Context document and Design Profile IDs for saved tickets. Use the example tag only when the project catalog contains that active ID and it applies to the ticket. See [Tags](tags.md) and the [criteria rules](tickets.md#write-bounded-criteria).
+Use live role, Context document and (when grouping) milestone IDs for saved tickets. Use the example tag only when the project catalog contains that active ID and it applies to the ticket. See [Tags](tags.md) and the [criteria rules](tickets.md#write-criteria-that-prove-one-thing).
 
 Criteria are written when the ticket is filed. During the evidence handoff, keep their IDs and text unchanged. After saving each relevant evidence document as a ticket Output, record verified targets within the matching criterion:
 

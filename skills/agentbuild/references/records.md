@@ -9,6 +9,7 @@ Use the live schema to validate every outgoing field. The names below match the 
 | `record_schema` | `kind` | JSON Schema for writable fields |
 | `list_records` | `kind`, optional `project`, `tag`, `deleted`, `limit`, `offset`, `document_type`, `work_type` | One page. Use the type filters only with their matching kind. |
 | `get_record` | `kind`, `id`, optional `deleted` | Record and current revision |
+| `get_ticket_spec` | `id` | What an agent needs to build and test one ticket: type, owner, outcome, check, run, spec, the served stories' "Done when" lines, criteria without evidence clutter, and a stale-design warning |
 | `create_record` | `kind`, `fields`, optional `editor_role_id` | Saved record with allocated ID |
 | `update_record` | `kind`, `id`, `revision`, `changes`, optional `editor_role_id` | Saved record |
 
@@ -40,11 +41,11 @@ Checks have their own revisions. Content fingerprints determine freshness; metad
 | `milestones` / `M-` | `name`, optional `description` | Required `project` ID |
 | `roles` / `R-` | `name`, optional `description`, `instructions` | Required `project` ID |
 | `documents` / `D-` | `name`, `content`, optional `document_type` and `description` | Required `project` ID |
-| `tickets` / `AB-` | `name`, optional `description`, `status`, `due`, `work_type`, `execution_role` | Required `project` and `milestone`. Optional `role` ID and `documents` (Context). |
+| `tickets` / `AB-` | `name`, optional `description`, `status`, `due`, `work_type`, `execution_role`, `outcome`, `check`, `run`, `spec`, `criteria` | Required `project`. Optional `milestone` (group later), `role` ID and `documents` (Context). |
 
 A project's children link only within that project. A record's owning project is fixed after creation. Ticket Context uses unique live document IDs. Use `role` for assignment. Use `editor_role_id` as a tool argument on ticket/document edits to attribute the current edit to a verified role when applicable. Use `execution_role` (`FE`, `BE`, or empty) for work routing.
 
-Ticket statuses are `Planned`, `In progress`, `Blocked`, `Done`. Work types are `BUILD`, `BUG`, `UNCLASSIFIED`. `due` is a calendar date (`YYYY-MM-DD`) or empty. Derive relative dates from the user's local calendar.
+Ticket statuses are `Planned`, `In progress`, `Blocked`, `Done`. Work types are `BUILD`, `BUG`, `UPDATE`, `UNCLASSIFIED`; people see them as FE, BE, Bug and Update (see [Tickets](tickets.md#four-ticket-types)). `due` is a calendar date (`YYYY-MM-DD`) or empty. Derive relative dates from the user's local calendar.
 
 The app writes audit events automatically. Use revision checks when editing. Updates with no field change can return the existing revision. On a stale revision, compare the latest fields against the approved change. After a timeout, read back before retrying. The server assigns a fresh ID on each create and checks recognized core document and Tag Catalog titles within a project. Other creates require a lookup before retrying. Each write is a separate transaction.
 

@@ -1,6 +1,6 @@
 # Local planning workspace
 
-Use one resolved local project root for planning drafts, visual previews, and evidence. PostgreSQL holds saved AgentBoard records and published Canvas bundles. This host-side workspace holds unpublished work and reproducible source files.
+Use one resolved local project root for planning drafts, visual previews, and evidence. PostgreSQL holds saved AgentBoard records, renderer uploads and saved board versions. This host-side workspace holds unpublished work and reproducible source files.
 
 ## Resolve and prepare the folder
 
@@ -9,7 +9,7 @@ Use one resolved local project root for planning drafts, visual previews, and ev
 3. During Setup, create missing directories and a small `workspace.json` location map. Later named workflows may initialize these under their existing authorization. Preserve existing files and mappings. Do not create empty document templates, initialize Git, install packages, start servers, or configure Docker mounts as part of creating folders.
 4. Report the resolved root and clickable absolute paths to actual folders and files. If host access is unavailable, report that limit; do not claim the folders were created. Known local planning can continue while the live connection is being repaired, but report canonical saves as blocked until the native tools work.
 
-Use this layout when the project has no established convention. Create document files and individual Canvas version folders only when the selected workflow needs them.
+Use this layout when the project has no established convention. Create document files and the renderer folder only when the selected workflow needs them.
 
 ```text
 <project-root>/
@@ -36,7 +36,7 @@ Use this layout when the project has no established convention. Create document 
     evidence/
 ```
 
-For a project-wide Canvas already stored at `docs/designs/visuals/version-2/`, retain that structure. Do not relocate it or create a competing nested copy just to match the example.
+For a legacy HTML canvas already stored at `docs/designs/visuals/version-2/`, retain that structure. Do not relocate it or create a competing nested copy just to match the example.
 
 ## Location map and draft baselines
 

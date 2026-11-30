@@ -2,6 +2,21 @@
 
 Notable changes to AgentBoard and AgentBuild, newest first. Dates are in Asia/Taipei.
 
+## 2026-11-30 — Design canvas and one AgentBuild skill
+
+Screens are built from shared, versioned components, and the Canvas is where people review them.
+
+### Added
+
+- **Full-window Canvas.** The Canvas tab lists saved versions as cards. Opening one shows Screens (artboards grouped by kind, at their real size) and a Components gallery, with an inspector.
+- **Copy ID.** The inspector copies a targeting line (project, board, ID and name). Paste it into Claude or Codex with what you want; the agent edits that part's code and uploads it into the Draft.
+- **One Draft, saved versions.** Every change collects in the Draft; saving it with a name and reason makes the next version Live.
+
+### Changed
+
+- **No switches.** A component's look lives in the renderer code; `set_component_values` is gone (migration 021).
+- **One AgentBuild skill for both hosts.** `skills/agentbuild-claude` is merged into `skills/agentbuild`: one `SKILL.md`, a host guide each for Claude Code and Codex, and a Claude header the installer adds. Run `install-skill.py update` for each host.
+
 ## 2026-11-28 — Design Profile V5
 
 The interface keeps the V4 colors and reads more clearly. It also adds per-project targets and reports. ([#2](https://github.com/CJsGit-tech/AgentBoard/pull/2))

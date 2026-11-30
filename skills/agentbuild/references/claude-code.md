@@ -1,6 +1,11 @@
 # Claude Code host guide
 
-This file says how Claude Code carries out the shared contracts. Where a shared guide describes Codex behavior, follow this file. Use a tool named here only when the session has it; otherwise use the stated fallback.
+This file says how Claude Code carries out the shared contracts in [SKILL.md](../SKILL.md). Use a tool named here only when the session has it; otherwise use the stated fallback.
+
+## Skill folder and scripts
+
+- The skill's folder is `${CLAUDE_SKILL_DIR}`; run helpers as `python3 "${CLAUDE_SKILL_DIR}/scripts/publish_renderer.py" … Claude …`.
+- The request typed after `/agentbuild` arrives as the `Request:` line at the top of the skill.
 
 ## AgentBoard tools
 
@@ -37,29 +42,9 @@ Show drafts with clickable file paths, in chat, or in the local browser. Do not 
 
 ## Checking a renderer
 
-Serve the build folder locally and open the entry directly; with no query it lists every screen and component preview:
+Follow [Check the renderer](visuals.md#check-the-renderer). Open the local address with the in-app browser tools (`mcp__Claude_Browser__*`) in the desktop app; in a terminal-only session, use an available headless browser, or give the user the address and say the visual check was not done. Use the user's Chrome only on request. Stop the server and close your tabs when finished.
 
-```bash
-python3 -m http.server 8766 --bind 127.0.0.1 --directory <renderer>/build
-```
-
-Open `http://127.0.0.1:8766/renderer.html` with the in-app browser tools (`mcp__Claude_Browser__*`) in the desktop app. In a terminal-only session, use an available headless browser, or give the user the address and say the visual check was not done. Use the user's Chrome only on request. Stop the server and close your tabs when finished.
-
-Check every screen and state at wide and narrow sizes, and every component preview. Read console errors and check network requests for anything outside the preview address.
-
-### The published sandbox is stricter
-
-The local server does not apply AgentBoard's sandbox. A published renderer runs in an iframe with an opaque origin and `connect-src 'none'` (see `canvas_content` in `backend/app/api.py`; reread it if this matters, as it may change). So build for these limits:
-
-- Emit one classic script (for Vite, an IIFE build loaded without `type="module"` or `crossorigin`, placed after the root element or deferred). External module scripts fail from an opaque origin.
-- Do not rely on `localStorage`, `sessionStorage`, cookies or IndexedDB. Keep demo state in memory.
-- Make no `fetch`, XHR or WebSocket calls. Compile sample data into the bundle.
-- Do not submit real forms; handle actions in script.
-- Keep fonts, images and subframes in the bundle with relative paths.
-
-A clean local preview is therefore not proof that the publication works. After publishing, open the published viewer and repeat the screen and console checks.
-
-The desktop app's in-app browser can block external script files inside a sandboxed page (`net::ERR_BLOCKED_BY_CLIENT`), even valid classic ones. If the published viewer shows that error, it is not evidence that the bundle is broken or working. Recheck in a temporary headless browser, or ask the user to open the viewer and report the visual check as pending.
+The desktop app's in-app browser can block external script files inside a sandboxed page (`net::ERR_BLOCKED_BY_CLIENT`), even valid classic ones. If the Canvas shows that error, it is not evidence that the bundle is broken or working. Recheck in a temporary headless browser, or ask the user to open the Canvas and report the visual check as pending.
 
 ## Checking saved results
 

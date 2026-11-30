@@ -16,7 +16,7 @@ For an explicit chat-only request, discuss and write the specification in chat; 
 - **One Draft, saved versions (the recipe book).** Live is the printed recipe book builders cook from; the **Draft** is the notebook where changes collect; **Save as vN** prints a new edition. Every renderer upload goes to the Draft. Builders and tickets only use **saved versions**, and older versions stay readable.
 - **Saving is the user's step.** Save the Draft as a version only after the user approves that exact Draft (`save_design_version`, with a short name and a one-line reason). Each changed component, and every screen using it, moves up a version with the reason recorded.
 - **Components are shared by default.** A change to one component shows on every Draft screen that uses it.
-- The **Canvas** tab (`/#project/<id>/canvas`) lists the versions as cards. Opening one fills the window with a canvas: **Screens** are artboards drawn live and grouped by kind; **Components** is a gallery of live previews. Clicking a screen, a part of it, or a tile opens an inspector with **Copy ID**; the user pastes that ID into Claude or Codex to change it (below). They save, discard, or start the next round there. Old HTML canvases are listed in the same menu as legacy.
+- The **Canvas** tab (`/#project/<id>/canvas`) lists the versions as cards. Opening one fills the window with a canvas: **Screens** are artboards drawn live and grouped by kind; **Components** is a gallery of live previews. Clicking a screen, a part of it, or a tile opens an inspector with **Copy ID**, which copies a line naming the part; the user pastes it into Claude or Codex with what they want (below). They save, discard, or start the next round there. Old HTML canvases appear in the version list as legacy cards.
 
 | Tool | Use |
 | --- | --- |
@@ -32,7 +32,7 @@ Pick the lightest path, and say which one you chose and why.
 
 | Path | Use when | What you do |
 | --- | --- | --- |
-| **Change one component** | The user names a `CMP-…` ID with what they want | [Changing one component by its ID](#changing-one-component-by-its-id) |
+| **Change one part** | The user pastes a Copy ID line, or names a `CMP-…` or `SCR-…` ID, with what they want | [Changing one component by its ID](#changing-one-component-by-its-id) |
 | **Update the renderer** | New components, or a screen's layout changes | If the Draft is clean, `start_design_draft(from_version)` (usually Live), then steps 3–7 for the changed parts |
 | **Full rebuild** | A new visual direction, or the board no longer fits | `start_design_draft(fresh=true)`, then all the steps below. Keep IDs for parts that mean the same thing. |
 | **First design** | The project has no renderer yet | All the steps below |
@@ -48,9 +48,10 @@ The Canvas inspector has **Copy ID** on every component and screen. It copies on
 The parts are the project name, the project ID, the board the user was looking at (`Draft` or `vN`), `Component` or `Screen`, the ID and its name. A bare ID (`CMP-wraith: …`) also counts; then find the project from the current folder or ask.
 
 1. Read the Draft with `get_design(<project ID>, "draft")` and find the part, its job and the screens that use it. Changes always go into the Draft, even when the line names a saved version; if the Draft already has unsaved changes you didn't make, say so first.
-2. Change that component's code in the renderer source (`docs/designs/renderer/`), keeping its `data-component` tag. Change only that component unless the user asks for more.
-3. Build and check it locally, then upload with `publish_renderer`, passing `layout_notes={"<the ID>": "<one-line reason>"}` so a code-only change still counts as changed.
-4. Tell the user what changed and which screens show it, and point them to the Draft in the Canvas. Save a version only after they approve it.
+2. Change only that part in the renderer source (`docs/designs/renderer/`): a component's drawing and look, keeping its `data-component` tag, or a screen's own layout. Touch other parts only if the user asks. If the new look makes the component's `job` line in the manifest wrong, update it too.
+3. If the request names an existing character, brand or product (for example a famous game monster), make an original design in that spirit and say so in one line; never copy its name, likeness or signature details.
+4. Build and [check it locally](#check-the-renderer), then upload with `publish_renderer`, passing `layout_notes={"<the ID>": "<one-line reason>"}` so a code-only change still counts as changed. Only the named part, and the screens using it, move up a version.
+5. Tell the user what changed and which screens show it, with the Draft link `/#project/<id>/canvas?version=draft`. Save a version only after they approve it.
 
 ## Steps
 
@@ -68,8 +69,8 @@ The parts are the project name, the project ID, the board the user was looking a
    - Interaction (hover, press, focus, motion speed) is a component too.
 4. **Write the [design narrative](#design-narrative)** for the selected screens, naming the components each one uses. Wait for approval, especially of its Fixed lines.
 5. **Build the renderer** in the project's real stack (see [Build the renderer](#build-the-renderer)).
-6. **Check it locally** before any upload: open `renderer.html` directly. It lists every screen and preview. Check each screen's "Done when" rows and the Design Profile's "Never break" row first, then every state and every component preview. Report what you checked.
-7. **Upload into the Draft.** Run `publish_renderer.py` (Claude: `${CLAUDE_SKILL_DIR}/scripts/publish_renderer.py`) with a one-line `--note`, plus `--layout-notes` (JSON) naming each existing component whose code changed (`CMP-…`) and each screen whose own drawing changed (`SCR-…`), with a one-line reason each. A changed component moves up a version only when it is named. It verifies the uploaded digest. Uploading is a storage write, so follow the approval rule in [SKILL.md](../SKILL.md); it does not change what builders use.
+6. **Check it locally** before any upload, as in [Check the renderer](#check-the-renderer). Check each screen's "Done when" rows and the Design Profile's "Never break" row first, then every state and every component preview. Report what you checked.
+7. **Upload into the Draft.** Run `scripts/publish_renderer.py` (your host guide gives the full path) with a one-line `--note`, plus `--layout-notes` (JSON) naming each existing component whose code changed (`CMP-…`) and each screen whose own drawing changed (`SCR-…`), with a one-line reason each. A changed component moves up a version only when it is named. It verifies the uploaded digest. Uploading is a storage write, so follow the approval rule in [SKILL.md](../SKILL.md); it does not change what builders use.
 8. **Review the Draft with the user.** Give the link `/#project/<id>/canvas?version=draft&screen=SCR-…`, open it to confirm every screen loads, and list the Draft's changes from `get_design(version="draft")`.
 9. **Save after approval.** On the user's explicit approval of this Draft, call `save_design_version` with a short name and a one-line reason. Read back the new Live version and report it. Never save on your own judgment.
 
@@ -85,6 +86,26 @@ A renderer is one built HTML entry (default `renderer.html`) plus a `manifest.js
 - **Real stack:** web projects use the project's components or React and Mantine; native projects draw the closest web approximation and label it "Approximation – not native controls". The renderer must not use a dev server, CDN, `fetch` or storage: it runs sandboxed with `connect-src 'none'`.
 - **Manifest:** `protocol: 1`, `entry`, `files` (the runtime files to upload; JPG not PNG, see [JPG image uploads](image-uploads.md)), `components` (id, name, job, `category` such as Actions, Inputs or Cards; no `fields`), and `screens` (id, name, `kind`: Layout, Form, Drawer, Modal or Overlay, `width` and `height` in pixels, stories, states, uses). The Canvas groups screens by kind and draws each at its size; components are filtered by category.
 - **Limits:** up to 200 files and 12 MiB; 80 components and 80 screens.
+
+### Check the renderer
+
+Serve the build folder locally and open the entry; with no query it lists every screen and component preview. `?screen=SCR-…&state=…` draws one screen and `?preview=CMP-…` one preview.
+
+```bash
+python3 -m http.server 8766 --bind 127.0.0.1 --directory <renderer>/build
+```
+
+Check every screen and state at wide and narrow sizes, and every component preview. Read console errors and check network requests for anything outside the preview address. Your host guide says which browser to use.
+
+The local server does not apply AgentBoard's sandbox. In the Canvas, the renderer runs in an iframe on a separate origin with `connect-src 'none'`, so build for these limits:
+
+- One self-contained classic script (for Vite or esbuild, an IIFE bundle without `type="module"`), placed after the root element or deferred.
+- No `localStorage`, `sessionStorage`, cookies or IndexedDB; keep demo state in memory.
+- No `fetch`, XHR or WebSocket calls; compile sample data into the bundle.
+- No real form submits; handle actions in script.
+- Fonts, images and subframes inside the bundle with relative paths.
+
+A clean local preview is not proof that the upload works. After uploading, open the Draft in the Canvas and repeat the screen and console checks.
 
 ## Design narrative
 
@@ -131,10 +152,10 @@ Direction: Design Profile → Design direction. Sources: User Experiences rN · 
 
 ## Implementation and tickets
 
-- A build ticket names the saved board version and screen it implements, for example "Canvas v4 · `SCR-hud`", in its description and acceptance criteria. Never point a ticket at the Draft.
+- A build ticket names the saved board version and screen it implements, for example "Canvas v4 · `SCR-hud`", in its description and acceptance criteria. Never point a ticket at the Draft. A criterion's `design` pin can only point at a legacy canvas version on the Design Profile, so for board versions the name in the text is the pin.
 - Product code takes each component's look from the renderer code of that saved version (`get_design(version=N)` names its renderer version), into the product's theme or tokens.
 - When a new version is saved, list open tickets that name an older version and the screens that changed, and ask the user whether each should move to the new version or finish on the old one.
 
 ## Legacy canvas publications
 
-Projects published before saved board versions keep their HTML canvas versions on the Design Profile. They appear as "Legacy canvases" in the Canvas tab's version menu and open at `/#canvas/<profile-id>/<version>`. Do not create new canvas publications unless the user asks for one; use the renderer and the Draft instead.
+Projects published before saved board versions keep their HTML canvas versions on the Design Profile. They appear as legacy cards in the Canvas tab's version list and open at `/#canvas/<profile-id>/<version>`. Do not create new canvas publications unless the user asks for one; use the renderer and the Draft instead.

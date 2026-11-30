@@ -20,9 +20,9 @@ Example: “AgentBuild Create Documents for PocketMap.”
 
 ## Create Visuals
 
-- Build screens from shared components: choose the path (change one component by its ID, update the renderer, full rebuild, or first design), propose the components and their look first, then the narrative, then build and check the renderer locally. Every screen has an `SCR-` ID and lists the stories it serves; every part comes from a `CMP-` component. A screen with no story is raised as a scope question, not drawn.
+- Build screens from shared components: choose the path (change one part from a Copy ID line, update the renderer, full rebuild, or first design), propose the components and their look first, then the narrative, then build and check the renderer locally. Every screen has an `SCR-` ID and lists the stories it serves; every part comes from a `CMP-` component. A screen with no story is raised as a scope question, not drawn.
 - **Input** — Project and optional screens, states, components or ticket to link. Use User Experiences for needs, Design Profile for the direction, `get_design` for current components and screens, and the design narrative for each screen's spec.
-- **Local output** — `design-narrative.md` and the renderer sources in the [local workspace](local-workspace.md); a built `renderer.html` and `manifest.json`, checked by opening the entry directly.
+- **Local output** — `design-narrative.md` and the renderer sources in the [local workspace](local-workspace.md); a built `renderer.html` and `manifest.json`, checked as in [Check the renderer](visuals.md#check-the-renderer).
 - **Published output** — The Draft in the Canvas tab, then a saved board version (vN) once the user approves it. Follow [Create Visuals](visuals.md#steps).
 
 Example: “AgentBuild Create Visuals for PocketMap. Show the saved-places screens and an empty saved list.”
@@ -41,8 +41,8 @@ Example: “AgentBuild Create Tickets for PocketMap, First Release. FE-Bug: tapp
 
 In Codex or Claude Code, ask to execute the existing ticket by name or link. Use the same follow-up after creating a ticket in either IDE. In AgentBoard’s InApp Assistant, select the reviewed ticket and use Edit mode once its checks and execution setup are ready.
 
-PocketReminder example: “Continue PocketReminder’s existing Forms and details ticket. Read the approved requirements and pinned Canvas before editing. Verify that older item types remain editable without appearing in the add menu. Link the exact capture or test result to that criterion and open it from the ticket before reporting completion.”
+PocketReminder example: “Continue PocketReminder’s existing Forms and details ticket. Read the approved requirements and the named Canvas version before editing. Verify that older item types remain editable without appearing in the add menu. Link the exact capture or test result to that criterion and open it from the ticket before reporting completion.”
 
-1. Read the current ticket and Context. For this example, the Context includes the approved Design Profile and exact Canvas version. Keep legacy item editing and the add menu behavior within that reviewed scope.
+1. Read the current ticket and Context. For this example, the Context includes the approved Design Profile and the exact Canvas version the ticket names. Keep legacy item editing and the add menu behavior within that reviewed scope.
 2. Run the relevant checks on the implementation. Upload the report and any captures as Outputs. On the criterion, link the exact verified report section and revision or screenshot filename and digest. If proof is missing, stale, or incomplete, leave the criterion unverified and tell the user what remains.
 3. In AgentBoard, open PocketReminder → Tickets → Forms and details. Read the criterion, open its proof, and confirm it shows the result for that check. Follow the [evidence completion procedure](tickets.md#evidence-completion-gate), including partial uploads. Changes to requirements or design still go through local review and explicit approval before upload.

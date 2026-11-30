@@ -27,6 +27,9 @@ class ClaudeSkillTests(unittest.TestCase):
             self.assertIs(metadata['disable-model-invocation'], True)
             self.assertLessEqual(len(metadata['description']), 1024)
             self.assertFalse((target / 'agents').exists())
+            self.assertFalse((target / 'hosts').exists())
+            entry = (target / 'SKILL.md').read_text()
+            self.assertIn('\n# AgentBuild\n\nRequest: $ARGUMENTS\n', entry)
             for relative in ('LICENSE.txt', 'scripts/publish_canvas.py', 'scripts/attach_visual.py'):
                 self.assertTrue((target / relative).is_file(), relative)
             for path in target.rglob('*.md'):
@@ -41,8 +44,14 @@ class ClaudeSkillTests(unittest.TestCase):
                     if anchor:
                         self.assertIn(anchor, anchors(other), f'{path.name}: {link}')
 
+    def test_claude_entry_is_the_shared_body(self):
+        # One SKILL.md for every host: the Claude copy differs only in its header and request line.
+        shared = (installer.SOURCE / 'SKILL.md').read_text().split('---', 2)[2].strip()
+        claude = installer.claude_entry((installer.SOURCE / 'SKILL.md').read_text()).split('---', 2)[2]
+        self.assertEqual(claude.replace('\nRequest: $ARGUMENTS\n', '', 1).strip(), shared)
+
     def test_every_shared_reference_is_reachable_from_entry(self):
-        entry = (installer.CLAUDE_SOURCE / 'SKILL.md').read_text()
+        entry = (installer.SOURCE / 'SKILL.md').read_text()
         for path in (installer.SOURCE / 'references').glob('*.md'):
             self.assertIn(f'references/{path.name}', entry)
 

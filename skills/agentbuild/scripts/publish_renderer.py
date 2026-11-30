@@ -1,8 +1,8 @@
 """Upload a built design renderer (files + manifest) into the AgentBoard Draft via MCP, then read it back.
 
 The renderer folder holds the built files and manifest.json. manifest.json lists the components (id, name, job,
-fields with options or range and a default) and screens (id, name, stories, states, uses), plus "files": the
-runtime files to upload (the entry, default renderer.html, and any assets).
+category) and screens (id, name, kind, width, height, stories, states, uses), plus "files": the runtime files to upload
+(the entry, default renderer.html, and any assets).
 """
 import argparse
 import base64
@@ -47,15 +47,13 @@ def main():
     parser.add_argument("project")
     parser.add_argument("folder", type=Path, help="Folder with manifest.json and the built renderer files")
     parser.add_argument("--note", required=True, help="One-line reason for this renderer")
-    parser.add_argument("--layout-notes", type=Path, help="JSON {SCR-…: reason} for screens whose drawing changed")
-    parser.add_argument("--replacements", type=Path, help="JSON {CMP-…: {field: value}} for values the new fields reject")
+    parser.add_argument("--layout-notes", type=Path,
+                        help="JSON {CMP-…: reason} for components whose code changed, {SCR-…: reason} for redrawn screens")
     args = parser.parse_args()
     manifest, files, digest = package(args.folder)
     extra = {}
     if args.layout_notes:
         extra["layout_notes"] = json.loads(args.layout_notes.read_text(encoding="utf-8"))
-    if args.replacements:
-        extra["replacements"] = json.loads(args.replacements.read_text(encoding="utf-8"))
 
     with subprocess.Popen([str(args.launcher.resolve()), args.client], stdin=subprocess.PIPE,
                           stdout=subprocess.PIPE, text=True) as process:

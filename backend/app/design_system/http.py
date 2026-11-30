@@ -1,5 +1,5 @@
 """HTTP adapter for the design system. People edit the Draft and save versions here; agents upload renderers via MCP."""
-from typing import Annotated, Any
+from typing import Annotated
 
 from fastapi import APIRouter, Path, Query
 from pydantic import BaseModel, ConfigDict, Field
@@ -8,12 +8,6 @@ from . import designs as service
 
 router = APIRouter(prefix="/api/projects/{project}/design")
 ProjectId = Annotated[str, Path(pattern=r"^[a-zA-Z0-9_-]{1,128}$")]
-ComponentId = Annotated[str, Path(pattern=r"^CMP-[a-z0-9][a-z0-9-]{0,62}$")]
-
-
-class Values(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    values: dict[str, Any] = Field(min_length=1, max_length=12)
 
 
 class Save(BaseModel):
@@ -31,11 +25,6 @@ class Start(BaseModel):
 @router.get("")
 def read_design(project: ProjectId, version: Annotated[str, Query(pattern=r"^(draft|live|[1-9][0-9]{0,8})$")] = "live"):
     return service.design(project, version)
-
-
-@router.put("/draft/components/{component}")
-def change_values(project: ProjectId, component: ComponentId, payload: Values):
-    return service.set_values("Human", project, component, payload.values)
 
 
 @router.post("/draft/save")

@@ -1,22 +1,8 @@
 import { request } from "../../model";
 
-export type FieldValue = string | number;
-export type FieldSpec = {
-  label: string;
-  options?: [string, string][];
-  range?: { min: number; max: number; step: number };
-  default: FieldValue;
-};
-export type Change = { field: string; label: string; from: string | null; to: string };
-export type ComponentVersion = {
-  version: number; values: Record<string, FieldValue>; diff: Change[];
-  change_note: string; publisher: string; published_at: string;
-};
+export type ComponentVersion = { version: number; change_note: string; publisher: string; published_at: string };
 export type DesignComponent = {
-  id: string; name: string; job: string; version: number;
-  fields: Record<string, FieldSpec>;
-  values: Record<string, FieldValue>;
-  live_values: Record<string, FieldValue> | null;
+  id: string; name: string; job: string; version: number; category: string;
   changed: boolean;
   used_by: string[];
   history: ComponentVersion[];
@@ -25,8 +11,10 @@ export type ScreenVersion = {
   version: number; renderer_version: number; components: Record<string, number>;
   change_note: string; publisher: string; published_at: string;
 };
+export type ScreenKind = "Layout" | "Form" | "Drawer" | "Modal" | "Overlay";
 export type DesignScreen = {
   id: string; name: string; version: number; stories: string[]; states: string[]; uses: string[];
+  kind: ScreenKind; width: number; height: number;
   changed: boolean; history: ScreenVersion[];
 };
 export type SavedVersion = {
@@ -62,26 +50,9 @@ export type Viewing = "live" | "draft" | number;
 const base = (project: string) => `projects/${encodeURIComponent(project)}/design`;
 
 export const readDesign = (project: string, version: Viewing) => request<Design>(`${base(project)}?version=${version}`);
-export const setValues = (project: string, component: string, values: Record<string, FieldValue>) =>
-  request<Design>(`${base(project)}/draft/components/${encodeURIComponent(component)}`, "PUT", { values });
 export const saveVersion = (project: string, name: string, note: string) =>
   request<Design>(`${base(project)}/draft/save`, "POST", { name, note });
 export const discardDraft = (project: string) => request<Design>(`${base(project)}/draft/discard`, "POST");
 export const startDraft = (project: string, start: { from_version: number } | { fresh: true }) =>
   request<Design>(`${base(project)}/draft/start`, "POST", start);
 
-export function valuesOf(design: Design): Record<string, Record<string, FieldValue>> {
-  return Object.fromEntries(design.components.map(c => [c.id, c.values]));
-}
-
-export function labelOf(spec: FieldSpec, value: FieldValue | undefined): string {
-  if (value === undefined) return "—";
-  if (spec.options) return spec.options.find(([v]) => v === value)?.[1] ?? String(value);
-  return String(Math.round(Number(value) * 1000) / 1000);
-}
-
-export function changesOf(c: DesignComponent): Change[] {
-  if (!c.live_values) return [];
-  return Object.entries(c.fields).flatMap(([name, spec]) => c.values[name] !== c.live_values![name]
-    ? [{ field: name, label: spec.label, from: labelOf(spec, c.live_values![name]), to: labelOf(spec, c.values[name]) }] : []);
-}

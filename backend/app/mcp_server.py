@@ -94,25 +94,20 @@ def build_server(actor: str):
     @server.tool
     def get_design(project: str, version: str = "live") -> dict:
         """Read one design board (design.json): version "live" (latest saved; build from this), "draft" (work in progress)
-        or a saved version number. Includes components with fields and values, screens, saved versions, the Draft's
-        unsaved changes, and legacy canvases. AgentBoard holds the values: read it before changing design code."""
+        or a saved version number. Includes components (ID, category, the screens using
+        them, history), screens, saved versions, the Draft's unsaved changes, and legacy canvases. Read the Draft before
+        changing a component a user names by ID."""
         return design.design(project, version)
 
     @server.tool
     def publish_renderer(project: str, files: dict[str, str], manifest: dict[str, Any], change_note: str,
-                         layout_notes: dict[str, str] | None = None,
-                         replacements: dict[str, dict[str, Any]] | None = None) -> dict:
+                         layout_notes: dict[str, str] | None = None) -> dict:
         """Upload built design code into the Draft (never live): base64 files including manifest.entry (default
-        renderer.html) and a manifest of components (id CMP-…, name, job, fields with options or range and a default)
-        and screens (id SCR-…, name, stories, states, uses). Current values are kept. Give layout_notes {SCR-…: reason}
-        for every screen whose drawing changed; give replacements {CMP-…: {field: value}} when a new field no longer
-        accepts a current value."""
-        return design.publish_renderer(actor, project, files, manifest, change_note, layout_notes, replacements)
-
-    @server.tool
-    def set_component_values(project: str, component: str, values: dict[str, Any]) -> dict:
-        """Change one component's switches in the Draft (no rebuild, nothing goes live)."""
-        return design.set_values(actor, project, component, values)
+        renderer.html) and a manifest of components (id CMP-…, name, job, category) and screens (id SCR-…, name, kind,
+        width, height, stories, states, uses). Give layout_notes keyed by ID with a one-line reason: {CMP-…: reason}
+        for every component whose code you changed (a user usually names it by ID), {SCR-…: reason} for every screen
+        whose own drawing changed."""
+        return design.publish_renderer(actor, project, files, manifest, change_note, layout_notes)
 
     @server.tool
     def save_design_version(project: str, name: str, note: str) -> dict:

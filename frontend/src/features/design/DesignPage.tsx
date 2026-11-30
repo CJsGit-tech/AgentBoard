@@ -1,12 +1,12 @@
-import { Alert, Button, Loader, Menu, NativeSelect, SegmentedControl, Select, Slider, TextInput } from "@mantine/core";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Alert, Button, Loader, Menu } from "@mantine/core";
+import { useCallback, useEffect, useState } from "react";
 import { errorText, stamp } from "../../model";
 import { ago } from "../charts/primitives";
 import {
-  type Design, type DesignComponent, type FieldSpec, type FieldValue, type Viewing,
-  changesOf, discardDraft, labelOf, readDesign, saveVersion, setValues, startDraft, valuesOf,
+  type Design, type Viewing, discardDraft, readDesign, saveVersion, startDraft,
 } from "./design-api";
-import { RendererFrame } from "./RendererFrame";
+import { CanvasBoard } from "./CanvasBoard";
+import { SaveForm } from "./Controls";
 import "./design.css";
 
 const param = (name: string) => new URLSearchParams(location.hash.split("?")[1] || "").get(name) || "";
@@ -25,12 +25,6 @@ export function DesignPage({ project }: { project: string }) {
   const [error, setError] = useState("");
   const [viewing, setViewing] = useState<Viewing | null>(viewingFromURL);
   const [screenId, setScreenId] = useState(() => param("screen"));
-  const [open, setOpen] = useState<string | null>(null);
-  const [hover, setHover] = useState<string | null>(null);
-  const [state, setState] = useState("");
-  const [tab, setTab] = useState<"screens" | "components">("screens");
-  const [query, setQuery] = useState("");
-  const [sideQuery, setSideQuery] = useState("");
   const [problem, setProblem] = useState("");
   const [busy, setBusy] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -47,7 +41,7 @@ export function DesignPage({ project }: { project: string }) {
   useEffect(() => {
     void load();
     // Agents work through MCP; keep the board current without a manual reload.
-    const timer = window.setInterval(() => { if (document.visibilityState === "visible") void load(); }, 5000);
+    const timer = window.setInterval(() => { if (document.visibilityState === "visible") void load(); }, 3000);
     return () => window.clearInterval(timer);
   }, [load]);
 
@@ -58,9 +52,6 @@ export function DesignPage({ project }: { project: string }) {
     return () => { window.removeEventListener("hashchange", follow); window.removeEventListener("popstate", follow); };
   }, []);
 
-  const values = useMemo(() => design ? valuesOf(design) : {}, [design]);
-  const screen = design?.screens.find(s => s.id === screenId) || design?.screens[0];
-  useEffect(() => { setState(""); }, [screen?.id]);
 
   function remember(next: { version?: Viewing | null; screen?: string }, push = false) {
     const query = new URLSearchParams(location.hash.split("?")[1] || "");
@@ -76,21 +67,11 @@ export function DesignPage({ project }: { project: string }) {
   }
   const listURL = location.hash.split("?")[0];
   const boardURL = (v: Viewing) => `${listURL}?version=${v}`;
-  function chooseScreen(id: string) { setScreenId(id); remember({ screen: id }); }
   function chooseVersion(v: Viewing | null, push = false) {
-    setViewing(v); setOpen(null); setProblem(""); setSaving(false); remember({ version: v }, push);
+    setViewing(v); setProblem(""); setSaving(false); remember({ version: v }, push);
     if (push) window.scrollTo({ top: 0 });
   }
   const openBoard = (v: Viewing) => (e: React.MouseEvent) => { e.preventDefault(); chooseVersion(v, true); };
-  function chooseComponent(id: string) {
-    if (!design) return;
-    if (screen && !screen.uses.includes(id)) {
-      const other = design.screens.find(s => s.uses.includes(id));
-      if (other) chooseScreen(other.id);
-    }
-    setOpen(id);
-    window.setTimeout(() => document.getElementById("card-" + id)?.scrollIntoView({ block: "nearest", behavior: "smooth" }), 50);
-  }
   async function act(action: () => Promise<Design>, then?: Viewing) {
     setBusy(true);
     setProblem("");
@@ -112,34 +93,13 @@ export function DesignPage({ project }: { project: string }) {
 
   const draft = design.draft;
   const live = design.live_version;
-  const options = [
-    ...(draft ? [{ group: "Working", items: [{ value: "draft", label: draft.dirty ? `Draft · ${draft.changes.length} unsaved` : "Draft" }] }] : []),
-    ...(design.versions.length ? [{ group: "Saved versions", items: design.versions.map(v => ({
-      value: String(v.version), label: `v${v.version} · ${v.name}${v.version === live ? " · Live" : ""}${v.kind === "rebuild" ? " · Rebuild" : ""}` })) }] : []),
-    ...(design.legacy.length ? [{ group: "Legacy canvases", items: design.legacy.map(l => ({
-      value: `legacy:${l.document_id}:${l.version}`, label: `${l.document_name} · canvas v${l.version}` })) }] : []),
-  ];
-  const selected = viewing === null ? null : design.viewing === "draft" ? "draft" : String(design.viewing);
-  function pick(value: string | null) {
-    if (!value) return;
-    if (value.startsWith("legacy:")) {
-      const [, doc, v] = value.split(":");
-      window.open(`#canvas/${encodeURIComponent(doc)}/${v}`, "_blank", "noopener");
-      return;
-    }
-    chooseVersion(value === "draft" ? "draft" : Number(value));
-  }
-
   const heading = <div className="heading design-heading">
     <div>
-      {viewing !== null && <a className="design-back" href={listURL} onClick={e => { e.preventDefault(); chooseVersion(null, true); }}>← All versions</a>}
       <h1>Canvas</h1>
       <p>{design.screens.length} screens · {design.components.length} shared components
         {live ? ` · v${live} is live` : " · nothing saved yet"}</p>
     </div>
     <div className="design-version-tools">
-      {viewing !== null && options.length > 0 && <Select size="sm" w={270} data={options} value={selected} onChange={pick} allowDeselect={false}
-        aria-label="Choose a version" comboboxProps={{ withinPortal: true }} />}
       <Menu position="bottom-end" withinPortal>
         <Menu.Target><Button size="sm" variant="default" disabled={busy}>New version</Button></Menu.Target>
         <Menu.Dropdown>
@@ -162,32 +122,24 @@ export function DesignPage({ project }: { project: string }) {
     <VersionList design={design} boardURL={boardURL} openBoard={openBoard} />
   </>;
 
-  const bar = design.viewing === "draft" && draft ? <div className={"design-bar" + (draft.dirty ? " dirty" : "")}>
-    <div className="design-bar-text">
-      <b>Draft</b>{draft.kind === "rebuild" ? " · full rebuild" : draft.base_version ? ` · from v${draft.base_version}` : ""}
-      {draft.dirty
-        ? <> · {draft.changes.length} {draft.changes.length === 1 ? "change" : "changes"} not saved<ul>{draft.changes.slice(0, 4).map(c => <li key={c}>{c}</li>)}
-            {draft.changes.length > 4 && <li>and {draft.changes.length - 4} more</li>}</ul></>
-        : <> · same as {live ? `v${live}` : "nothing yet"}. Change a switch, or ask your agent, to start the next version.</>}
-    </div>
-    {draft.dirty && !saving && <div className="design-actions">
+
+  // Save / Discard appear only while the Draft has unsaved changes.
+  const status = design.viewing === "draft" && draft?.dirty ? <div className="cb-card is-dirty">
+    <div><b>Draft</b> · {draft.changes.length} {draft.changes.length === 1 ? "change" : "changes"} not saved</div>
+    {!saving && <div className="design-actions">
       <Button size="xs" onClick={() => setSaving(true)} disabled={busy}>Save as v{(live || 0) + 1}</Button>
       <Button size="xs" variant="default" disabled={busy} onClick={() => void act(() => discardDraft(project))}>Discard</Button>
     </div>}
     {saving && <SaveForm next={(live || 0) + 1} busy={busy} onCancel={() => setSaving(false)}
       onSave={async (name, note) => { if (await act(() => saveVersion(project, name, note), "live")) setSaving(false); }} />}
-  </div> : design.version ? <div className="design-bar saved">
-    <div className="design-bar-text">
-      <b>v{design.version.version} · {design.version.name}</b>{design.version.version === live ? " · Live, builders use this" : " · Read-only"}
-      <span> · {design.version.note} · {design.version.publisher}, {stamp(design.version.saved_at)}</span>
-    </div>
-    {draft && <Button size="xs" variant="default" onClick={() => chooseVersion("draft")}>{draft.dirty ? "Open the Draft" : "Edit in the Draft"}</Button>}
   </div> : null;
 
-  if (!design.renderer || !screen) return <>
+  const back = <button className="cb-tb" onClick={() => chooseVersion(null, true)}>← Versions</button>;
+
+  if (!design.renderer || !design.screens.length) return <>
     {heading}
     {problem && <Alert color="red" role="alert" mb="md">{problem}</Alert>}
-    {bar}
+    {status}
     <div className="design-empty">
       <h2>{draft?.kind === "rebuild" ? "Rebuild in progress" : "No screens yet"}</h2>
       <p>Run <b>Create Visuals</b> with your agent. It proposes shared components first, lays out screens from them,
@@ -195,67 +147,11 @@ export function DesignPage({ project }: { project: string }) {
     </div>
   </>;
 
-  const renderer = design.renderer;
-  const onScreen = design.components.filter(c => screen.uses.includes(c.id));
-  const screenName = (id: string) => design.screens.find(s => s.id === id)?.name || id;
-  const match = (q: string, text: string) => !q.trim() || text.toLowerCase().includes(q.trim().toLowerCase());
-  const navComponents = design.components.filter(c => match(query, c.name + " " + c.id));
-  const cards = onScreen.filter(c => match(sideQuery, c.name + " " + c.id));
-
   return <>
-    {heading}
-    {error && <Alert color="yellow" role="status" mb="md">Refresh failed; showing the last loaded board. {error}</Alert>}
-    {problem && <Alert color="red" role="alert" mb="md">{problem}</Alert>}
-    {bar}
-    <div className="design-page">
-      <nav className="design-panel design-nav" aria-label="Canvas navigator">
-        <SegmentedControl fullWidth size="xs" radius="md" value={tab} onChange={v => { setTab(v as "screens" | "components"); setQuery(""); }}
-          data={[{ value: "screens", label: `Screens ${design.screens.length}` }, { value: "components", label: `Components ${design.components.length}` }]} />
-        {tab === "components" && design.components.length > 8 &&
-          <TextInput size="xs" mt={8} placeholder="Find a component" value={query} onChange={e => setQuery(e.currentTarget.value)} aria-label="Find a component" />}
-        <div className="design-nav-list">
-          {tab === "screens" ? design.screens.map(s => <button key={s.id} className={s.id === screen.id ? "on" : ""} aria-current={s.id === screen.id || undefined}
-            onClick={() => chooseScreen(s.id)}>
-            <span><b>{s.name}{s.changed && <i className="design-dot" aria-label="Changed in the Draft" />}</b><small>{s.uses.length} components</small></span>
-            <em>{s.version ? `v${s.version}` : "new"}</em></button>)
-          : navComponents.map(c => <button key={c.id} className={(open === c.id ? "on " : "") + (screen.uses.includes(c.id) ? "" : "off")}
-            onClick={() => chooseComponent(c.id)} title={c.job}>
-            <span><b>{c.name}{c.changed && <i className="design-dot" aria-label="Changed in the Draft" />}</b>
-              <small>{c.used_by.length} {c.used_by.length === 1 ? "screen" : "screens"}</small></span>
-            <em>{c.version ? `v${c.version}` : "new"}</em></button>)}
-        </div>
-        <p className="design-nav-foot">Renderer v{renderer.version} · {renderer.change_note}</p>
-      </nav>
-
-      <section className="design-centre" aria-label={screen.name}>
-        <header className="design-head">
-          <div><h2>{screen.name}</h2><code>{screen.id} · {screen.version ? `v${screen.version}` : "new"}{screen.changed ? " · changed in Draft" : ""}</code></div>
-          {screen.states.length > 1 && <SegmentedControl size="xs" radius="md"
-            value={state || screen.states[0]} onChange={setState} data={screen.states.map(s => ({ value: s, label: s.replace(/-/g, " ") }))} />}
-        </header>
-        <RendererFrame key={renderer.url} className="design-screen" url={renderer.url} title={screen.name + " screen"} mode="screen"
-          screen={screen.id} state={state || screen.states[0]} values={values} highlight={hover || open}
-          onSelect={id => { if (screen.uses.includes(id)) chooseComponent(id); }} />
-        <p className="design-foot">
-          {screen.stories.join(", ") || "No stories listed"}
-          {screen.history[0] && <> · v{screen.history[0].version}: {screen.history[0].change_note}</>}
-        </p>
-      </section>
-
-      <aside className="design-side" aria-label="Components on this screen">
-        <div className="design-side-head">
-          <h3>On this screen · {onScreen.length}</h3>
-          {onScreen.length > 6 && <TextInput size="xs" placeholder="Find" value={sideQuery} onChange={e => setSideQuery(e.currentTarget.value)} aria-label="Find a component on this screen" />}
-        </div>
-        <div className="design-side-list">
-          {cards.map(c => <ComponentCard key={c.id} component={c} rendererUrl={renderer.url} values={values} editable={design.editable}
-            open={open === c.id} toggle={() => setOpen(open === c.id ? null : c.id)} onHover={setHover}
-            others={c.used_by.filter(id => id !== screen.id).map(screenName)}
-            onChange={(field, value) => act(() => setValues(project, c.id, { [field]: value }))} busy={busy} />)}
-          {!cards.length && <p className="design-none">No component matches “{sideQuery}”.</p>}
-        </div>
-      </aside>
-    </div>
+    {(error || problem) && <div className="cb-alert">{problem && <Alert color="red" role="alert">{problem}</Alert>}
+      {error && <Alert color="yellow" role="status">Refresh failed; showing the last loaded board. {error}</Alert>}</div>}
+    <CanvasBoard key={String(design.viewing)} design={design}
+      initialScreen={screenId || undefined} status={status} toolbar={back} />
   </>;
 }
 
@@ -331,86 +227,5 @@ function VersionList({ design, boardURL, openBoard }: {
       <p>Run <b>Create Visuals</b> with your agent. Its screens appear here as a Draft to review and save.</p>
     </div>}
     <p className="design-legend"><i className="design-seg-changed" /> New or changed components <i className="design-seg-same" /> Unchanged</p>
-  </div>;
-}
-
-function SaveForm({ next, busy, onSave, onCancel }: { next: number; busy: boolean; onSave: (name: string, note: string) => void; onCancel: () => void }) {
-  const [name, setName] = useState("");
-  const [note, setNote] = useState("");
-  const [missing, setMissing] = useState("");
-  return <form className="design-save" onSubmit={e => {
-    e.preventDefault();
-    if (!name.trim() || !note.trim()) { setMissing("Give the version a short name and a one-line reason."); return; }
-    onSave(name.trim(), note.trim());
-  }}>
-    <TextInput size="xs" placeholder={`v${next} name, e.g. Softer controls`} value={name} maxLength={80} aria-label="Version name"
-      onChange={e => { setName(e.currentTarget.value); setMissing(""); }} autoFocus />
-    <TextInput size="xs" placeholder="Why? One line" value={note} maxLength={500} aria-label="Reason for this version"
-      onChange={e => { setNote(e.currentTarget.value); setMissing(""); }} />
-    <Button size="xs" type="submit" loading={busy}>Save v{next}</Button>
-    <Button size="xs" variant="default" onClick={onCancel} disabled={busy}>Cancel</Button>
-    {missing && <p className="design-error" role="alert">{missing}</p>}
-  </form>;
-}
-
-function ComponentCard({ component: c, rendererUrl, values, editable, open, toggle, onHover, others, onChange, busy }: {
-  component: DesignComponent; rendererUrl: string; values: Record<string, Record<string, FieldValue>>; editable: boolean;
-  open: boolean; toggle: () => void; onHover: (id: string | null) => void; others: string[];
-  onChange: (field: string, value: FieldValue) => Promise<boolean>; busy: boolean;
-}) {
-  const shared = c.used_by.length > 1;
-  const changes = changesOf(c);
-  return <article id={"card-" + c.id} className={"design-card" + (open ? " open" : "")}
-    onMouseEnter={() => onHover(c.id)} onMouseLeave={() => onHover(null)}>
-    <button className="design-card-head" onClick={toggle} aria-expanded={open}>
-      <span className="design-card-name"><b>{c.name}</b>{c.changed && <i className="design-dot" aria-label="Changed in the Draft" />}
-        <small>{c.version ? `v${c.version}` : "new"}</small></span>
-      <span className={"design-share " + (shared ? "shared" : "only")}>{shared ? `Shared · ${c.used_by.length}` : "Only here"}</span>
-    </button>
-    {open && <RendererFrame className="design-preview" url={rendererUrl} title={c.name + " preview"} mode="preview" component={c.id} values={values} />}
-    {open && <div className="design-card-body">
-      <p className="design-job">{c.job}</p>
-      {Object.entries(c.fields).map(([name, spec]) =>
-        <FieldControl key={name} name={name} spec={spec} value={c.values[name]}
-          changed={!!c.live_values && c.values[name] !== c.live_values[name]}
-          disabled={busy || !editable} onChange={value => void onChange(name, value)} />)}
-      {changes.length > 0 && <p className="design-info warn">Changed in the Draft: {changes.map(d => `${d.label} ${d.from} → ${d.to}`).join(" · ")}.
-        <br />Saving the next version updates this screen{others.length ? " and " + others.join(", ") : ""}.</p>}
-      {changes.length === 0 && <p className="design-info">{!editable ? "Read-only: this is a saved version. Switch to the Draft to change it."
-        : others.length ? `Also used on ${others.join(", ")}. A change here changes them too.` : "Used only on this screen."}</p>}
-      {c.history.length > 0 && <details className="design-history">
-        <summary>History · {c.history.length} {c.history.length === 1 ? "version" : "versions"}</summary>
-        {c.history.map(h => <p key={h.version}><b>v{h.version}</b> · {h.change_note}
-          {h.diff.length > 0 && <> · {h.diff.map(d => `${d.label}: ${d.from ?? "—"} → ${d.to}`).join(", ")}</>}
-          <small> · {h.publisher} · {stamp(h.published_at)}</small></p>)}
-      </details>}
-    </div>}
-  </article>;
-}
-
-function FieldControl({ name, spec, value, changed, disabled, onChange }: {
-  name: string; spec: FieldSpec; value: FieldValue | undefined; changed: boolean; disabled: boolean; onChange: (v: FieldValue) => void;
-}) {
-  const label = <span className={"design-field-label" + (changed ? " changed" : "")}>{spec.label}{spec.range && <> · {labelOf(spec, value)}</>}</span>;
-  if (spec.options) {
-    const data = spec.options.map(([v, l]) => ({ value: v, label: l }));
-    return <div className="design-field">{label}{data.length <= 4
-      ? <SegmentedControl fullWidth size="xs" radius="md" data={data} value={String(value)} disabled={disabled}
-          onChange={v => v !== value && onChange(v)} aria-label={spec.label} />
-      : <NativeSelect size="xs" data={data} value={String(value)} disabled={disabled} aria-label={spec.label}
-          onChange={e => onChange(e.currentTarget.value)} />}</div>;
-  }
-  const r = spec.range!;
-  return <RangeControl key={name + String(value)} label={label} spec={spec} value={Number(value)} disabled={disabled}
-    onChange={onChange} min={r.min} max={r.max} step={r.step} />;
-}
-
-function RangeControl({ label, spec, value, disabled, onChange, min, max, step }: {
-  label: JSX.Element; spec: FieldSpec; value: number; disabled: boolean; onChange: (v: number) => void; min: number; max: number; step: number;
-}) {
-  const [local, setLocal] = useState(value);
-  return <div className="design-field">{label}
-    <Slider size="sm" min={min} max={max} step={step} value={local} disabled={disabled} label={v => labelOf(spec, v)}
-      onChange={setLocal} onChangeEnd={v => { if (v !== value) onChange(Number(v.toFixed(6))); }} aria-label={spec.label} />
   </div>;
 }

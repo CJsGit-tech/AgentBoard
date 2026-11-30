@@ -8,12 +8,12 @@
  *     previews: { "CMP-button": (root, values) => { ...draw every state... } },
  *   });
  *
- * values = { "CMP-button": { shape: "pill", ... }, ... } — the shared draft when there is one, otherwise the
- * published values. AgentBoard holds them; never hard-code a value that a component field controls.
+ * Each component's look lives in the renderer code. The `values` argument is kept for older renderers and is always
+ * empty: to change a component, edit its code, rebuild and upload into the AgentBoard Draft.
  * Mark the root element of every drawn part with data-component="CMP-…" (use AgentBoardRenderer.tag).
  *
  * A drawer may be a function (redrawn on every change) or an object { mount(root, values, state), update(values, state) }
- * for heavy parts such as a WebGL scene: mount runs once per screen, update on each value change.
+ * for heavy parts such as a WebGL scene: mount runs once per screen, update on each state or highlight change.
  */
 (function () {
   "use strict";
@@ -95,17 +95,14 @@
 
   /*
    * Local check before any upload: open renderer.html directly (not in AgentBoard). With no query it lists every
-   * screen and preview; ?screen=SCR-…&state=… or ?preview=CMP-… draws one, with &values=<URL-encoded JSON>
-   * for component values (missing values fall back to the renderer's own defaults).
+   * screen and preview; ?screen=SCR-…&state=… or ?preview=CMP-… draws one.
    */
   function standalone() {
     var query = new URLSearchParams(location.search);
-    var values = {};
-    try { values = JSON.parse(query.get("values") || "{}"); } catch (error) { return fail("values is not valid JSON."); }
     var screen = query.get("screen"), preview = query.get("preview");
     if (screen || preview) {
       return draw({ mode: preview ? "preview" : "screen", screen: screen, component: preview,
-                    state: query.get("state") || "default", values: values, highlight: query.get("highlight") });
+                    state: query.get("state") || "default", values: {}, highlight: query.get("highlight") });
     }
     var list = ensureRoot();
     list.style.cssText = "padding:24px;font:14px system-ui;background:#fff;color:#111";

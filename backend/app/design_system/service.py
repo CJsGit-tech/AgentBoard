@@ -9,7 +9,7 @@ from uuid import uuid4
 from ..canvas import unpack
 from ..store import Problem
 from .domain import (PROTOCOL, Board, DesignRuleError, apply_renderer, check_save_text, draft_changes,
-                     parse_manifest, plan_save, set_values, snapshot)
+                     parse_manifest, plan_save, snapshot)
 from .ports import DesignStore, DesignUnit
 
 HISTORY = 20
@@ -57,8 +57,9 @@ class DesignService:
         live_s = live_board.screens if live_board else {}
         renderer = unit.renderer(board.renderer_version) if board.renderer_version else None
         c_hist, s_hist = unit.component_history(HISTORY), unit.screen_history(HISTORY)
+        notes = (meta or {}).get("screen_notes", {}) if editable else {}
         changed_components = {cid for cid, c in board.components.items()
-                              if editable and (cid not in live_c or c.identity() != live_c[cid].identity())}
+                              if editable and (cid not in live_c or c.identity() != live_c[cid].identity() or cid in notes)}
         changed_screens = {sid for sid, s in board.screens.items() if editable and (
             sid not in live_s or s.identity() != live_s[sid].identity() or sid in (meta or {}).get("screen_notes", {})
             or any(cid in changed_components for cid in s.uses))}
@@ -77,23 +78,22 @@ class DesignService:
                 "changes": changes, "dirty": bool(changes), "updated_by": meta["updated_by"], "updated_at": meta["updated_at"],
                 "component_count": len(draft_board.components),
                 "changed_components": sum(1 for cid, c in draft_board.components.items()
-                                          if cid not in live_c or c.identity() != live_c[cid].identity())},
+                                          if cid not in live_c or c.identity() != live_c[cid].identity()
+                                          or cid in meta["screen_notes"])},
             "renderer": None if not renderer else {
                 "version": renderer["version"], "entry": renderer["entry"],
                 "url": f"/canvas-content/{renderer['asset_key']}/{renderer['entry']}",
                 "digest": renderer["digest"], "change_note": renderer["change_note"],
                 "publisher": renderer["publisher"], "published_at": renderer["published_at"].isoformat()},
             "components": [{
-                "id": c.id, "name": c.name, "job": c.job, "version": c.version,
-                "fields": {name: f.model_dump(exclude_none=True) for name, f in c.fields.items()},
-                "values": c.values,
-                "live_values": live_c[c.id].values if c.id in changed_components and c.id in live_c else None,
+                "id": c.id, "name": c.name, "job": c.job, "version": c.version, "category": c.category,
                 "changed": c.id in changed_components,
                 "used_by": [s.id for s in board.screens.values() if c.id in s.uses],
                 "history": [h for h in c_hist.get(c.id, []) if editable or h["version"] <= c.version],
             } for c in board.components.values()],
             "screens": [{
                 "id": s.id, "name": s.name, "version": s.version, "stories": s.stories, "states": s.states,
+                "kind": s.kind, "width": s.width, "height": s.height,
                 "uses": s.uses, "changed": s.id in changed_screens,
                 "history": [h for h in s_hist.get(s.id, []) if editable or h["version"] <= s.version],
             } for s in board.screens.values()],
@@ -101,9 +101,8 @@ class DesignService:
 
     # ---- Draft writes ------------------------------------------------------------------------------
     def publish_renderer(self, actor: str, project: str, files: dict[str, str], manifest: dict,
-                         change_note: str, layout_notes: dict[str, str] | None = None,
-                         replacements: dict[str, dict] | None = None) -> dict:
-        """Upload new component code and screen layouts into the Draft. Values are kept; nothing goes live."""
+                         change_note: str, layout_notes: dict[str, str] | None = None) -> dict:
+        """Upload new component code and screen layouts into the Draft. Nothing goes live until a version is saved."""
         note = (change_note or "").strip()
         if not note:
             raise Problem(422, "Add a one-line reason for this renderer.")
@@ -113,13 +112,13 @@ class DesignService:
             raise _problem(err) from err
         contents, digest = unpack(files, parsed.entry)
         notes = {k: v.strip() for k, v in (layout_notes or {}).items() if isinstance(v, str) and v.strip()}
-        unknown = [k for k in notes if k not in {s.id for s in parsed.screens}]
+        unknown = [k for k in notes if k not in {s.id for s in parsed.screens} | {c.id for c in parsed.components}]
         if unknown:
             raise Problem(422, f"A layout note names {', '.join(unknown)}, which is not in the manifest.")
         with self.store.unit(project, write=True) as unit:
             meta = unit.draft_meta()
             try:
-                board = apply_renderer(parsed, unit.draft_board() if meta else EMPTY, replacements or {})
+                board = apply_renderer(parsed, unit.draft_board() if meta else EMPTY)
             except DesignRuleError as err:
                 raise _problem(err) from err
             version = unit.latest_renderer_version() + 1
@@ -127,24 +126,11 @@ class DesignService:
             unit.add_renderer(version, uuid4(), digest, parsed.entry, parsed.model_dump(), note, actor, contents)
             unit.write_draft(board)
             versions = unit.versions()
-            kept = {k: v for k, v in (meta or {}).get("screen_notes", {}).items() if k in board.screens}
+            kept = {k: v for k, v in (meta or {}).get("screen_notes", {}).items() if k in board.screens or k in board.components}
             unit.set_draft_meta(renderer_version=version,
                                 base_version=meta["base_version"] if meta else (versions[0]["version"] if versions else None),
                                 kind=meta["kind"] if meta else "minor", screen_notes={**kept, **notes}, actor=actor)
             unit.log(actor, f"Design · Draft: renderer v{version} — {note}", [["Draft renderer", meta and meta["renderer_version"], version]])
-            return self._view(unit, project, "draft")
-
-    def set_values(self, actor: str, project: str, component_id: str, values: dict) -> dict:
-        """Change one component's switches in the Draft. Every Draft screen shows it; nothing goes live."""
-        with self.store.unit(project, write=True) as unit:
-            if not unit.draft_meta():
-                raise Problem(409, "There is no Draft yet. Publish a renderer first.")
-            try:
-                merged = set_values(unit.draft_board(), component_id, values)
-            except DesignRuleError as err:
-                raise _problem(err) from err
-            unit.set_component_values(component_id, merged)
-            unit.touch_draft(actor)
             return self._view(unit, project, "draft")
 
     def save_version(self, actor: str, project: str, name: str, note: str) -> dict:
@@ -222,8 +208,12 @@ class DesignService:
                 if not found:
                     raise Problem(404, f"Version {from_version} does not exist.")
                 board = found[1]
+                # A component's look lives in the code, so name every part that differs from Live: going back is a change.
+                live_parts = {**(live_board.components if live_board else {}), **(live_board.screens if live_board else {})}
+                back = {pid: f"Back to v{from_version}" for pid, part in {**board.components, **board.screens}.items()
+                        if pid in live_parts and live_parts[pid].version != part.version}
                 unit.write_draft(board)
                 unit.set_draft_meta(renderer_version=board.renderer_version, base_version=from_version, kind="minor",
-                                    screen_notes={}, actor=actor)
+                                    screen_notes=back, actor=actor)
                 unit.log(actor, f"Design · Draft started from v{from_version}", [["Draft", None, f"from v{from_version}"]])
             return self._view(unit, project, "draft")

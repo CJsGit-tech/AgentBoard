@@ -33,9 +33,9 @@ Local planning and preview building run on the host. They do not need Docker acc
 
 This workflow does not require another design skill, design CLI, or reference-gallery service.
 
-Design Profile answers the design-direction questions once for the whole product and indexes the screens. Screens are built only from shared, versioned components (`CMP-…`); AgentBoard holds every component's values, so read `get_design` before changing design code.
+Design Profile answers the design-direction questions once for the whole product and indexes the screens. Screens are built only from shared, versioned components (`CMP-…`). Each component's look lives in the renderer code; the user changes one by pasting the line Copy ID gives on the Canvas (`Targeting Canvas <project> (<P-id> · Draft|vN), Component|Screen <ID> / <name>: <what they want>`), and you edit that part's code. Read `get_design` before changing design code.
 
-All design changes, renderer uploads and switch changes alike, go to one **Draft**. Builders and tickets only use **saved versions**; the latest is Live. Save the Draft as the next version only after the user approves that exact Draft. Propose the components and get approval, write the design narrative, build and check the renderer locally, upload it into the Draft, review the Draft with the user in the Canvas tab (`/#project/<id>/canvas?version=draft`), then save. Follow the [Create Visuals contract](references/visuals.md) for paths, the renderer format, the Draft and saving.
+All design changes go to one **Draft** as renderer uploads. Builders and tickets only use **saved versions**; the latest is Live. Save the Draft as the next version only after the user approves that exact Draft. Propose the components and get approval, write the design narrative, build and check the renderer locally, upload it into the Draft, review the Draft with the user in the Canvas tab (`/#project/<id>/canvas?version=draft`), then save. Follow the [Create Visuals contract](references/visuals.md) for paths, the renderer format, the Draft and saving.
 
 ## Ticket evidence completion gate
 

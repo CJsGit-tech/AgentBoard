@@ -8,12 +8,7 @@ from psycopg.types.json import Jsonb
 
 from ..db import connect
 from ..store import get_row
-from .domain import Board, ComponentBump, ComponentState, FieldSpec, ScreenState, board_from
-
-
-def _fields(raw: list) -> dict[str, FieldSpec]:
-    # Stored as an ordered list: JSONB objects do not keep key order, and field order is part of the design.
-    return {item["name"]: FieldSpec.model_validate(item["spec"]) for item in raw}
+from .domain import Board, ComponentBump, ComponentState, ScreenState, board_from
 
 
 def _version_meta(r) -> dict:
@@ -42,10 +37,11 @@ class PostgresUnit:
 
     def draft_board(self):
         meta = self.draft_meta()
-        components = {r["id"]: ComponentState(r["id"], r["name"], r["job"], _fields(r["fields"]), r["version"], r["values"])
+        components = {r["id"]: ComponentState(r["id"], r["name"], r["job"], r["version"], category=r["category"])
                       for r in self.conn.execute("""SELECT * FROM design_components WHERE project=%s AND NOT removed
                                                     ORDER BY position, id""", (self.project,))}
-        screens = {r["id"]: ScreenState(r["id"], r["name"], r["stories"], r["states"], r["uses"], r["version"])
+        screens = {r["id"]: ScreenState(r["id"], r["name"], r["stories"], r["states"], r["uses"], r["version"],
+                                        kind=r["kind"], width=r["width"], height=r["height"])
                    for r in self.conn.execute("""SELECT * FROM design_screens WHERE project=%s AND NOT removed
                                                  ORDER BY position, id""", (self.project,))}
         return Board(meta["renderer_version"] if meta else None, components, screens)
@@ -54,23 +50,19 @@ class PostgresUnit:
         self.conn.execute("UPDATE design_components SET removed=true WHERE project=%s", (self.project,))
         self.conn.execute("UPDATE design_screens SET removed=true WHERE project=%s", (self.project,))
         for position, c in enumerate(board.components.values()):
-            self.conn.execute("""INSERT INTO design_components(project,id,name,job,fields,version,"values",position,removed)
-                VALUES (%s,%s,%s,%s,%s,%s,%s,%s,false)
-                ON CONFLICT (project,id) DO UPDATE SET name=EXCLUDED.name, job=EXCLUDED.job, fields=EXCLUDED.fields,
-                  version=EXCLUDED.version, "values"=EXCLUDED."values", position=EXCLUDED.position, removed=false""",
-                (self.project, c.id, c.name, c.job, Jsonb([{"name": k, "spec": v.model_dump()} for k, v in c.fields.items()]),
-                 c.version, Jsonb(c.values), position))
+            self.conn.execute("""INSERT INTO design_components(project,id,name,job,version,position,removed,category)
+                VALUES (%s,%s,%s,%s,%s,%s,false,%s)
+                ON CONFLICT (project,id) DO UPDATE SET name=EXCLUDED.name, job=EXCLUDED.job,
+                  version=EXCLUDED.version, position=EXCLUDED.position, removed=false, category=EXCLUDED.category""",
+                (self.project, c.id, c.name, c.job, c.version, position, c.category))
         for position, s in enumerate(board.screens.values()):
-            self.conn.execute("""INSERT INTO design_screens(project,id,name,stories,states,uses,version,position,removed)
-                VALUES (%s,%s,%s,%s,%s,%s,%s,%s,false)
+            self.conn.execute("""INSERT INTO design_screens(project,id,name,stories,states,uses,version,position,removed,kind,width,height)
+                VALUES (%s,%s,%s,%s,%s,%s,%s,%s,false,%s,%s,%s)
                 ON CONFLICT (project,id) DO UPDATE SET name=EXCLUDED.name, stories=EXCLUDED.stories,
                   states=EXCLUDED.states, uses=EXCLUDED.uses, version=EXCLUDED.version,
-                  position=EXCLUDED.position, removed=false""",
-                (self.project, s.id, s.name, Jsonb(s.stories), Jsonb(s.states), Jsonb(s.uses), s.version, position))
-
-    def set_component_values(self, component_id, values):
-        self.conn.execute("""UPDATE design_components SET "values"=%s WHERE project=%s AND id=%s""",
-                          (Jsonb(values), self.project, component_id))
+                  position=EXCLUDED.position, removed=false, kind=EXCLUDED.kind, width=EXCLUDED.width, height=EXCLUDED.height""",
+                (self.project, s.id, s.name, Jsonb(s.stories), Jsonb(s.states), Jsonb(s.uses), s.version, position,
+                 s.kind, s.width, s.height))
 
     def set_draft_meta(self, *, renderer_version, base_version, kind, screen_notes, actor):
         self.conn.execute("""INSERT INTO design_drafts(project,renderer_version,base_version,kind,screen_notes,updated_by,updated_at)
@@ -107,10 +99,10 @@ class PostgresUnit:
                           (self.project, version, name, note, kind, snapshot["renderer_version"], Jsonb(snapshot), actor))
 
     def add_component_version(self, bump: ComponentBump, note, actor):
-        self.conn.execute("""INSERT INTO design_component_versions(project,id,version,"values",diff,change_note,publisher)
-                             VALUES (%s,%s,%s,%s,%s,%s,%s)
+        self.conn.execute("""INSERT INTO design_component_versions(project,id,version,change_note,publisher)
+                             VALUES (%s,%s,%s,%s,%s)
                              ON CONFLICT (project,id,version) DO NOTHING""",
-                          (self.project, bump.id, bump.version, Jsonb(bump.values), Jsonb(bump.diff), note, actor))
+                          (self.project, bump.id, bump.version, note, actor))
 
     def add_screen_version(self, screen_id, version, renderer_version, components, note, actor):
         self.conn.execute("""INSERT INTO design_screen_versions(project,id,version,renderer_version,components,change_note,publisher)
@@ -124,7 +116,7 @@ class PostgresUnit:
                                       FROM design_component_versions v WHERE project=%s) t WHERE n<=%s
                                       ORDER BY id, version DESC""", (self.project, limit)):
             out.setdefault(r["id"], []).append({
-                "version": r["version"], "values": r["values"], "diff": r["diff"], "change_note": r["change_note"],
+                "version": r["version"], "change_note": r["change_note"],
                 "publisher": r["publisher"], "published_at": r["published_at"].isoformat()})
         return out
 

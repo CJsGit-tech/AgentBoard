@@ -45,7 +45,7 @@ python3 -m http.server 8766 --bind 127.0.0.1 --directory <renderer>/build
 
 Open `http://127.0.0.1:8766/renderer.html` with the in-app browser tools (`mcp__Claude_Browser__*`) in the desktop app. In a terminal-only session, use an available headless browser, or give the user the address and say the visual check was not done. Use the user's Chrome only on request. Stop the server and close your tabs when finished.
 
-Check every screen and state at wide and narrow sizes, every component preview, and a few value changes through `&values=` (URL-encoded JSON such as `{"CMP-button":{"shape":"pill"}}`). Read console errors and check network requests for anything outside the preview address.
+Check every screen and state at wide and narrow sizes, and every component preview. Read console errors and check network requests for anything outside the preview address.
 
 ### The published sandbox is stricter
 

@@ -231,8 +231,7 @@ backend/app/         API, MCP and application logic
 backend/migrations/  Database migrations
 frontend/src/        React application
 frontend/public/     Icons, fonts and license notices
-skills/agentbuild/   Shared skill instructions and helpers
-skills/agentbuild-claude/  Claude Code entry and host guide
+skills/agentbuild/   AgentBuild skill for Codex and Claude Code
 scripts/             Setup, installation and checks
 assets/              README illustrations and GIF
 README.md            Traditional Chinese guide

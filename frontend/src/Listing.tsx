@@ -24,7 +24,7 @@ import {
 } from "./model";
 
 type TicketGrouping = "Milestone" | "Status" | "Type" | "None";
-type ListPage = Exclude<Page, "dashboard" | "canvas" | "assistant" | "portfolio">;
+type ListPage = Exclude<Page, "dashboard" | "canvas" | "design" | "assistant" | "portfolio">;
 type Props = {
   documentId?: string; db: Workspace; page: ListPage; scope: string; milestoneFilter: string; initialTicketView: TicketView;
   edit: (editor: Editor) => void; inspect: (entry: Change) => void; milestone: (id: string) => void;

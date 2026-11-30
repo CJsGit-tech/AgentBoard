@@ -2,12 +2,17 @@
 
 AgentBuild connects Codex or Claude Code to AgentBoard. It has four workflows: Setup, Create Documents, Create Visuals and Create Tickets.
 
-| Folder | Contents |
-| --- | --- |
-| `agentbuild/` | Codex skill, plus the references and helper scripts both hosts use |
-| `agentbuild-claude/` | Claude Code files: its entry file and host guide |
+One skill serves both hosts: `agentbuild/`.
 
-**Install with the script. Do not copy `agentbuild-claude/` by itself.** It needs the shared files, and the installer combines the two.
+| Inside `agentbuild/` | Contents |
+| --- | --- |
+| `SKILL.md` | The entry every host reads |
+| `references/` | The workflow contracts, plus one host guide each: `claude-code.md` and `codex.md` |
+| `scripts/` | Helper scripts both hosts run |
+| `agents/openai.yaml` | Codex invocation policy (Codex installs only) |
+| `hosts/claude.md` | The Claude Code header: explicit-only, with the request line |
+
+**Install with the script, not by copying the folder.** For Claude Code it puts the Claude header on `SKILL.md` and leaves out the Codex files.
 
 ## Install
 
@@ -41,8 +46,9 @@ Pull the latest checkout, then rerun the installer with `update` or `uninstall` 
 
 ## Change the skill
 
-- Shared rules: edit `agentbuild/references/` or `agentbuild/scripts/`.
-- Claude behavior: edit `agentbuild-claude/`. Its `SKILL.md` replaces the shared one, so apply changes to core rules in both entry files.
+- Rules for every host: edit `agentbuild/SKILL.md`, `agentbuild/references/` or `agentbuild/scripts/`. Write each rule once.
+- Host-specific steps (tool names, script paths, browsers): edit `references/claude-code.md` or `references/codex.md`.
+- The Claude header (description, argument hint, invocation): edit `hosts/claude.md`.
 
 Then run the checks and `update` your installed copy:
 

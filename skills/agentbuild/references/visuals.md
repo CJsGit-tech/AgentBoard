@@ -1,88 +1,161 @@
 # Create Visuals
 
-Use this contract when preparing Design Profile within Create Documents or running Create Visuals. Design Profile holds each screen's intent (Feel, Flow, Show) and its concrete design; this file says how to draft and publish it. Apply the [change review rules](reviews.md) to new screens and feature changes, keeping impact findings with the local/chat proposal during preparation. Publication and implementation wait for their required checks. Uploads follow the approval rule in [SKILL.md](../SKILL.md).
+Use this contract when running Create Visuals. Apply the [change review rules](reviews.md) to new screens and feature changes, keeping impact findings with the local/chat proposal during preparation. Uploads follow the approval rule in [SKILL.md](../SKILL.md).
 
-For an explicit chat-only request, discuss and write the design specification in chat; defer workspace preparation and file-based builds until requested. Report only the preparation actually completed.
+For an explicit chat-only request, discuss and write the specification in chat; defer workspace preparation and file-based builds until requested. Report only the preparation actually completed.
+
+## The model: screens built from shared components
+
+| Layer | What it is | Who changes it | Where it lives |
+| --- | --- | --- | --- |
+| **Design Profile** | The design direction in words: Fixed, Guided, Open | The user, with you | A document |
+| **Components** (`CMP-…`) | Shared parts: button, table and row, dropdown, input, interaction, HUD counter… Each has a job and a category | You, when the user names its ID | The renderer (code); AgentBoard keeps its versions |
+| **Screens** (`SCR-…`) | Full screens laid out by you, built only from components | You | The renderer |
+
+- **A component's look lives in the renderer code.** There are no switches. To change a component, edit its code, rebuild and upload a new **renderer**. AgentBoard records which components and screens exist, which screens use which components, and every version.
+- **One Draft, saved versions (the recipe book).** Live is the printed recipe book builders cook from; the **Draft** is the notebook where changes collect; **Save as vN** prints a new edition. Every renderer upload goes to the Draft. Builders and tickets only use **saved versions**, and older versions stay readable.
+- **Saving is the user's step.** Save the Draft as a version only after the user approves that exact Draft (`save_design_version`, with a short name and a one-line reason). Each changed component, and every screen using it, moves up a version with the reason recorded.
+- **Components are shared by default.** A change to one component shows on every Draft screen that uses it.
+- The **Canvas** tab (`/#project/<id>/canvas`) lists the versions as cards. Opening one fills the window with a canvas: **Screens** are artboards drawn live and grouped by kind; **Components** is a gallery of live previews. Clicking a screen, a part of it, or a tile opens an inspector with **Copy ID**, which copies a line naming the part; the user pastes it into Claude or Codex with what they want (below). They save, discard, or start the next round there. Old HTML canvases appear in the version list as legacy cards.
+
+| Tool | Use |
+| --- | --- |
+| `get_design(project, version)` | `"live"` (default; build from this), `"draft"`, or a saved number |
+| `publish_renderer` | Upload code and layouts into the Draft; name changed parts in `layout_notes` |
+| `save_design_version` | Freeze the Draft as vN, only after the user's approval |
+| `discard_design_draft` | Return the Draft to Live, only when the user asks |
+| `start_design_draft` | Next round: `from_version` for minor changes, or `fresh` for a full rebuild |
 
 ## Choose the path
 
-Pick the lightest path that lets the user judge the design, and say which one you chose and why.
+Pick the lightest path, and say which one you chose and why.
 
-| Path | Use when | Deliverable |
+| Path | Use when | What you do |
 | --- | --- | --- |
-| **Light** | A change to one or two existing screens, with no new flow and no new visual direction | The updated screen blocks in Design Profile, plus one JPG per changed screen (a mockup or a capture) on a screen inventory. No canvas version. |
-| **Full canvas** | A new flow, a new visual direction, a whole-app review, or the user asks for a canvas | The [local build](#build-the-local-draft) and a published canvas on Design Profile. |
+| **Change one part** | The user pastes a Copy ID line, or names a `CMP-…` or `SCR-…` ID, with what they want | [Changing one component by its ID](#changing-one-component-by-its-id) |
+| **Update the renderer** | New components, or a screen's layout changes | If the Draft is clean, `start_design_draft(from_version)` (usually Live), then steps 3–7 for the changed parts |
+| **Full rebuild** | A new visual direction, or the board no longer fits | `start_design_draft(fresh=true)`, then all the steps below. Keep IDs for parts that mean the same thing. |
+| **First design** | The project has no renderer yet | All the steps below |
 
-Draft in the project's real UI stack whenever you can, so the design shows controls that will actually be built:
+If the Draft already has unsaved changes that you did not make in this session, show them to the user and ask whether to keep building on them, save them first, or discard them.
 
-- **Web projects:** [React and Mantine drafts](#web-drafts-react-and-mantine), or the project's own React components.
-- **Native projects** (SwiftUI, UIKit, Android): [native drafts](#native-drafts) in the project's preview tooling, captured as JPG screenshots. For the full path, the canvas is an HTML gallery of those screenshots and their narrative.
-- If neither is possible, a React/Mantine draft of a native app is allowed, but label every screen "Approximation – not native controls" so nobody treats it as the spec for exact controls.
+## Changing one component by its ID
 
-## Build the local draft
+The Canvas inspector has **Copy ID** on every component and screen. It copies one line, and the user adds what they want after it:
 
-1. Resolve the project, its local root and [workspace folders](local-workspace.md), and relevant User Experiences and Design Profile content (including any legacy UserScreens record) from saved records or current local/chat drafts. Prepare missing directories under the current command authorization. Read saved sources and revisions, and retain the identity/content of unpublished sources in local metadata. Missing source records or a missing destination Design Profile do not require an upload before drafting. Use the confirmed design direction; follow the [direction review](planning.md#choose-a-visual-direction) when choosing a new one. Use the relevant [document question subset](planning.md#document-questions) and conversational follow-ups for missing design context.
-2. Map every screen in the request to a story ID. Show screens with no story to the user as a scope question, and wait for an answer before drawing them. Check the project's routes and controls against its screen inventory. For a project canvas, show current screens and their important views first, then clearly group planned screens. For a scoped request, cover the named journey and states. Use local sample records for demos and identify illustrative data.
-3. Before building screen drafts, write and present the [design narrative](#design-narrative) for the selected screens. Save it as `design-narrative.md` beside the gallery. Continue into drafting under the existing authorization unless the user requested a review checkpoint or a missing decision blocks the design.
-4. Build the drafts in the stack the [path](#choose-the-path) names, then bundle an interactive HTML canvas in the resolved local flow/version folder. Reuse existing conventions and preserve published version folders as described in [Local workspace](local-workspace.md#use-the-workspace). Use the built `gallery.html` as its entry. Include a readable opening view, a left sidebar index with click-to-switch previews, pan, zoom, and Fit all. Follow the [local gallery layout](#local-gallery-layout). Provide readable HTML narrative notes linked to their screens, separate from the simulated application UI. Keep scripts, fonts, subframes and other required assets local, with relative paths. Design the gallery to run in an iframe with scripts and local UI interactions, isolated from AgentBoard data and external services.
-5. Save `canvas-files.json` beside the entry. It lists each file needed to run the reviewed canvas once, relative to the manifest. For a self-contained gallery use `["gallery.html"]`. Include nested screen pages and built runtime assets, including any bundled React and Mantine code and CSS, or the JPG screenshots of native drafts. Keep raw `node_modules`, build sources, `design-narrative.md`, keys, workspace exports and unrelated files out of the publication. The server accepts HTML, JS, CSS, WOFF2, SVG, PNG, JPEG and WebP, up to 200 files and 12 MiB in total. This capability list is not the upload policy: convert image files to JPG and update references before packaging, following [JPG image uploads](image-uploads.md).
-6. Retain saved source revisions and unpublished source paths/content digests in the [local draft baselines](local-workspace.md#location-map-and-draft-baselines). Chat-only sources need their exact reviewed content and conversation reference. Prepare `publication.json` at upload time after the approved source documents have been saved and read back; do not invent IDs or upload drafts just to populate it.
-7. Build the draft (type-check it when it is React). Open the built local gallery and check every frame against its narrative and the screen's Feel/Flow/Show intent in Design Profile: hierarchy, widget appearance, button locations, information density, progressive disclosure, screen order, labels, readable zoom, overview, the narrow layout and representative interactions. Check the complete visible interface and confirm required assets load without external network access. Give the user the local gallery, narrative, and proposed document content. Apply requested revisions locally. Present the exact design package for approval before storage writes; an explicit request to upload an already reviewed package is sufficient.
+`Targeting Canvas WebSite FPS game (P-edda6eb2cade · Draft), Component CMP-wraith / Wraith demon: make it taller`
 
-## Local gallery layout
+The parts are the project name, the project ID, the board the user was looking at (`Draft` or `vN`), `Component` or `Screen`, the ID and its name. A bare ID (`CMP-wraith: …`) also counts; then find the project from the current folder or ask.
 
-Use the PocketReminder local draft's review format as the default gallery shell; adapt its styling to the project's Design Profile rather than copying its product content.
+1. Read the Draft with `get_design(<project ID>, "draft")` and find the part, its job and the screens that use it. Changes always go into the Draft, even when the line names a saved version; if the Draft already has unsaved changes you didn't make, say so first.
+2. Change only that part in the renderer source (`docs/designs/renderer/`): a component's drawing and look, keeping its `data-component` tag, or a screen's own layout. Touch other parts only if the user asks. If the new look makes the component's `job` line in the manifest wrong, update it too.
+3. If the request names an existing character, brand or product (for example a famous game monster), make an original design in that spirit and say so in one line; never copy its name, likeness or signature details.
+4. Build and [check it locally](#check-the-renderer), then upload with `publish_renderer`, passing `layout_notes={"<the ID>": "<one-line reason>"}` so a code-only change still counts as changed. Only the named part, and the screens using it, move up a version.
+5. Tell the user what changed and which screens show it, with the Draft link `/#project/<id>/canvas?version=draft`. Save a version only after they approve it.
 
-- **Left sidebar index.** Place the screen index beside the preview, not in a horizontal strip or a grid above it. Clicking an entry switches the main preview in place. Highlight the selected entry with a soft surface and an accent; expose its selected state to assistive technology. Use readable screen names and distinguish current screens from proposed experiences. Order current screens first, then planned screens; group form drafts clearly.
-- **Independent scrolling.** Give the sidebar its own vertical scroll when the inventory exceeds the viewport. Keep it available while reviewing the preview, with a visible scrolling affordance. Every entry must be reachable; do not hide additional screens behind horizontal scrolling. On narrow windows, use a collapsible index with a visible toggle and the selected screen name; selecting an entry closes it and restores preview space.
-- **Preview stage.** Center one selected screen in a soft, spacious stage. Use a device frame for mobile designs and the appropriate application frame for other products. Keep gallery navigation, screen purpose, narrative, zoom and Fit all outside the simulated app. Fit the opening preview to the available space without clipping its primary controls; allow the simulated screen's content to scroll.
-- **Complete form inventory.** For a whole-app review, inspect current source routes, template/type catalogs and editors. Provide a directly selectable form draft for every supported item/event type, alongside its list and detail views. Follow the actual editor's shared fields and type-specific defaults; do not turn deprecated fields into new required fields. Label saved-data-only types as edit drafts instead of implying they are available for creation. For a scoped review, cover the requested types and states and state the coverage explicitly.
-- **Reviewable interactions.** Use illustrative records and working local controls for the reviewed flow. Label simulated save feedback accurately. Keep current implementation and proposed behavior distinguishable; the gallery does not write application data or sync with external services.
-- **Layout verification.** Check the sidebar with the complete inventory, including the last entry; click entries near both ends and confirm the selected preview changes. Check desktop and narrow layouts, independent scrolling, readable sizing and absence of horizontal page overflow. Capture evidence of the sidebar and selected preview together.
+## Steps
+
+1. **Read the inputs.** User Experiences for needs, Design Profile for the direction, `get_design` for current components and screens. Prepare missing local folders under the current command authorization.
+2. **Map every screen to a story.** Show screens with no story to the user as a scope question, and wait for an answer before drawing them.
+3. **Propose the components first, and wait for approval.** Present one compact table:
+
+   | Component | Category | Job | Look | Used on |
+   | --- | --- | --- | --- | --- |
+   | `CMP-button` · Button | Actions | One action per screen | Rounded outline, soft amber glow | Start, Pause, Result |
+
+   - Only reused or core parts become components. One-off decoration stays inside its screen.
+   - The look follows the Design Profile: **Fixed** answers are kept exactly, **Guided** answers pick from their options, **Open** answers are your choice. Colours come from the Design Profile's palette.
+   - Keep each component's look in one place in the code (for example a `look.js` per component or a block of CSS variables), so a change by ID touches one spot.
+   - Interaction (hover, press, focus, motion speed) is a component too.
+4. **Write the [design narrative](#design-narrative)** for the selected screens, naming the components each one uses. Wait for approval, especially of its Fixed lines.
+5. **Build the renderer** in the project's real stack (see [Build the renderer](#build-the-renderer)).
+6. **Check it locally** before any upload, as in [Check the renderer](#check-the-renderer). Check each screen's "Done when" rows and the Design Profile's "Never break" row first, then every state and every component preview. Report what you checked.
+7. **Upload into the Draft.** Run `scripts/publish_renderer.py` (your host guide gives the full path) with a one-line `--note`, plus `--layout-notes` (JSON) naming each existing component whose code changed (`CMP-…`) and each screen whose own drawing changed (`SCR-…`), with a one-line reason each. A changed component moves up a version only when it is named. It verifies the uploaded digest. Uploading is a storage write, so follow the approval rule in [SKILL.md](../SKILL.md); it does not change what builders use.
+8. **Review the Draft with the user.** Give the link `/#project/<id>/canvas?version=draft&screen=SCR-…`, open it to confirm every screen loads, and list the Draft's changes from `get_design(version="draft")`.
+9. **Save after approval.** On the user's explicit approval of this Draft, call `save_design_version` with a short name and a one-line reason. Read back the new Live version and report it. Never save on your own judgment.
+
+## Build the renderer
+
+A renderer is one built HTML entry (default `renderer.html`) plus a `manifest.json`, kept with the project's design sources, for example `docs/designs/renderer/`.
+
+- **Include the runtime:** inline `scripts/design-runtime.js` into the entry, then call `AgentBoardRenderer.register({ screens, previews })` once.
+- **Screens:** `"SCR-…": (root, values, state) => …` draws one screen in one state; `values` is always empty and kept only for older renderers. Use `{ mount, update, destroy }` for heavy parts, such as a WebGL scene, so state changes update instead of rebuilding.
+- **Previews:** every component needs `"CMP-…": (root, values) => …`, drawing its main states side by side for its card (about 300 × 90 px).
+- **Still frames:** draw every screen and preview as a still image in a fixed, representative pose. No idle animation, moving targets, flicker or loops, so reviews compare like with like. Show motion as named states instead (for example `critical-hit`). Hover and press feedback on controls is fine.
+- **Tag every part:** the root element of each drawn part gets `data-component="CMP-…"` (`AgentBoardRenderer.tag`). For parts inside a canvas, place transparent tagged rectangles over them. Tags let the page outline a component and open its card when clicked.
+- **Real stack:** web projects use the project's components or React and Mantine; native projects draw the closest web approximation and label it "Approximation – not native controls". The renderer must not use a dev server, CDN, `fetch` or storage: it runs sandboxed with `connect-src 'none'`.
+- **Manifest:** `protocol: 1`, `entry`, `files` (the runtime files to upload; JPG not PNG, see [JPG image uploads](image-uploads.md)), `components` (id, name, job, `category` such as Actions, Inputs or Cards; no `fields`), and `screens` (id, name, `kind`: Layout, Form, Drawer, Modal or Overlay, `width` and `height` in pixels, stories, states, uses). The Canvas groups screens by kind and draws each at its size; components are filtered by category.
+- **Limits:** up to 200 files and 12 MiB; 80 components and 80 screens.
+
+### Check the renderer
+
+Serve the build folder locally and open the entry; with no query it lists every screen and component preview. `?screen=SCR-…&state=…` draws one screen and `?preview=CMP-…` one preview.
+
+```bash
+python3 -m http.server 8766 --bind 127.0.0.1 --directory <renderer>/build
+```
+
+Check every screen and state at wide and narrow sizes, and every component preview. Read console errors and check network requests for anything outside the preview address. Your host guide says which browser to use.
+
+The local server does not apply AgentBoard's sandbox. In the Canvas, the renderer runs in an iframe on a separate origin with `connect-src 'none'`, so build for these limits:
+
+- One self-contained classic script (for Vite or esbuild, an IIFE bundle without `type="module"`), placed after the root element or deferred.
+- No `localStorage`, `sessionStorage`, cookies or IndexedDB; keep demo state in memory.
+- No `fetch`, XHR or WebSocket calls; compile sample data into the bundle.
+- No real form submits; handle actions in script.
+- Fonts, images and subframes inside the bundle with relative paths.
+
+A clean local preview is not proof that the upload works. After uploading, open the Draft in the Canvas and repeat the screen and console checks.
 
 ## Design narrative
 
-Write a concrete design specification for each screen before implementing its UI. Head each screen with its `SCR-` ID, its name and the story IDs it serves. Draft only the states those stories or their tickets name, and list any extra state you think is needed as a proposal rather than drawing it. Then cover:
+Write the narrative before building, and show it to the user first. It is the **screen spec** for one flow and one version, saved as `design-narrative.md` beside the renderer sources. The shared direction is answered once in [Design Profile → Design direction](formats.md#design-profile); the narrative refers to it and doesn't repeat it.
 
-- **User moment and screen purpose.** Explain what brought the person here, what they need to understand, and the next decision or action.
-- **Composition and hierarchy.** Describe the visible regions in reading order, navigation, grouping, alignment, density, and what receives emphasis. State the requested grid or proportions and how the layout adapts to narrower screens.
-- **Visual appearance.** Specify surface colors, typography roles and sizes, spacing, borders, corner shapes, elevation and icon treatment using the confirmed design tokens. Use concrete choices instead of adjectives such as "clean" or "modern" alone.
-- **Widget specifications.** Describe each important widget's anatomy, shape, content order, metric meanings and visual treatment. Cover hover, focus, selected and disabled treatments where relevant. Explain which question each chart answers; pair progress graphics with readable values.
-- **Buttons and controls.** Name each action, its exact location relative to the content, primary or supporting emphasis, label, size, and enabled conditions. Describe the feedback or destination after activation.
-- **Flow and states.** Show entry, selection and destination, when navigation or details become available, and relevant empty, loading, error and recovery states. Keep proposed behavior consistent with User Experiences; ask about unresolved product choices instead of designing around them.
-- **Principles and rationale.** Connect each important choice to a named design principle and the user need it serves. For example: "Hierarchy: project names lead each folder so returning users can recognize their workspace" or "Progressive disclosure: reveal project navigation after selection so actions have a project context." Explain the visible application of the principle rather than listing principle names alone.
+**Write for quick review:**
+- **One small table per screen,** answering the same six questions by short label. A legend at the top maps each label to its full question.
+- **Mark how binding each answer is** in a Layer column: Fixed · Guided · Open, as in the Design Profile. Use words, not icons.
+- **Short answers:** phrases of about 15 words at most, separated by ` · `, and arrows (`→`) for order. No paragraphs.
+- **Length budget:** about eight lines per screen.
+- **Fix only what the stories, constraints and the user's decisions require.** Exact pixel values, timings and labels are examples unless they are real limits.
 
-Keep shared visual rules in one place and reference them from each screen. Update the narrative when the design changes so the gallery remains a reviewable explanation of the rendered result.
+```markdown
+# Design narrative · <flow> · vN
 
-## Web drafts (React and Mantine)
+Direction: Design Profile → Design direction. Sources: User Experiences rN · System Architecture Design rN.
 
-For web projects, use React and real Mantine components for HTML screen drafts unless the project has its own component library or the user requests another tool. Reuse the project's installed compatible React and Mantine versions, helpers and components when available. Keep a draft in an isolated preview entry rather than changing production routes. Follow the host's dependency rules if packages need to be added.
+**Layers:** Fixed · Guided · Open, as defined in the Design Profile
 
-Use `MantineProvider` and the required Mantine styles. Apply the Design Profile's palette, typography, spacing and control shapes through the theme and component styles. Reuse Mantine controls, layout primitives, dialogs and progress components instead of rebuilding their behavior. Compose custom visual forms, such as folder-shaped project cards, from those primitives when the narrative calls for them; do not let a default component template replace the agreed composition.
+| Label | Full question |
+| --- | --- |
+| Job | When does someone see this, and what must it help them do? |
+| Must show | What must it show, and what must they be able to do? |
+| Eye first | What should catch the eye first, and what can wait? |
+| States | What states can it be in? (include what the platform forces: loading, refused permission, offline) |
+| Built from | Which shared components does it use? |
+| Done when | How do we know it works? |
 
-Deliver built HTML with local JavaScript, CSS, fonts and assets. Use relative asset paths and bundle React and Mantine into the runtime output; a canvas must not depend on a development server, remote CDN or browser package imports. Include only the runtime files in `canvas-files.json`. Keep the gallery's pan and zoom controls outside the simulated application UI. If Mantine or its build cannot run, report the blocker rather than presenting a static imitation as a Mantine draft.
+## SCR-<slug> · <name> · stories N, N
 
-For multi-page canvases with a large screen runtime, give the gallery controls their own entry. Keep screen fixtures and screen-only styles in the screen entry. In the local sandboxed preview, inspect the gallery's requests and switch screens to check that the selected screen still loads. Self-contained galleries can continue to use a single HTML file.
+| Question | Layer | Answer |
+| --- | --- | --- |
+| Job | Fixed | <moment · job> |
+| Must show | Fixed | <item · item · item>, traced to the stories |
+| Eye first | Guided | <first → second → later> |
+| States | Fixed | <state · state · state> |
+| Built from | Guided | <CMP-… · CMP-…> |
+| Done when | Fixed | <1–3 outcome checks> |
+```
 
-## Native drafts
+- **States you think are missing:** list them as a proposal under the table, and don't draw them.
+- **"Done when" is the test.** Any design that passes it and fits the design direction is acceptable.
+- **Record your open choices:** after building, add a **Choices** line under each table with the layout choices made and a one-line reason each.
 
-For native apps, draft the screens in the project's own UI code in an isolated preview, for example SwiftUI `#Preview` blocks or a preview-only target, never in production routes. Use sample data that matches the stories. Capture each screen and state from the preview or simulator at the target device sizes, keep the originals locally, and convert them to JPG following [JPG image uploads](image-uploads.md).
+## Implementation and tickets
 
-- **Light path:** attach the JPGs to a screen inventory named after the `SCR-` IDs, tagged like Design Profile.
-- **Full path:** build `gallery.html` as a local gallery of those JPGs with the narrative beside each one, following the [gallery layout](#local-gallery-layout). The gallery needs no React or Mantine.
+- A build ticket names the saved board version and screen it implements, for example "Canvas v4 · `SCR-hud`", in its description and acceptance criteria. Never point a ticket at the Draft. A criterion's `design` pin can only point at a legacy canvas version on the Design Profile, so for board versions the name in the text is the pin.
+- Product code takes each component's look from the renderer code of that saved version (`get_design(version=N)` names its renderer version), into the product's theme or tokens.
+- When a new version is saved, list open tickets that name an older version and the screens that changed, and ask the user whether each should move to the new version or finish on the old one.
 
-If the preview cannot build, report the blocker and offer the labeled-approximation option from [Choose the path](#choose-the-path) instead of silently switching.
+## Legacy canvas publications
 
-## Publish and verify
-
-1. Verify approval for the exact reviewed package, then use the verified AgentBoard launcher and document schema. Recheck local draft baselines and current saved records. Save only the approved source document drafts needed for the publication, including the Design Profile when missing or changed, using the [document save rules](planning.md#planning-documents). Resolve ambiguous matches and reuse intended IDs. Read records back and complete their impact reviews. Other source drafts need their own approval or inclusion in the approved package; canvas approval does not authorize unseen document changes. If saving fails, keep the remaining work local and report the partial result. Verify the destination Design Profile (`design-topic`), URL, and current revision; uploading the attachment preserves its approved text.
-2. Prepare `publication.json` beside the reviewed manifest with a `change_note` and the exact saved source revisions whose content the draft represents, for example `{"change_note":"Added the recovery screen","sources":[{"document_id":"<verified-source-id>","revision":3}]}`. Include `screen_count` only after counting the reviewed screen inventory for that package. Compare saved content with the reviewed local sources before recording their IDs and revisions. Run the helper with this metadata. It sends only listed runtime files to `publish_canvas`, then reads back files and metadata. Use Claude for Claude Code. The positional ID and revision refer to the destination Design Profile. `sources` identifies the saved document versions represented by the design. If source content changes, refresh the draft and review before upload.
-
-   ```sh
-   python3 <skill-dir>/scripts/publish_canvas.py <absolute-agentboard-launcher> Codex <document-id> <revision> <canvas-files.json> <verified-profile-url> --publication <publication.json>
-   ```
-
-3. A changed bundle or changed publication metadata creates a numbered version. Repeating the latest identical files, note, source references and recorded screen count preserves its version. The server snapshots the source names and validates that the referenced revisions are current and belong to the same project. On a destination revision conflict or uncertain write, read the latest profile before retrying and compare its saved files and metadata with the reviewed draft. If the latest publication already matches, report that version. A changed source revision requires reading the changed document and checking the draft against it. Update the draft and its source references together, then continue the local review flow for any design changes. Editing a source document alone leaves existing publications fixed.
-4. Read back the profile and verify the saved file digest, change note, source revisions, and screen count if recorded. Find the published version in Canvas and open its full viewer. Verify the reviewed screens, publisher, time and version history. Return the profile link and the verified full viewer route, `/#canvas/<profile-id>/<version>` on the app origin. If only the local draft succeeded, link it and name the remaining step. When a ticket link was requested, revision-check the ticket, preserve its Context links, and pin the exact Canvas version on the relevant criterion. Verify the criterion opens that version from the ticket. Implementation checking follows the [existing-ticket walkthrough](commands.md#continue-an-existing-ticket).
-
-For an explicit still-image request, preserve the original capture locally and prepare an upload-ready JPG copy. After upload approval, attach it to the project screen inventory with the bundled `attach_visual.py` helper, which converts to JPG and keeps the original. Follow [JPG image uploads](image-uploads.md) and [Records](records.md).
+Projects published before saved board versions keep their HTML canvas versions on the Design Profile. They appear as legacy cards in the Canvas tab's version list and open at `/#canvas/<profile-id>/<version>`. Do not create new canvas publications unless the user asks for one; use the renderer and the Draft instead.

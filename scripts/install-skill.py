@@ -1,7 +1,8 @@
 """Install/update/remove the AgentBuild bundle for one local host.
 
-Both hosts share skills/agentbuild. The Claude Code bundle adds the files in
-skills/agentbuild-claude on top and leaves out the Codex-only metadata.
+Both hosts install the one skill in skills/agentbuild. For Claude Code the
+installer swaps the SKILL.md header for hosts/claude.md (explicit-only, with
+the request line) and leaves out the Codex metadata in agents/.
 """
 import argparse
 import hashlib
@@ -12,13 +13,21 @@ import tempfile
 import time
 
 SOURCE = Path(__file__).resolve().parents[1] / 'skills' / 'agentbuild'
-CLAUDE_SOURCE = SOURCE.with_name('agentbuild-claude')
+CLAUDE_HEADER = SOURCE / 'hosts' / 'claude.md'
 MARKER = '.agentbuild-install.json'
 
 
 def hashes(folder):
     return {str(p.relative_to(folder)): hashlib.sha256(p.read_bytes()).hexdigest()
             for p in folder.rglob('*') if p.is_file() and p.name != MARKER}
+
+
+def claude_entry(shared):
+    """The shared SKILL.md body under the Claude header; the request line goes right after the title."""
+    body = shared.split('---', 2)[2].lstrip('\n')
+    head, request = CLAUDE_HEADER.read_text().rstrip('\n').rsplit('\n---\n', 1)
+    title, _, rest = body.partition('\n')
+    return f"{head}\n---\n\n{title}\n\n{request.strip()}\n{rest}"
 
 
 def install(target, host, action):
@@ -45,7 +54,8 @@ def install(target, host, action):
         shutil.copytree(SOURCE, staged, ignore=ignore)
         if host == 'claude':
             shutil.rmtree(staged / 'agents')
-            shutil.copytree(CLAUDE_SOURCE, staged, ignore=ignore, dirs_exist_ok=True)
+            (staged / 'SKILL.md').write_text(claude_entry((staged / 'SKILL.md').read_text()))
+        shutil.rmtree(staged / 'hosts')
         (staged / MARKER).write_text(json.dumps({'host': host, 'files': hashes(staged)}, indent=2))
         if target.exists():
             backup = target.parent.parent / 'agentbuild-backups' / str(time.time_ns())

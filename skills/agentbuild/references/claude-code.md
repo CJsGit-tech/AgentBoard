@@ -1,6 +1,11 @@
 # Claude Code host guide
 
-This file says how Claude Code carries out the shared contracts. Where a shared guide describes Codex behavior, follow this file. Use a tool named here only when the session has it; otherwise use the stated fallback.
+This file says how Claude Code carries out the shared contracts in [SKILL.md](../SKILL.md). Use a tool named here only when the session has it; otherwise use the stated fallback.
+
+## Skill folder and scripts
+
+- The skill's folder is `${CLAUDE_SKILL_DIR}`; run helpers as `python3 "${CLAUDE_SKILL_DIR}/scripts/publish_renderer.py" … Claude …`.
+- The request typed after `/agentbuild` arrives as the `Request:` line at the top of the skill.
 
 ## AgentBoard tools
 
@@ -35,31 +40,11 @@ Changing MCP registration edits the user's Claude settings. Show the exact comma
 
 Show drafts with clickable file paths, in chat, or in the local browser. Do not publish a draft or project content with the `Artifact` tool, a hosted document, or a deployment service. These send content outside the machine. If the user asks for that, treat it as a separate request from saving to AgentBoard. No other design skill or service is required.
 
-## Previewing a canvas
+## Checking a renderer
 
-Serve only the manifest's files with the checkout's preview script:
+Follow [Check the renderer](visuals.md#check-the-renderer). Open the local address with the in-app browser tools (`mcp__Claude_Browser__*`) in the desktop app; in a terminal-only session, use an available headless browser, or give the user the address and say the visual check was not done. Use the user's Chrome only on request. Stop the server and close your tabs when finished.
 
-```bash
-python3 <agentboard-checkout>/scripts/preview-design-canvas.py <canvas-version-folder>
-```
-
-It listens on `http://127.0.0.1:8766/gallery.html`; use `--port` if that is taken. In the desktop app, run it in the background and open the address with the in-app browser tools (`mcp__Claude_Browser__*`). In a terminal-only session, use an available headless browser, or give the user the address and say the visual check was not done. Use the user's Chrome only on request. Stop the server and close your tabs when finished.
-
-Check each screen with screenshots at wide and narrow sizes, read console errors, check network requests for anything outside the preview address, and click through the key interactions.
-
-### The published sandbox is stricter
-
-The preview script does not apply AgentBoard's sandbox. The published canvas runs in an iframe with an opaque origin and `connect-src 'none'` (see `canvas_content` in `backend/app/api.py`; reread it if this matters, as it may change). So build for these limits:
-
-- Emit one classic script (for Vite, an IIFE build loaded without `type="module"` or `crossorigin`, placed after the root element or deferred). External module scripts fail from an opaque origin.
-- Do not rely on `localStorage`, `sessionStorage`, cookies or IndexedDB. Keep demo state in memory.
-- Make no `fetch`, XHR or WebSocket calls. Compile sample data into the bundle.
-- Do not submit real forms; handle actions in script.
-- Keep fonts, images and subframes in the bundle with relative paths.
-
-A clean local preview is therefore not proof that the publication works. After publishing, open the published viewer and repeat the screen and console checks.
-
-The desktop app's in-app browser can block external script files inside a sandboxed page (`net::ERR_BLOCKED_BY_CLIENT`), even valid classic ones. If the published viewer shows that error, it is not evidence that the bundle is broken or working. Recheck in a temporary headless browser, or ask the user to open the viewer and report the visual check as pending.
+The desktop app's in-app browser can block external script files inside a sandboxed page (`net::ERR_BLOCKED_BY_CLIENT`), even valid classic ones. If the Canvas shows that error, it is not evidence that the bundle is broken or working. Recheck in a temporary headless browser, or ask the user to open the Canvas and report the visual check as pending.
 
 ## Checking saved results
 

@@ -11,6 +11,7 @@ from .db import connect
 from .models import DocumentType, Kind, MODELS, WorkType
 from .store import RECORDS_WITH_EDIT, Problem, activity_row, get_row, public, write
 from . import reviews
+from .design_system import designs as design
 
 PageSize = Annotated[int, Field(ge=1, le=200)]
 Revision = Annotated[int, Field(ge=1)]
@@ -89,6 +90,41 @@ def build_server(actor: str):
                        screen_count: Annotated[int, Field(strict=True, gt=0, le=2147483647)] | None = None) -> dict:
         """Publish reviewed HTML on a Design Profile with source revisions and an optional verified screen count."""
         return publish(actor, document_id, revision, files, change_note, sources, screen_count)
+
+    @server.tool
+    def get_design(project: str, version: str = "live") -> dict:
+        """Read one design board (design.json): version "live" (latest saved; build from this), "draft" (work in progress)
+        or a saved version number. Includes components (ID, category, the screens using
+        them, history), screens, saved versions, the Draft's unsaved changes, and legacy canvases. Read the Draft before
+        changing a component a user names by ID."""
+        return design.design(project, version)
+
+    @server.tool
+    def publish_renderer(project: str, files: dict[str, str], manifest: dict[str, Any], change_note: str,
+                         layout_notes: dict[str, str] | None = None) -> dict:
+        """Upload built design code into the Draft (never live): base64 files including manifest.entry (default
+        renderer.html) and a manifest of components (id CMP-…, name, job, category) and screens (id SCR-…, name, kind,
+        width, height, stories, states, uses). Give layout_notes keyed by ID with a one-line reason: {CMP-…: reason}
+        for every component whose code you changed (a user usually names it by ID), {SCR-…: reason} for every screen
+        whose own drawing changed."""
+        return design.publish_renderer(actor, project, files, manifest, change_note, layout_notes)
+
+    @server.tool
+    def save_design_version(project: str, name: str, note: str) -> dict:
+        """Freeze the Draft as the next saved version, which becomes Live for builders. Call only after the user
+        approved this exact Draft in chat; name it briefly and give a one-line reason."""
+        return design.save_version(actor, project, name, note)
+
+    @server.tool
+    def discard_design_draft(project: str) -> dict:
+        """Throw away the Draft's unsaved changes; it returns to the Live version. Only when the user asks."""
+        return design.discard_draft(actor, project)
+
+    @server.tool
+    def start_design_draft(project: str, from_version: int | None = None, fresh: bool = False) -> dict:
+        """Start the next round of UI updates: from_version copies a saved version into the Draft for minor changes;
+        fresh=true marks a full rebuild (then publish a new renderer). Refused while the Draft has unsaved changes."""
+        return design.start_draft(actor, project, from_version, fresh)
 
     @server.tool
     def list_change_reviews(project: str | None = None, subject: str | None = None,

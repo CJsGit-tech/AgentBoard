@@ -300,34 +300,66 @@ Edge states such as offline, empty, slow or denied permission belong in a story 
 
 ### Design Profile
 
-Design Profile is the single source of truth for how screens look and behave. It holds the screen intent (previously a separate UserScreens document), the shared visual decisions and the concrete designs. Prepare it locally or in chat, then save the approved text as `design-topic` and upload the approved canvas or screenshots to it (see [Visuals](visuals.md#choose-the-path)). Tag it with every feature tag its screens serve.
+Design Profile is the single source of truth for **how the product should look, sound and feel everywhere**, and the index of its screens. Each flow's screen spec lives in its [design narrative](visuals.md#design-narrative). Prepare the profile locally or in chat, then save the approved text as `design-topic`. Screens and components live in the project's Canvas tab (see [Visuals](visuals.md)). Tag it with every feature tag its screens serve.
 
-Use these sections in this order:
-
-1. **Sources** — The story IDs and devices covered, and the source revisions. Local/chat sources are valid during preparation; keep their baselines without inventing record IDs.
-2. **Shared visual decisions** — The selected [visual direction](planning.md#choose-a-visual-direction), palette, typography, spacing, component appearance and accessibility rules, written once and reused by every screen.
-3. **Screens** — One block per screen, as below. Give each screen a stable ID, `SCR-<slug>`, and list the story IDs it serves. A screen that serves no story is either a missing story or scope creep: flag it and do not quietly design it. Use a `Status` line instead of reordering or renumbering screens. List only the states the served stories or their tickets name.
-4. **Drafts and publication** — Links to the narrative, drafts and the verified publication, recorded only after approval and a successful upload.
+**Write for quick review:**
+- **Questions, answered in a table.** Each row is one design-direction question, identified by a short label; a legend at the top maps each label to its full question.
+- **Mark how binding each answer is** in a Layer column: **Fixed** (must hold, checkable; breaking it is a defect) · **Guided** (direction set, execution free) · **Open** (the builder decides and explains why). Use words, not icons.
+- **Short answers:** phrases of about 15 words at most, separated by ` · `. No paragraphs.
+- **Notes for nuance:** a short **Notes** list under the table, only for a fixed rule that needs one more sentence.
+- **Length budget:** the whole direction fits on one screen.
+- **Fix only what the stories, constraints and the user's decisions require.** Exact values are examples unless they are real limits. Ask the user for any fixed answer you can't trace to a document or an earlier decision.
 
 ```markdown
-### SCR-dashboard · Dashboard
+State: Draft
 
-- Status: Shipped
-- Serves: US-progress-attention, US-progress-overdue
-- Purpose
-  - Help people see progress and choose what needs attention.
-- Feel (what catches the eye first)
-  - Completion and urgent work lead; supporting details sit below.
-- Flow (next action, and what appears later)
-  - Open a milestone for its tickets; editing actions appear once an item is selected.
-- Show (what is essential now)
-  - Completion, ticket counts and blockers first; activity history only on request.
-- States: default, no tickets yet
-- Design
-  - Composition, widget anatomy, button placement and density, written as concretely as the narrative in [Visuals](visuals.md#design-narrative).
+Sources: Product Brief rN · User Experiences rN · Technical Stack, Technical Decisions, System Architecture Design rN.
+
+**Layers:** Fixed = must hold · Guided = direction set, execution free · Open = builder decides and explains why
+
+| Label | Full question |
+| --- | --- |
+| Feel | What should using it feel like, and what wins when feelings conflict? |
+| Never break | What must never break? (readability, budgets, accessibility incl. ≤ 3 flashes/s, content, platform) |
+| Colours & type | Which colors and type carry the look? |
+| Look & move | How do things look and move? |
+| Sound | What does the user hear, and which sounds must exist? (skip if there's no sound) |
+| Tension | How does tension or effort rise and fall? |
+| Inspiration | What inspires us, and what don't we take from it? (never copy another product's characters, art, names or levels) |
+| Builder may invent | What may the builder invent, and what must they explain? (2 variants of the riskiest choice; one-line reason per choice) |
+
+## 1. Design direction
+
+| Question | Layer | Answer |
+| --- | --- | --- |
+| Feel | Fixed | <3 feeling words · the tie-breaker> |
+| Never break | Fixed | <rule · rule · rule> |
+| Colours & type | Fixed core, open accents | <role `#hex` · role `#hex` · font> |
+| Look & move | Guided | <principles, not finished shapes> |
+| Sound | Guided | <mood · must-have cues> |
+| Tension | Guided | <start → build → peak → rest> |
+| Inspiration | Guided | <reference: take this, not this> |
+| Builder may invent | Open | <what's free · the 2-variant choice> |
+
+**Notes**
+- <only for a fixed rule that needs one more sentence>
+
+## 2. Screens
+
+| Screen | Serves | Status | Latest spec |
+| --- | --- | --- | --- |
+| `SCR-<slug>` · <name> | <story numbers> | Planned / Shipped | <flow vN> |
+
+## 3. Components and publication
+Canvas: `/#project/<id>/canvas` · Live v<N> · <one line on what changed>
 ```
 
-A legacy `UserScreens` document is a source for this profile. When you fold it in, keep its screen IDs and say in the profile's change note which revision you merged.
+**Screens:**
+- Give each screen a stable ID, `SCR-<slug>`, and list the stories it serves.
+- A screen that serves no story is either a missing story or scope creep: flag it, and don't quietly design it.
+- Use the Status column instead of reordering or renumbering screens.
+
+**Choosing a direction:** answer the direction questions after the [visual direction review](planning.md#choose-a-visual-direction). A legacy `UserScreens` document is a source: fold its Feel/Flow/Show intent into the screen specs, keep its screen IDs, and say in the change note which revision you merged.
 
 ### Design export
 
@@ -335,7 +367,7 @@ Only when the user requests a local `DESIGN.md` export, write the Design Profile
 
 ### Screen Inventory
 
-For HTML visuals, attach the canvas to Design Profile with a change note and exact source revisions. Follow the [local review and publication flow](visuals.md). For requested still images, use a `screen-inventory` with `SCR-` IDs, states, devices, sources and upload-ready JPG paths. Name and tag it as described in [Tags](tags.md#naming-evidence-documents). Follow [JPG image uploads](image-uploads.md).
+For screen designs, upload a renderer into the Draft and save a version following [Visuals](visuals.md). For requested still images, use a `screen-inventory` with `SCR-` IDs, states, devices, sources and upload-ready JPG paths. Name and tag it as described in [Tags](tags.md#naming-evidence-documents). Follow [JPG image uploads](image-uploads.md).
 
 ## Ticket payload example
 

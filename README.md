@@ -231,8 +231,7 @@ backend/app/         API、MCP 與應用邏輯
 backend/migrations/  資料庫遷移
 frontend/src/        React 應用程式
 frontend/public/     圖示、字型與授權聲明
-skills/agentbuild/   共用技能指引與輔助工具
-skills/agentbuild-claude/  Claude Code 入口與使用指引
+skills/agentbuild/   Codex 與 Claude Code 共用的 AgentBuild 技能
 scripts/             安裝、設定與檢查
 assets/              README 圖解與 GIF
 README.md            繁體中文指南

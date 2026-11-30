@@ -7,7 +7,7 @@ export const kinds = [
   "documents",
 ] as const;
 export type Kind = (typeof kinds)[number];
-export type Page = Kind | "activity" | "dashboard" | "canvas" | "assistant" | "portfolio";
+export type Page = Kind | "activity" | "dashboard" | "canvas" | "design" | "assistant" | "portfolio";
 export type TicketView = "" | "attention" | "overdue";
 export type DesignReference = { document_id: string; version: number };
 export type ProofReference = { document_id: string; status: "verified" | "unverified" | "superseded" } & (
@@ -94,6 +94,7 @@ export const names: Record<Page, string> = {
   portfolio: "Portfolio report",
   dashboard: "Dashboard",
   canvas: "Canvas",
+  design: "Design",
   tickets: "Tickets",
   milestones: "Milestones",
   runs: "Agent runs",

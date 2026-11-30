@@ -2,6 +2,26 @@
 
 Notable changes to AgentBoard and AgentBuild, newest first. Dates are in Asia/Taipei.
 
+## 2026-11-30 — Tickets for people and agents
+
+Every ticket now has a short part people read and a spec agents build from. ([#13](https://github.com/CJsGit-tech/AgentBoard/pull/13))
+
+### Added
+
+- **Ticket types FE, BE, Bug and Update.** `work_type` gains `UPDATE`; an Update must name what it changes in `spec.updates` (target, before, after).
+- **People view.** `outcome`, `check` (on-screen steps) and `run` (one test command). The ticket panel leads with type, status and owner, then these, with the latest test result.
+- **Agent spec.** `spec` holds what the ticket serves, its Canvas version and parts, dependencies, out of scope, where to start and the test environment. Each criterion can say what it `proves`, its test `level`, its `start` state, `steps` with screen checkpoints, `expect`, `test` and `last_run`.
+- **`get_ticket_spec`** (MCP) and `GET /api/tickets/{id}/spec` return the slim spec with the served stories' "Done when" lines and a warning when a newer Canvas version is Live. The panel's **Copy spec for Claude or Codex** gives the same JSON.
+
+### Changed
+
+- **Milestones are optional.** File tickets first, then group them.
+- **Rules in the schema:** a test with a level must say what it proves; at most one end-to-end test per ticket.
+- **Board:** compact soft cards in four even lanes; empty lanes keep their header and a drop area.
+- **AgentBuild 0.3.0:** Create Tickets writes the new format and groups tickets into milestones when asked; continuing a ticket starts from `get_ticket_spec`. Run `install-skill.py update` for each host and start a new session.
+
+No migration: tickets are stored as JSON, and scope reviews count the new fields only when they are set.
+
 ## 2026-11-30 — Design canvas and one AgentBuild skill
 
 Screens are built from shared, versioned components, and the Canvas is where people review them.

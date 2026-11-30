@@ -4,7 +4,7 @@ description: Run one of four named AgentBuild workflows on the local AgentBoard 
 license: MIT
 compatibility: Local Codex or Claude Code. Live board operations require the AgentBoard MCP connection and a running local Docker Compose installation.
 metadata:
-  version: "0.2.0"
+  version: "0.3.0"
 ---
 
 # AgentBuild
@@ -22,13 +22,13 @@ The user types `/agentbuild` in Claude Code, `$agentbuild` in Codex, or `AgentBu
 | **Setup** | [Planning](references/planning.md#project-structure), [Local workspace](references/local-workspace.md) | Find or create the project, add missing default roles, check core documents, create local folders. |
 | **Create Documents** | [Planning](references/planning.md#planning-documents), [Formats](references/formats.md), [Change reviews](references/reviews.md) | Local or chat drafts. Saving needs approval of that version. |
 | **Create Visuals** | [Visuals](references/visuals.md), [Local workspace](references/local-workspace.md), [Change reviews](references/reviews.md) | Component proposal, narrative, local renderer build and check. Uploading to the Draft follows the approval rule; saving a version needs approval of that exact Draft. |
-| **Create Tickets** | [Tickets](references/tickets.md), [Change reviews](references/reviews.md) | File Planned tickets. A requested ticket-plan draft stays local. |
+| **Create Tickets** | [Tickets](references/tickets.md), [Change reviews](references/reviews.md) | File Planned tickets (FE, BE, Bug, Update) with no milestone needed; group them into a milestone when asked. A requested ticket-plan draft stays local. |
 
 With no command, show the [command guide](references/commands.md) and stop. Later replies supply details for the active command. A new workflow starts only when the user names one of the four. Impact reviews and scope checks are part of the active workflow, as is local screen drafting when Create Documents prepares a Design Profile.
 
 A line copied from the Canvas also starts work, without a command: `Targeting Canvas <project> (<P-id> · Draft|vN), Component|Screen <ID> / <name>: <what they want>`. Treat it as Create Visuals for that one part and follow [Changing one component by its ID](references/visuals.md#changing-one-component-by-its-id).
 
-To continue an existing reviewed ticket, the user asks for implementation by ticket name or link. That is execution within the ticket's scope; follow the [walkthrough](references/commands.md#continue-an-existing-ticket).
+To continue an existing reviewed ticket, the user asks for implementation by ticket name or link. That is execution within the ticket's scope: read `get_ticket_spec` first, write the criteria's tests before the feature, and follow the [walkthrough](references/commands.md#continue-an-existing-ticket).
 
 For live work also read [Connection](references/connection.md) and [Records](references/records.md). Read [Tags](references/tags.md) before saving any document, ticket or evidence record: every one needs at least one active tag, and saving an untagged record is a defect to report. Setup and Create Documents propose catalog changes.
 
@@ -59,7 +59,7 @@ No other design skill, design CLI or reference gallery is needed.
 
 ## Ticket evidence
 
-Before marking a ticket **Done** or its implementation run **Completed**, save the factual verification report in AgentBoard, plus screenshots only where a `[sim]` or `[device]` criterion needs visual proof. Link them through the ticket's `output_documents` and check that they open from the ticket; local files alone do not complete the handoff. Publishing implementation evidence is part of authorized ticket execution. Honor explicit local-only or chat-only instructions. Follow the [evidence completion procedure](references/tickets.md#evidence-completion-gate).
+Before marking a ticket **Done** or its implementation run **Completed**, save the factual verification report in AgentBoard, plus screenshots only where a `visual` or `manual` criterion needs visual proof. Record each test criterion's `last_run`. Link them through the ticket's `output_documents` and check that they open from the ticket; local files alone do not complete the handoff. Publishing implementation evidence is part of authorized ticket execution. Honor explicit local-only or chat-only instructions. Follow the [evidence completion procedure](references/tickets.md#evidence-completion-gate).
 
 ## Image uploads
 

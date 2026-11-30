@@ -31,11 +31,13 @@ Follow-up after review: “Upload this version and link it to the empty-state ti
 
 ## Create Tickets
 
-- File work or bugs in a project milestone.
-- **Input** — Project, milestone, type (FE, BE, FE-Bug, BE-Bug, or Bug), and the requirements or report. Context IDs and managed tags are optional. Say if a missing milestone should be created.
-- **Output** — Planned AgentBoard tickets, each serving one story ID, with 3–5 [bounded criteria](tickets.md#write-bounded-criteria) in the native `criteria` field, each tagged `[auto]`, `[sim]`, `[device]` or `[review]`, an Out of scope line, the work type and execution route, and applicable Context links and tags. A request for a ticket-plan draft instead produces local `ticket-plan.md` and its chat preview without filing records. [Ticket contract](tickets.md) · [Local workspace](local-workspace.md)
+- File work or bugs for a project. Milestones are optional: file tickets first, then group them into a milestone when asked.
+- **Input** — Project, type (FE, BE, Bug or Update), and the requirements, report or change. Context IDs, managed tags and a milestone are optional.
+- **Output** — Planned AgentBoard tickets. People read the owner, `outcome`, `check` steps and the `run` command; agents build from `spec` and 3–5 [criteria that each prove one thing](tickets.md#write-criteria-that-prove-one-thing) (`proves`, `level`, `start`, `steps`, `expect`), with at most one end-to-end test. Update tickets say what they change, before and after. A request for a ticket-plan draft instead produces a local plan and its chat preview without filing records. [Ticket contract](tickets.md) · [Local workspace](local-workspace.md)
 
-Example: “AgentBuild Create Tickets for PocketMap, First Release. FE-Bug: tapping Save leaves the form open and shows no confirmation.”
+Example: “AgentBuild Create Tickets for PocketMap. Bug: tapping Save leaves the form open and shows no confirmation.”
+
+Follow-up: “Group these tickets into a milestone called First Release.”
 
 ## Continue an existing ticket
 
@@ -43,6 +45,6 @@ In Codex or Claude Code, ask to execute the existing ticket by name or link. Use
 
 PocketReminder example: “Continue PocketReminder’s existing Forms and details ticket. Read the approved requirements and the named Canvas version before editing. Verify that older item types remain editable without appearing in the add menu. Link the exact capture or test result to that criterion and open it from the ticket before reporting completion.”
 
-1. Read the current ticket and Context. For this example, the Context includes the approved Design Profile and the exact Canvas version the ticket names. Keep legacy item editing and the add menu behavior within that reviewed scope.
+1. Read `get_ticket_spec` first: it has the outcome, the served stories' "Done when" lines, the design version (with a warning if a newer one is Live) and each criterion's test. Open Context documents only where the spec points there. For this example, the Context includes the approved Design Profile and the exact Canvas version the ticket names. Keep legacy item editing and the add menu behavior within that reviewed scope.
 2. Run the relevant checks on the implementation. Upload the report and any captures as Outputs. On the criterion, link the exact verified report section and revision or screenshot filename and digest. If proof is missing, stale, or incomplete, leave the criterion unverified and tell the user what remains.
 3. In AgentBoard, open PocketReminder → Tickets → Forms and details. Read the criterion, open its proof, and confirm it shows the result for that check. Follow the [evidence completion procedure](tickets.md#evidence-completion-gate), including partial uploads. Changes to requirements or design still go through local review and explicit approval before upload.

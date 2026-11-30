@@ -10,7 +10,7 @@
 ![Docker 本機部署](https://img.shields.io/badge/deployment-local%20Docker-585b58)
 ![Codex 與 Claude Code](https://img.shields.io/badge/agents-Codex%20%2B%20Claude%20Code-5148a4)
 
-[🆕 最新更新](#whats-new) · [🚀 啟動](#install-the-service) · [🧩 技能](#install-the-skill) · [🗂️ 專案](#first-project) · [🎨 Canvas](#design-canvas) · [📊 報表](#track-progress) · [🛠️ 開發](#development-and-verification) · [📝 更新紀錄](CHANGELOG.md)
+[🆕 最新更新](#whats-new) · [🚀 啟動](#install-the-service) · [🧩 技能](#install-the-skill) · [🗂️ 專案](#first-project) · [🎨 Canvas](#design-canvas) · [🎫 任務](#tickets) · [📊 報表](#track-progress) · [🛠️ 開發](#development-and-verification) · [📝 更新紀錄](CHANGELOG.md)
 
 </div>
 
@@ -47,6 +47,7 @@
 
 | 日期 | 更新 | 重點 |
 | --- | --- | --- |
+| 2026-11-30 | **任務規格** | 給人與代理都好讀的任務: FE、BE、Bug、Update · 成果、檢查步驟與一行測試指令 · 每個測試只證明一件事的代理規格 · `get_ticket_spec` · 里程碑可之後再設 |
 | 2026-11-30 | **設計 Canvas** | 畫面由共用、有版本的元件組成 · 一份 Draft 與已儲存版本 · 用 **Copy ID** 請 Claude 或 Codex 修改單一元件 · 兩種代理共用同一個 AgentBuild 技能 |
 | 2026-11-28 | **V5 介面** | 依目標評分的 Dashboard · Portfolio 報表 · 附表格檢視的圖表 · ⌘K 快速切換 |
 | 2026-11-28 | **驗證證據流程** | 每項驗收條件可附證明 · 依專案讀取, 速度更快 |
@@ -91,6 +92,22 @@ Targeting Canvas My Game (P-1234 · Draft), Component CMP-button / Button: make 
 ```
 
 代理會修改該部分的程式碼、重新建置並上傳到 Draft。在 Canvas 檢查後, 再儲存成下一個版本。
+
+<a id="tickets"></a>
+
+## 🎫 給人與代理都好讀的任務
+
+每張任務分兩層: 人幾秒內就能審閱, 代理也能從同一筆紀錄開工。
+
+| 層 | 內容 | 給誰看 |
+| --- | --- | --- |
+| **一眼看懂** | 類型、狀態與負責人 · 一句話的 **成果** · 編號的 **畫面檢查步驟** · 一行 **執行測試** 指令與最近結果 | 人 |
+| **代理規格** (預設收合) | 服務的故事 (附「完成條件」) · Canvas 版本與元件 · 相依任務 · 不在範圍內 · 從哪裡開始 · 測試環境 · 驗收條件 | Claude 與 Codex |
+
+- **四種類型:** **FE**、**BE**、**Bug** 與 **Update**。Update 會寫明改了什麼 (修改前與修改後), 可修改已完成的程式或文件。
+- **每個測試只證明一件事。** 每項條件寫明它證明哪一條故事或哪個 Canvas 元件 (`proves`)、最低的測試層級 (unit → component → end-to-end)、起始狀態, 以及每一步應到達的畫面; 點擊順序錯了會停在那一步。每張任務最多一個 end-to-end 測試。
+- **里程碑之後再分組。** 先建立任務, 再把它們歸入里程碑。
+- 任務上的 **Copy spec for Claude or Codex** 或 `get_ticket_spec` 工具, 讓代理不必讀完整份文件就拿到所需內容。
 
 <a id="install-the-service"></a>
 
@@ -174,7 +191,7 @@ $agentbuild Setup My Project
 | Setup | 專案、預設角色與文件檢查。 |
 | Create Documents | 供你審閱的需求與設計草稿。 |
 | Create Visuals | 在本機建立畫面與元件, 上傳到 Canvas 的 Draft, 檢查後儲存成版本。 |
-| Create Tickets | 含驗收條件的里程碑任務。 |
+| Create Tickets | 規劃中的 FE、BE、Bug 與 Update 任務: 成果、檢查步驟、測試指令與代理規格。之後再歸入里程碑。 |
 
 文件與設計草稿經你確認後再儲存; 變更已同意的範圍也需確認。更多用法見[工作流程範例](skills/agentbuild/references/commands.md)。
 
@@ -222,13 +239,16 @@ docker compose stop
 docker compose -f compose.yaml -f .local/execution.compose.yaml stop
 ```
 
-**更新或移除技能:** 沿用原本的 host、scope 與 project 選項。Claude 使用者請將 `codex` 換成 `claude`。
+**更新技能:** 拉取新版 AgentBoard 後執行。沿用每個安裝原本的 host、scope 與 project 選項, 並更新你使用的每個代理:
 
 ```sh
 python3 scripts/install-skill.py update --host codex --scope project
+python3 scripts/install-skill.py update --host claude --scope project
 ```
 
-若要解除安裝:
+個人安裝請改用 `--scope personal` (`~/.codex/skills` 與 `~/.claude/skills`)。接著重建服務 (`./scripts/setup.sh`) 並開啟新的代理工作階段, 代理才看得到 `get_ticket_spec` 等新工具。
+
+若要解除安裝 (Claude 使用者請將 `codex` 換成 `claude`):
 
 ```sh
 python3 scripts/install-skill.py uninstall --host codex --scope project

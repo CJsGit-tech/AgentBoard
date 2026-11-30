@@ -10,7 +10,7 @@
 ![Local Docker deployment](https://img.shields.io/badge/deployment-local%20Docker-585b58)
 ![Codex and Claude Code](https://img.shields.io/badge/agents-Codex%20%2B%20Claude%20Code-5148a4)
 
-[🆕 What's new](#whats-new) · [🚀 Start](#install-the-service) · [🧩 Skill](#install-the-skill) · [🗂️ Workflows](#first-project) · [🎨 Canvas](#design-canvas) · [📊 Reports](#track-progress) · [🛠️ Develop](#development-and-verification) · [📝 Changes](CHANGELOG.md)
+[🆕 What's new](#whats-new) · [🚀 Start](#install-the-service) · [🧩 Skill](#install-the-skill) · [🗂️ Workflows](#first-project) · [🎨 Canvas](#design-canvas) · [🎫 Tickets](#tickets) · [📊 Reports](#track-progress) · [🛠️ Develop](#development-and-verification) · [📝 Changes](CHANGELOG.md)
 
 </div>
 
@@ -47,6 +47,7 @@ No model key is needed for the board or external agent connection. New installat
 
 | Date | Update | Highlights |
 | --- | --- | --- |
+| 2026-11-30 | **Ticket spec** | Tickets for people and agents: FE, BE, Bug, Update · outcome, check steps and one test command · agent spec with tests that each prove one thing · `get_ticket_spec` · milestones optional |
 | 2026-11-30 | **Design Canvas** | Screens built from shared, versioned components · one Draft, saved versions · **Copy ID** to change a part with Claude or Codex · one AgentBuild skill for both hosts |
 | 2026-11-28 | **V5 interface** | Dashboard scorecard against targets · Portfolio report · charts with table views · ⌘K quick switcher |
 | 2026-11-28 | **Evidence workflows** | Proof on each acceptance criterion · faster, project-scoped reads |
@@ -91,6 +92,22 @@ Targeting Canvas My Game (P-1234 · Draft), Component CMP-button / Button: make 
 ```
 
 The agent edits that part's code, rebuilds and uploads it into the Draft. Review it on the Canvas, then save the next version.
+
+<a id="tickets"></a>
+
+## 🎫 Tickets for people and agents
+
+Each ticket has two layers, so people review it in seconds and agents build from the same record.
+
+| Layer | What it holds | Who reads it |
+| --- | --- | --- |
+| **At a glance** | Type, status and owner · the **outcome** in one sentence · numbered **check it on screen** steps · the one **run** command and its latest result | People |
+| **Agent spec** (folded) | Stories served (with their "Done when" lines) · Canvas version and parts · depends on · out of scope · where to start · test environment · criteria | Claude and Codex |
+
+- **Four types:** **FE**, **BE**, **Bug** and **Update**. An Update says what it changes, before and after, and can change finished code or a document.
+- **Every test proves one thing.** Each criterion names the story line or Canvas part it `proves`, its lowest test level (unit → component → end-to-end), where it starts, and steps that each name the screen they must reach, so a wrong click order fails at that step. At most one end-to-end test per ticket.
+- **Milestones come later.** File tickets first, then group them into a milestone.
+- **Copy spec for Claude or Codex** on the ticket, or the `get_ticket_spec` tool, gives an agent exactly what it needs without reading whole documents.
 
 <a id="install-the-service"></a>
 
@@ -174,7 +191,7 @@ Then name the workflow you need:
 | Setup | Project, default roles and document check. |
 | Create Documents | Requirements and design drafts for review. |
 | Create Visuals | Screens and components built locally, uploaded to the Canvas Draft, saved as a version after review. |
-| Create Tickets | Planned milestone tickets with acceptance criteria. |
+| Create Tickets | Planned FE, BE, Bug and Update tickets: outcome, check steps, test command and agent spec. Group them into a milestone afterwards. |
 
 Approve document/design drafts before saving. Confirm changes to agreed scope. See [workflow examples](skills/agentbuild/references/commands.md).
 
@@ -222,13 +239,16 @@ With file execution configured, stop using both Compose files:
 docker compose -f compose.yaml -f .local/execution.compose.yaml stop
 ```
 
-**Update or remove the skill:** reuse its original host, scope and project options. Replace `codex` with `claude` when applicable.
+**Update the skill** after pulling a new AgentBoard version. Reuse each install's original host, scope and project options, and update every host you use:
 
 ```sh
 python3 scripts/install-skill.py update --host codex --scope project
+python3 scripts/install-skill.py update --host claude --scope project
 ```
 
-To uninstall instead:
+For personal installs, use `--scope personal` (`~/.codex/skills` and `~/.claude/skills`). Then rebuild the service (`./scripts/setup.sh`) and start a new host session, so the agent sees new tools such as `get_ticket_spec`.
+
+To uninstall instead (replace `codex` with `claude` when applicable):
 
 ```sh
 python3 scripts/install-skill.py uninstall --host codex --scope project

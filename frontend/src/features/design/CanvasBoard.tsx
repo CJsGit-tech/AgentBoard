@@ -231,7 +231,7 @@ function copyBySelection(text: string) {
 
 /** Copy an ID to paste into Claude or Codex: "CMP-wraith: make the eyes red." */
 /** The line people paste into Claude or Codex: which project and board, and which part, by ID and name. */
-export function targetLine(design: Design, kind: "Component" | "Screen", id: string, name: string) {
+function targetLine(design: Design, kind: "Component" | "Screen", id: string, name: string) {
   const board = design.viewing === "draft" ? "Draft" : `v${design.viewing}`;
   return `Targeting Canvas ${design.project_name} (${design.project} · ${board}), ${kind} ${id} / ${name}: `;
 }

@@ -6,7 +6,7 @@ import {
   type Design, type Viewing, discardDraft, readDesign, saveVersion, startDraft,
 } from "./design-api";
 import { CanvasBoard } from "./CanvasBoard";
-import { SaveForm } from "./Controls";
+import { SaveForm } from "./SaveForm";
 import "./design.css";
 
 const param = (name: string) => new URLSearchParams(location.hash.split("?")[1] || "").get(name) || "";

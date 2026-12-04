@@ -12,10 +12,11 @@ export function runSummary(criteria: TicketCriterion[]) {
   if (!tested.length) return null;
   if (!ran.length) return { text: "Not run yet", tone: "muted" };
   const failed = ran.filter(c => c.last_run?.status === "failed");
+  const passed = ran.filter(c => c.last_run?.status === "passed").length;
   const latest = ran.map(c => c.last_run!.at).sort().at(-1)!;
   return failed.length
     ? { text: `${failed.length} failing · ${stamp(latest)}`, tone: "bad" }
-    : { text: `${ran.length} of ${tested.length} passed · ${stamp(latest)}`, tone: ran.length === tested.length ? "good" : "muted" };
+    : { text: `${passed} of ${tested.length} passed · ${stamp(latest)}`, tone: passed === tested.length ? "good" : "muted" };
 }
 
 function CopyButton({ label, text }: { label: string; text: () => Promise<string> | string }) {
@@ -86,7 +87,7 @@ export function TicketAgentSpec({ ticket }: { ticket: Row }) {
     </dl>
     {criteria.length > 0 && <ol className="ticket-spec__criteria">{criteria.map(c => <li key={c.id}>
       <div className="ticket-spec__head"><code>{c.id}</code>{c.level && <span className="ticket-level" data-level={c.level}>{c.level}</span>}
-        {c.last_run && <span className="ticket-result" data-tone={c.last_run.status === "passed" ? "good" : "bad"}><i aria-hidden="true" />{c.last_run.status}</span>}</div>
+        {c.last_run && <span className="ticket-result" data-tone={c.last_run.status === "passed" ? "good" : c.last_run.status === "failed" ? "bad" : "muted"}><i aria-hidden="true" />{c.last_run.status}</span>}</div>
       {c.proves && <p><small>Proves</small> {c.proves}</p>}
       {c.start && <p><small>Start</small> <code>{JSON.stringify(c.start)}</code></p>}
       {c.steps?.length ? <ol className="ticket-spec__steps">{c.steps.map((s, i) => <li key={i}>{s.action}{s.then && <span> → <code>{s.then}</code></span>}</li>)}</ol> : null}

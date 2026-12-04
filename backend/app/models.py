@@ -123,7 +123,7 @@ class CriterionStep(Strict):
 
 
 class LastRun(Strict):
-    status: Literal["passed", "failed"]
+    status: Literal["passed", "failed", "partial", "blocked"]
     at: Annotated[str, StringConstraints(min_length=1, max_length=64)]
     commit: Short = ""
     message: Short = ""
@@ -138,6 +138,8 @@ class TicketCriterion(BaseModel):
     evidence: list[CriterionProof] = Field(default_factory=list, max_length=20)
     proves: Short = Field(default="", description="The story 'Done when' line, Canvas part or decision this test proves. Required with level.")
     level: TestLevel | None = Field(default=None, description="Lowest test level that can prove it: unit, component, e2e (one per ticket), visual, perf, manual or review.")
+    verification_method: Literal["Script", "Codex manual", "Human"] | None = Field(
+        default=None, description="How the acceptance check is verified. Choose before running the check.")
     start: dict[str, Any] | None = Field(default=None, description="State the test starts in, e.g. {screen: SCR-result, ...}, instead of clicking through.")
     steps: list[CriterionStep] = Field(default_factory=list, max_length=20)
     expect: Short = Field(default="", description="The observable result that passes the test.")

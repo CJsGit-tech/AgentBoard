@@ -8,7 +8,7 @@ export function recordResources(kind: Kind, project: string, row?: Row) { return
 
 export async function mutateRecord(config: {
   kind: Kind; project: string; row?: Row; fields?: Record<string, unknown>; action: RecordAction;
-  previousIds?: string[]; write: () => Promise<Row | void>; refresh: WorkspaceRefresh; confirmed?: () => void; settled?: () => void;
+  previousIds?: string[]; write: () => Promise<Row | void>; refresh: WorkspaceRefresh; confirmed?: (saved: Row | void) => void; settled?: () => void;
 }) {
   const { kind, row, action, fields = {} } = config;
   const verificationProject = kind === "projects" ? "" : config.project;
@@ -31,7 +31,7 @@ export async function mutateRecord(config: {
       if (!find(data)) throw new Error("The saved outcome is not yet confirmed.");
       return row ? data[kind].find(item => item.id === row.id) : data[kind].find(item => !config.previousIds?.includes(item.id) && recordMatches(item, fields));
     },
-    confirmed: value => { saved = value; config.confirmed?.(); },
+    confirmed: value => { saved = value; config.confirmed?.(value); },
     sync: () => config.refresh(find, verificationProject),
     settled: config.settled,
   });

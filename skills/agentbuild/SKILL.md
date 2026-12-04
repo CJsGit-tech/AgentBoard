@@ -4,7 +4,7 @@ description: Run one of four named AgentBuild workflows on the local AgentBoard 
 license: MIT
 compatibility: Local Codex or Claude Code. Live board operations require the AgentBoard MCP connection and a running local Docker Compose installation.
 metadata:
-  version: "0.3.0"
+  version: "0.3.1"
 ---
 
 # AgentBuild
@@ -57,9 +57,11 @@ No other design skill, design CLI or reference gallery is needed.
 - **All changes go to one Draft.** Builders and tickets use only **saved versions**; the latest is Live. Save the Draft as the next version only after the user approves that exact Draft.
 - Read `get_design` before changing design code. Follow the [Create Visuals contract](references/visuals.md) for the steps, the renderer format, the Draft and saving.
 
-## Ticket evidence
+## Ticket acceptance checks
 
-Before marking a ticket **Done** or its implementation run **Completed**, save the factual verification report in AgentBoard, plus screenshots only where a `visual` or `manual` criterion needs visual proof. Record each test criterion's `last_run`. Link them through the ticket's `output_documents` and check that they open from the ticket; local files alone do not complete the handoff. Publishing implementation evidence is part of authorized ticket execution. Honor explicit local-only or chat-only instructions. Follow the [evidence completion procedure](references/tickets.md#evidence-completion-gate).
+When creating tickets, write each acceptance check in the native `criteria` field with a stable ID, a short title, one verification method, reproduction steps and an observable pass condition. Put shared prerequisites in `spec.env` and leave the result open until the check runs. Split a scenario that needs multiple verification methods into separate tickets. Read [the acceptance checklist format](references/tickets.md#write-criteria-that-prove-one-thing) before filing.
+
+When executing a ticket, record what each check actually observed in `last_run`. The verifier decides whether to link supporting evidence after the run. Verify required checks and any linked proof before closing the ticket or its implementation run. Follow [the evidence completion procedure](references/tickets.md#evidence-completion-gate).
 
 ## Image uploads
 

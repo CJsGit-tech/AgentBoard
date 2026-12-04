@@ -79,3 +79,55 @@
 .ticket-level[data-level="e2e"] { background: var(--tint-violet); color: var(--signal); }
 .ticket-level[data-level="component"] { background: var(--tint-green); color: var(--teal); }
 @media (max-width: 480px) { .ticket-change, .ticket-spec__grid > div { grid-template-columns: minmax(0, 1fr); } .ticket-owner { margin-left: 0; } }
+
+.ticket-check__setup { padding-block: 1px; }
+.ticket-check__setup h3 { margin-block-end: 5px; }
+.ticket-check__setup dl { display: flex; flex-wrap: wrap; gap: 3px 18px; margin: 0; }
+.ticket-check__setup dl > div { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 3px 5px; }
+.ticket-check__setup dd { font-size: .82rem; }
+
+.ticket-checklist[data-checklist] {
+  color: var(--ink);
+  background: var(--hover);
+  border-radius: var(--r-card);
+  padding: .75rem 1rem !important;
+}
+.ticket-checklist .ticket-check__row { display: block; padding-block: .3rem; }
+.ticket-checklist[data-checklist] > .ticket-check__row:first-child { border: 0; }
+.ticket-check__heading {
+  display: grid;
+  grid-template-columns: .92rem minmax(0, 1fr);
+  align-items: start;
+  gap: .48rem;
+}
+.ticket-check__heading { cursor: pointer; }
+.ticket-check__box {
+  width: .9rem;
+  height: .9rem;
+  margin: .22rem 0 0;
+  accent-color: var(--teal);
+  cursor: inherit;
+}
+.ticket-check__box:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ticket-check__record { margin-top: .5rem; }
+.ticket-check__record label, .ticket-check__record textarea { display: block; width: 100%; }
+.ticket-check__record textarea { margin-block: .2rem .45rem; }
+.ticket-check__record button + button { margin-inline-start: .65rem; }
+.ticket-check__method {
+  padding-inline: .32em;
+  border-radius: 3px;
+  background: var(--tint-violet);
+  color: var(--signal-2);
+  white-space: nowrap;
+}
+.ticket-check__entry .ticket-check__sections {
+  list-style: circle;
+  margin: .4rem 0 .1rem;
+  padding-inline-start: 2.55rem;
+}
+.ticket-check__sections > li > ul {
+  list-style: square;
+  margin-block: .28rem .36rem;
+  padding-inline-start: 1.35rem;
+}
+.ticket-check__entry .ticket-check__meta:empty { display: none; }

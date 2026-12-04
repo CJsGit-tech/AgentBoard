@@ -33,6 +33,9 @@ export function CriteriaEditor({ documents, outputIds, value, onChange }: {
         <legend>Criterion {index + 1}</legend>
         <Stack gap="xs">
           <Textarea label="Criterion" required value={criterion.text} onChange={event => update(criterion.id, { text: event.currentTarget.value })} />
+          <NativeSelect label="Verification method" value={criterion.verification_method || ""}
+            data={[{ value: "", label: "Unspecified" }, "Script", "Codex manual", "Human"]}
+            onChange={event => update(criterion.id, { verification_method: (event.currentTarget.value || null) as TicketCriterion["verification_method"] })} />
           <Checkbox label="Require verified evidence to complete" checked={criterion.evidence_required} onChange={event => update(criterion.id, { evidence_required: event.currentTarget.checked })} />
           <NativeSelect label="Approved Canvas version" value={designKey} onChange={event => update(criterion.id, { design: designs.get(event.currentTarget.value)?.reference ?? null })}
             data={[{ value: "", label: "No reference" }, ...Array.from(designs, ([key, design]) => ({ value: key, label: design.label })), ...(designKey && !designs.has(designKey) ? [{ value: designKey, label: "Recorded version unavailable" }] : [])]} />

@@ -15,11 +15,12 @@ export type ProofReference = { document_id: string; status: "verified" | "unveri
   { kind: "screenshot"; filename: string; digest: string }
 );
 export type CriterionStep = { action: string; then?: string };
-export type LastRun = { status: "passed" | "failed"; at: string; commit?: string; message?: string };
+export type LastRun = { status: "passed" | "failed" | "partial" | "blocked"; at: string; commit?: string; message?: string };
 export type TicketCriterion = {
   id: string;
   text: string;
   evidence_required: boolean;
+  verification_method?: "Script" | "Codex manual" | "Human" | null;
   design?: DesignReference | null;
   evidence?: ProofReference[];
   proves?: string;

@@ -37,7 +37,7 @@ def done_when(stories: list[str], content: str) -> dict[str, list[str]]:
 
 
 def _strip(criterion: dict) -> dict:
-    keep = ("id", "text", "proves", "level", "start", "steps", "expect", "test", "last_run")
+    keep = ("id", "text", "proves", "level", "verification_method", "start", "steps", "expect", "test", "last_run")
     return {key: criterion[key] for key in keep if criterion.get(key) not in (None, "", [], {})}
 
 

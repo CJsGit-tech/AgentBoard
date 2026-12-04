@@ -39,6 +39,7 @@ import {
   type Row,
   type Kind,
   type Editor,
+  type LastRun,
   type TicketCriterion,
   ApiError,
   errorText,
@@ -161,7 +162,7 @@ export function RecordEditor({
   const initialProject = row?.project || editor.project || scope || parentDB.projects[0]?.id || "";
   const draftKey=k+":"+(row?.id||initialProject);
   const retained=pendingDrafts.get(draftKey);
-  const [initial] = useState(() => retained?.initial || fields(k, row || {}, initialProject, parentDB)),
+  const [initial, setInitial] = useState(() => retained?.initial || fields(k, row || {}, initialProject, parentDB)),
     [draft, setDraft] = useState<Draft>(retained?.draft || initial);
   const p = String(draft.project || "");
   const project = k === "projects" ? row?.id || "" : p || initialProject;
@@ -234,7 +235,31 @@ export function RecordEditor({
   const availableTags = projectTags(db.documents.filter(doc => doc.project === p))
     .filter(entry => entry.state === "Active").map(entry => entry.id);
   const live = row ? db[k].find((r) => r.id === row.id) : undefined;
-  const stale = !!row && live?.revision !== row.revision;
+  const [baseRevision, setBaseRevision] = useState(row?.revision);
+  const stale = !!row && live?.revision !== baseRevision;
+  async function saveTicketCheck(id: string, result: LastRun | null, confirmed?: () => void) {
+    if (k !== "tickets" || !live || stale || dirty || operations.locked(resources)) return;
+    const criteria = (live.criteria || []).map(check => check.id === id ? { ...check, last_run: result } : check);
+    try {
+      setError("");
+      await mutateRecord({
+        kind: "tickets", project, row: live, action: "save", fields: { criteria }, refresh,
+        write: () => request("tickets/" + encodeURIComponent(live.id), "PATCH", {
+          revision: live.revision, changes: { criteria },
+        }),
+        confirmed: saved => {
+          if (!mounted.current || !saved) return;
+          setBaseRevision(saved.revision);
+          setInitial(previous => ({ ...previous, criteria: saved.criteria || [] }));
+          setDraft(previous => ({ ...previous, criteria: saved.criteria || [] }));
+          confirmed?.();
+        },
+      });
+    } catch (err) {
+      setError(errorText(err));
+      setConflict(err instanceof ApiError && (err.status === 404 || err.status === 409));
+    }
+  }
   async function submit(ev: FormEvent) {
     ev.preventDefault();
     if (waitingForProject || mutationGate.current.busy || operations.locked(resources)) return;
@@ -267,7 +292,7 @@ export function RecordEditor({
     await execute(() =>
       row
         ? request(k + "/" + encodeURIComponent(row.id) + actorQuery, "PATCH", {
-            revision: row.revision,
+            revision: baseRevision,
             changes,
           })
         : request(k + actorQuery, "POST", changes), "save", changes);
@@ -433,7 +458,7 @@ export function RecordEditor({
           </ActivityPageContents>
         </Tabs.Panel>}
         {existingTicket && row && (["Summary", "Context", "Outputs", "Runs"] as const).map(view => <Tabs.Panel key={view} value={view}>
-          <TicketReader db={db} ticket={live || row} view={view} openRun={run => leave(() => open({kind: "runs", row: run}))} />
+          <TicketReader db={db} ticket={live || row} view={view} saveCheck={saveTicketCheck} checksDisabled={busy || stale || dirty} openRun={run => leave(() => open({kind: "runs", row: run}))} />
         </Tabs.Panel>)}
       <Tabs.Panel value="Details">
       {k !== "projects" && !db.projects.length ? (

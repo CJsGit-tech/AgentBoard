@@ -25,6 +25,7 @@ A ticket is the smallest change that one role can finish and prove in one enviro
 
 - **One story, or part of one.** Each FE or BE ticket serves one story ID, or two closely related ones, in `spec.serves`. A ticket for "all stories" has no testing boundary.
 - **One role, one environment.** If the work needs FE and BE, file two tickets and list one in the other's `spec.depends_on`.
+- **One verification method per ticket.** When a scenario needs two methods, create two tickets serving the same feature. Each ticket can close independently. The parent feature stays open until both tickets pass. Use a dependency only when one ticket actually depends on the other.
 - **Setup first.** When tests need hooks (a fixed seed, a fake clock, jumping to a screen), the first FE ticket provides them, and the others depend on it.
 
 ## What people read
@@ -46,44 +47,46 @@ The ticket panel shows type, status and owner first, then these three. Keep `des
 | `depends_on` | Tickets that must be done first. |
 | `out_of_scope` | Nearby cases this ticket does not cover, and which ticket or story owns them. |
 | `start_here` | Files and commands to begin with. |
-| `env` | Browser, window size, URL and seed. |
+| `env` | Shared prerequisites for the checks, such as environment, device, account role, fixture, URL or seed. |
 | `decided_here` | A choice this ticket makes, e.g. starting score weights. |
 | `updates` | Update tickets only: what changes, before and after. |
 
 ## Write criteria that prove one thing
 
-Criteria live in the native `criteria` field. Each one has a stable `id`, a plain `text` sentence, and its test:
+Write each check in the native `criteria` array so the ticket panel shows a checkbox, method, ID and title, followed by **Reproduce** and **Check Result**. Give each check one independently judgeable outcome. Enter shared prerequisites once in `spec.env`.
 
-| Field | Meaning |
+| Field | Write |
 | --- | --- |
-| `proves` | The "Done when" line, Canvas part, decision or connection this test proves. **Required with `level`.** A test that proves nothing listed is not written. |
-| `level` | The lowest level that can prove it: `unit`, then `component`, then `e2e`. Also `visual` (compare with the Canvas), `perf`, `manual` (say why) and `review` (a person approves a document or design). |
-| `start` | The state the test starts in, e.g. `{"screen": "SCR-result", "run": {...}}`, instead of clicking through the app. |
-| `steps` | `{action, then}` pairs. `then` names the screen or state the step must reach, so a wrong click order fails at that step. |
-| `expect` | The observable result that passes. |
-| `test` | Test file and name, once it exists. |
-| `last_run` | `{status: passed|failed, at, commit, message}` from the latest run. It is an output, not scope. |
+| `id` | Stable lowercase ID. Keep it when recording results. |
+| `text` | A short title naming the behavior being checked. |
+| `verification_method` | Choose up front from `Script` (a script asserts the result), `Codex manual` (Codex checks an objective result manually), or `Human` (a person must act, observe, or judge). Use the same method for every check on the ticket. |
+| `start` | Additional setup needed for this check. Keep shared setup in `spec.env`. |
+| `steps` | Actions to reproduce, in order. Use the optional `then` checkpoint when reaching a specific state matters. |
+| `expect` | The observable result that counts as a pass. Say what someone should see, hear, receive, or measure. |
+| `level`, `proves` | Name the lowest level that proves the behavior: `unit`, `component`, `e2e`, `visual`, `perf`, `manual`, or `review`. With a level, name the story's “Done when” line, design or decision the check proves. |
+| `test` | Script file or test identifier once it exists. |
+| `last_run` | Leave unset at filing. After a run, record status, time and observed result. |
 
-Rules:
+Use as many checks as needed to verify the ticket. Each check should prove one behavior. Use at most one end-to-end check per ticket. Keep checks within the ticket's agreed scope and use deterministic inputs when possible. Name a required saved Canvas version and screen in `spec.design`. Use a criterion design pin for a legacy HTML canvas only.
 
-1. **Three to five criteria per ticket.** More means the ticket is too big.
-2. **One behavior per criterion.** If a sentence joins outcomes with "and", it is several criteria.
-3. **At most one end-to-end test per ticket:** the path that proves the parts connect. The server rejects a second one.
-4. **Only what this ticket changes.** Earlier tickets' tests already run in the milestone check.
-5. **Edge states must be justified** by the story's "Done when" or a new way to fail. Do not invent them.
-6. **Reliable by design:** a fixed seed, a fake clock, no waiting on real time, a checkpoint on every step, and `start` instead of long click chains. A test that passes only on a rerun is broken: fix or delete it.
-7. **Name the design** in `spec.design` with the saved Canvas version and screen. Use a criterion's `design` pin only for projects still on a legacy HTML canvas.
+The verifier decides after the run whether the observed result needs a supporting link. Leave `evidence_required` at its default unless an existing requirement explicitly calls for proof. Preserve existing evidence requirements and link any evidence you add to the exact check.
 
-Set `evidence_required: true` for `visual`, `manual` and `review` criteria. `unit`, `component`, `e2e` and `perf` are proven by the test run.
-
-**Example criterion**
+**Sample frontend check**
 
 ```json
-{"id": "hunt-again-restarts", "text": "Hunt again starts a new run from the beginning.",
- "proves": "done_when 2", "level": "component", "start": {"screen": "SCR-result"},
- "steps": [{"action": "click CMP-button", "then": "SCR-hud"}],
- "expect": "the clock reads 0.0 and every demon is back", "evidence_required": false}
+{
+  "id": "saved-time-after-reopen",
+  "text": "Reopening shows the saved reminder time",
+  "verification_method": "Script",
+  "level": "e2e",
+  "proves": "The saved reminder time survives reopening",
+  "steps": [{"action": "Change the reminder time to 09:43 and save."},
+            {"action": "Close and reopen the reminder."}],
+  "expect": "The reminder detail shows 09:43."
+}
 ```
+
+A linked `Human` ticket can check that VoiceOver announces “Reminder saved” once after Save. An independent backend `Script` ticket can check that two create requests with the same idempotency key return the same ID and leave one record. See the [full ticket payload](formats.md#ticket-payload-example).
 
 ## Context, tags and owner
 
@@ -91,13 +94,13 @@ Set `evidence_required: true` for `visual`, `manual` and `review` criteria. `uni
 - **Tags:** the feature tag of each story served; `qa` for setup or release work, `design-system` for design-document Updates. See [Tags](tags.md).
 - **Owner:** set `role` to a live project role ID.
 
-For a Bug, write the observed and expected behavior in `description` (mark unknowns), the reproduction as `check` steps, and the same reproduction as the `steps` of its one `e2e` criterion. Add one `unit` regression test. The `spec` schema has no other fields, so do not invent them.
+For a Bug, write the observed and expected behavior in `description` (mark unknowns), the reproduction as `check` steps, and in the steps of the appropriate criterion. For a scripted bug, use an end-to-end reproduction only if it needs the real flow, and add a focused regression assertion at the lowest useful level. The `spec` schema has no other fields, so do not invent them.
 
 ## Checks and filing
 
-1. **Draft the plan locally** and show it as a table: name, type, story, criteria count, test levels, depends on. For more than about five tickets, wait for the user before filing.
+1. **Draft the plan locally** and show it as a table: name, type, story, verification method, check titles and pass conditions, dependencies. For more than about five tickets, wait for the user before filing.
 2. **Check the payloads** against `record_schema("tickets")`; the server enforces `proves`, the single end-to-end test and Update targets.
-3. **File as Planned** with `create_record`, then read each ticket back and confirm criteria, tags, spec and owner saved.
+3. **File as Planned** with `create_record`, then read each ticket back and confirm the method, shared setup, steps, pass conditions, tags, spec and owner saved.
 4. **Run the scope checks** in [Change reviews](reviews.md). Compare each criterion with its story's "Done when". A criterion beyond the story is a scope change: if the user already decided it in this conversation, record their exact words; otherwise ask. A stale requirement document (for example a Design Profile behind the Live Canvas) is `Update required`; file or do the Update and reassess.
 5. **Group into milestones** when the user asks.
 6. **Report** each ticket by name with its link, the check results, and what still blocks building.
@@ -106,14 +109,11 @@ See [the ticket payload example](formats.md#ticket-payload-example).
 
 ## Evidence completion gate
 
-Apply this procedure when executing authorized tickets, including implementation requested after Create Tickets. This is an agent completion requirement; do not assume the backend checks whether evidence has been uploaded.
+Apply this procedure when executing an authorized ticket.
 
-1. **Prepare factual evidence.** Record what changed, the exact checks performed and their results, relevant screenshots, known failures and unverified acceptance criteria. Identify the build or revision and environment tested. Distinguish native implementation screenshots from design mockups. A completed test run is not a clean accessibility result when its audit still reports findings. Do not run unrelated checks or invent screenshots to fill the report.
-2. **Save evidence in AgentBoard.** Write one `review-evidence` report per ticket with the verification results and relevant test-log excerpts. Test criteria (`unit`, `component`, `e2e`, `perf`) are proven by their `last_run` and the report section that lists the run; `review` criteria by the approved record revision. Create a `screen-inventory` document, using the `attach_visual.py` helper for JPG attachments, only when a `visual` or `manual` criterion needs visual proof; never create one just to have screenshots. Name and tag both as described in [Tags](tags.md#naming-evidence-documents). Follow [JPG image uploads](image-uploads.md). Reuse the intended evidence records where appropriate. Keep large or unsupported raw artifacts locally and state which remain local; upload the readable results needed to assess the ticket. Do not include secrets or unrelated user data.
-3. **Link every affected ticket and criterion.** Add evidence documents to `output_documents`, preserving existing Output links. Use the current revision of each ticket and keep criterion IDs stable. Keep each criterion's approved design named by its saved board version and screen (or its legacy canvas pin). Link a report using its document ID, revision, and heading when a shared report covers several criteria. Link a screenshot using its inventory document ID, filename, and digest. Mark a proof `verified` only after it demonstrates the result and its target opens. Keep incomplete checks unverified and mark replaced proof `superseded` for the affected criterion. Approved requirements stay in Context and evidence belongs in Outputs.
-4. **Verify the handoff.** Read saved evidence and tickets back by ID. Check report content, screenshot filenames and digests against the local artifacts. Open the ticket in AgentBoard, then click the criterion’s report section or screenshot. Confirm that the exact proof is readable and demonstrates that criterion. Use [the PocketReminder example](commands.md#continue-an-existing-ticket) as a reference. Complete any required document impact and ticket scope checks using [Change reviews](reviews.md).
-5. **Close only verified work.** Mark a ticket Done only after its acceptance criteria are satisfied and its evidence handoff is verified. Mark its implementation run Completed only after its produced evidence is saved, linked and verified. Report remaining acceptance work accurately; evidence upload does not make incomplete implementation complete. Include the verified ticket and evidence links in the final response.
+1. **Run the checks as written.** Verify the specified setup, action and pass condition with the named method. Record the build or revision and environment when they affect the result.
+2. **Write Check Result.** For `Script`, use `TestScriptName - <observed output>`, such as `testReminderTimePersists - PASS: the reopened reminder shows 09:43`. For `Codex manual` and `Human`, record who checked and what they observed. Save the latest result in `last_run` with `at` and status `passed`, `failed`, `partial` or `blocked`. Leave a check with no run unset. For an incomplete check, say what ran, what is still missing, or what blocked it. Check the box only when the stated condition passed.
+3. **Link supporting evidence when needed.** The verifier decides after the run. Use a `review-evidence` report for a test log or an objective observation that needs more detail. Use a `screen-inventory` and the JPG helper when visual proof is needed. Link it through the ticket's `output_documents` and the exact criterion's `evidence`. Use the report revision and heading or screenshot filename and digest. Preserve existing Output links. Mark proof verified after checking that it opens and demonstrates the result. Mark replaced proof superseded. Follow [Tags](tags.md#naming-evidence-documents) and [JPG image uploads](image-uploads.md).
+4. **Read back before closing.** Confirm the saved result for each check and open any proof links. Close a ticket only once all required checks pass and any required evidence is verified. Close a parent feature only once its required tickets pass, including both tickets when a scenario was split by method. Mark the implementation run Completed after the results are saved and verified. If saving or readback fails, preserve the evidence, leave the affected work open, and report what remains.
 
-Saving factual implementation and verification evidence is included in the user's authorization to execute the ticket. It needs neither another Create Documents command nor a separate design approval. This does not authorize new requirements, changed designs, broader sharing or unrelated publication. Proposed requirements and design packages still follow their existing draft approval boundaries.
-
-If upload, linking or readback fails, preserve the local evidence and successful partial writes, leave the affected ticket/run uncompleted, record the failure in its activity note and explain the incomplete handoff with clickable local paths. Read current records before retrying and reuse successful writes to avoid duplicates. If the user explicitly requested local-only or chat-only delivery, honor that instruction and clearly report that the AgentBoard evidence handoff was intentionally deferred.
+Saving verification results and relevant evidence is part of authorized ticket execution. Honor explicit local-only and chat-only requests. Check current records before retrying an uncertain write.

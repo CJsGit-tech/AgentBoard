@@ -397,12 +397,13 @@ Send this to `create_record` after verifying every ID in the real project. `mile
       "env": {"browser": "chromium", "size": "1280x720", "url": "localhost:5173", "seed": 42}
     },
     "criteria": [
-      {"id": "score-from-run-record", "text": "The score and its parts come from the run record.", "proves": "done_when 1", "level": "unit",
+      {"id": "score-from-run-record", "text": "The score and its parts come from the run record.", "proves": "done_when 1", "level": "unit", "verification_method": "Script",
+       "steps": [{"action": "Compute the score twice from the same seeded run record."}],
        "expect": "score(record) returns the total and its three parts; the same record always gives the same score", "evidence_required": false},
-      {"id": "hunt-again-restarts", "text": "Hunt again starts a new run.", "proves": "done_when 2", "level": "component",
+      {"id": "hunt-again-restarts", "text": "Hunt again starts a new run.", "proves": "done_when 2", "level": "component", "verification_method": "Script",
        "start": {"screen": "SCR-result"}, "steps": [{"action": "click CMP-button", "then": "SCR-hud"}],
        "expect": "the clock reads 0.0", "evidence_required": false},
-      {"id": "real-run-reaches-result", "text": "A real run ends on the result screen.", "proves": "the parts connect", "level": "e2e",
+      {"id": "real-run-reaches-result", "text": "A real run ends on the result screen.", "proves": "the parts connect", "level": "e2e", "verification_method": "Script",
        "steps": [{"action": "open ?test=1&seed=42", "then": "SCR-start"}, {"action": "click CMP-button", "then": "SCR-hud"}, {"action": "hook endRun()", "then": "SCR-result"}],
        "expect": "CMP-result-card is visible", "evidence_required": false}
     ]
@@ -412,7 +413,7 @@ Send this to `create_record` after verifying every ID in the real project. `mile
 
 Use live role, Context document and (when grouping) milestone IDs for saved tickets. Use the example tag only when the project catalog contains that active ID and it applies to the ticket. See [Tags](tags.md) and the [criteria rules](tickets.md#write-criteria-that-prove-one-thing).
 
-Criteria are written when the ticket is filed. During the evidence handoff, keep their IDs and text unchanged. After saving each relevant evidence document as a ticket Output, record verified targets within the matching criterion:
+Criteria are written when the ticket is filed. During the evidence handoff, keep their IDs and text unchanged. Record the actual result in `last_run`. If the verifier decides it needs supporting evidence, save the evidence document as an Output and record its target in the matching criterion:
 
 - Report proof uses `kind: report`, `document_id`, the current `revision`, and an optional zero-based `section_line` for the relevant Markdown heading.
 - Screenshot proof uses `kind: screenshot`, `document_id`, and the exact `filename` and `digest` returned by readback.

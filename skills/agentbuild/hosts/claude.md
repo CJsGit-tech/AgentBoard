@@ -6,7 +6,7 @@ disable-model-invocation: true
 license: MIT
 compatibility: Local Claude Code (terminal or desktop app). Live board operations require the AgentBoard MCP connection and a running local Docker Compose installation.
 metadata:
-  version: "0.3.0-claude"
+  version: "0.3.1-claude"
 ---
 
 Request: $ARGUMENTS

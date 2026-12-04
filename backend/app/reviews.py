@@ -37,7 +37,7 @@ def problem(status, message):
     raise Problem(status, message)
 
 
-SPEC_CRITERION_KEYS = ('proves', 'level', 'start', 'steps', 'expect')
+SPEC_CRITERION_KEYS = ('proves', 'level', 'verification_method', 'start', 'steps', 'expect')
 
 
 def fields(kind, data):

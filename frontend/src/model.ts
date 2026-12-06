@@ -7,7 +7,7 @@ export const kinds = [
   "documents",
 ] as const;
 export type Kind = (typeof kinds)[number];
-export type Page = Kind | "activity" | "dashboard" | "canvas" | "design" | "assistant" | "portfolio";
+export type Page = Kind | "activity" | "dashboard" | "canvas" | "design" | "portfolio";
 export type TicketView = "" | "attention" | "overdue";
 export type DesignReference = { document_id: string; version: number };
 export type ProofReference = { document_id: string; status: "verified" | "unverified" | "superseded" } & (
@@ -90,7 +90,6 @@ export type Row = {
   content?: string;
   ticket?: string;
   agent?: string;
-  assistant_run_id?: string;
   note?: string;
   updated?: string;
 };
@@ -126,84 +125,8 @@ export const names: Record<Page, string> = {
   roles: "Roles",
   documents: "Documents",
   activity: "Activity",
-  assistant: "InApp Assistant",
 };
 
-export type AssistantRunStatus =
-  | "Queued"
-  | "Running"
-  | "Waiting for input"
-  | "Blocked"
-  | "Completed"
-  | "Failed"
-  | "Cancelled";
-export type AssistantRun = {
-  request_id?: string;
-  cancelled?: boolean;
-  id: string;
-  name?: string;
-  project: string;
-  conversation_id: string;
-  board_run_id: string | null;
-  ticket_id: string | null;
-  model: string;
-  mode: "Read only" | "Edit";
-  role_name?: string | null;
-  role_id?: string | null;
-  status: AssistantRunStatus;
-  last_confirmed_step?: string | null;
-  error?: string | null;
-  created_at: string;
-  updated_at: string;
-  restore_point?: { created_at?: string; expires_at?: string; [key: string]: unknown } | null;
-  checks?: Array<string | Record<string, unknown>>;
-  changed_files?: string[];
-};
-export type AssistantConfig = {
-  provider: string;
-  models: { id: string; name: string }[];
-  credential: { configured: boolean; source: "environment" | "session" | "none" };
-  notice: string;
-};
-export type AssistantExecution = {
-  status: "Not configured" | "Restart required" | "Ready" | "Unavailable";
-  host_folder: string;
-  container_folder: "/workspaces";
-  project_path: string;
-  access: "read/write";
-  message: string;
-  setup_command: string;
-};
-export type AssistantConversationSummary = {
-  id: string;
-  title: string;
-  created_at: string;
-  updated_at: string;
-};
-export type AssistantMessage = {
-  id: string;
-  role: string;
-  content: string;
-  run_id: string | null;
-  created_at: string;
-};
-export type AssistantConversation = AssistantConversationSummary & {
-  project: string;
-  messages: AssistantMessage[];
-  runs: AssistantRun[];
-};
-export type AssistantRunEvent = {
-  seq: number;
-  type: string;
-  payload: Record<string, unknown>;
-  created_at: string;
-};
-export type AssistantRunEvents = { events: AssistantRunEvent[]; run: AssistantRun };
-export type AssistantRestorePreview = {
-  conflicts: string[];
-  changes: string[];
-  [key: string]: unknown;
-};
 export type ReviewDocument = {
   id: string; kind: Kind; name: string; revision: number; fingerprint: string;
   fields: Record<string, unknown>; baseline?: ReviewDocument | null;
@@ -218,7 +141,6 @@ export type ChangeReview = {
   snapshot: { subject: ReviewDocument; documents: ReviewDocument[]; missing_context: boolean };
 };
 export const currentReview = (db: Workspace, id: string) => db.reviews?.find(review => review.subject === id && !review.superseded);
-export const reviewReady = (review?: ChangeReview) => !!review && ["Ready", "Confirmed"].includes(review.status) && review.operation === "Edit";
 export const single: Record<Kind, string> = {
   projects: "project",
   tickets: "ticket",

@@ -4,7 +4,6 @@ from typing import Annotated, Any, Literal
 
 from fastapi import Body, FastAPI, Path, Query, Request
 from fastapi.responses import JSONResponse, Response
-from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
@@ -24,12 +23,7 @@ from .store import Problem, project_deletion_preview, purge_project, state, writ
 async def lifespan(_app):
     migrate()
     reviews.initialize()
-    from .assistant import runtime
-    await runtime.start()
-    try:
-        yield
-    finally:
-        await runtime.stop()
+    yield
 
 
 app = FastAPI(title="AgentBoard", lifespan=lifespan)
@@ -49,14 +43,6 @@ async def protect_browser_api(request: Request, call_next):
     if request.url.path.startswith(("/api/", "/canvas-content/")):
         response.headers.setdefault("Cache-Control", "no-store")
     return response
-
-
-@app.exception_handler(RequestValidationError)
-async def invalid_request(request, err):
-    if request.url.path.startswith('/api/assistant/'):
-        return JSONResponse({'detail':'Invalid Assistant request. Check the required fields and try again.'},status_code=422)
-    from fastapi.exception_handlers import request_validation_exception_handler
-    return await request_validation_exception_handler(request,err)
 
 
 @app.exception_handler(Problem)
@@ -193,17 +179,6 @@ def permanently_remove_project(key: str, payload: ProjectPurge):
     purge_project(key, payload.revision, payload.confirmation, payload.activity_version)
 
 
-# Specific Assistant routes must precede the generic record-kind routes.
-from .assistant_provider import ProviderError
-
-
-@app.exception_handler(ProviderError)
-async def provider_error(_request, err):
-    return JSONResponse({'detail':err.message,**err.public()}, status_code={'rate_limited':429,'provider_timeout':504,'provider_unavailable':503}.get(err.code,422))
-
-
-from .assistant import router as assistant_router
-app.include_router(assistant_router)
 from .design_system.http import router as design_router
 app.include_router(design_router)
 

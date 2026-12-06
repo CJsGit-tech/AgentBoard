@@ -41,7 +41,7 @@ Follow-up: “Group these tickets into a milestone called First Release.”
 
 ## Continue an existing ticket
 
-In Codex or Claude Code, ask to execute the existing ticket by name or link. Use the same follow-up after creating a ticket in either IDE. In AgentBoard’s InApp Assistant, select the reviewed ticket and use Edit mode once its checks and execution setup are ready.
+In Codex or Claude Code, ask to execute the existing ticket by name or link. Use the same follow-up after creating a ticket in either IDE.
 
 PocketReminder example: “Continue PocketReminder’s existing Forms and details ticket. Read the approved requirements and the named Canvas version before editing. Verify that older item types remain editable without appearing in the add menu. Record the observed result on that criterion. If it needs supporting proof, link the exact capture or test result and open it from the ticket.”
 

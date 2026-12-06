@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Button, RingProgress } from "@mantine/core";
-import { deliveryHistory, deliveryChartX, stepPath, agentWorkload } from "./features/dashboard/metrics";
+import { deliveryHistory, deliveryChartX, stepPath } from "./features/dashboard/metrics";
 import "./features/dashboard/dashboard.css";
 import { Scorecard } from "./features/dashboard/Scorecard";
 import { Empty, Icon, Tag } from "./Common";

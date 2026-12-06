@@ -55,26 +55,20 @@ export function stepPath(points:DeliveryPoint[],field:'done'|'total',width=640,h
 }
 
 type Report={id:string;name:string;status?:string;agent?:string;ticket?:string;updated?:string};
-type Managed={id:string;name?:string;status:string;board_run_id:string|null;ticket_id:string|null;updated_at:string;role_name?:string|null};
 type LinkedTicket={id:string;name:string;status?:string;role?:string};
-export type WorkloadTask={id:string;name:string;agent:string;status:string;updated:string|null;boardRunId:string|null;managedRunId:string|null;ticketId:string|null;ticketName:string|null;ticketStatus:string|null;role:string|null;roleSource:'Run role'|'Ticket role'|null};
+export type WorkloadTask={id:string;name:string;agent:string;status:string;updated:string|null;boardRunId:string;ticketId:string|null;ticketName:string|null;ticketStatus:string|null;role:string|null;roleSource:'Ticket role'|null};
 const runStates=new Set(['Queued','Running','Waiting for input','Blocked','Completed','Failed','Cancelled']);
 const activeStates=new Set(['Running','Queued','Waiting for input','Blocked']);
 
-/** Managed execution status wins over its linked board report; each execution is counted once. */
-export function agentWorkload(reports:Report[],managed:Managed[],tickets:LinkedTicket[],roles:{id:string;name:string}[]) {
+export function agentWorkload(reports:Report[],tickets:LinkedTicket[],roles:{id:string;name:string}[]) {
   const tasks=new Map<string,WorkloadTask>();
-  const metadata=(ticketId:string|null,roleName?:string|null)=>{
+  const metadata=(ticketId:string|null)=>{
     const ticket=tickets.find(t=>t.id===ticketId);
     const ticketRole=roles.find(r=>r.id===ticket?.role)?.name;
     return {ticketId,ticketName:ticket?.name||null,ticketStatus:ticket?.status||null,
-      role:roleName||ticketRole||null,roleSource:roleName?'Run role' as const:ticketRole?'Ticket role' as const:null};
+      role:ticketRole||null,roleSource:ticketRole?'Ticket role' as const:null};
   };
-  for(const r of reports)tasks.set(r.id,{id:r.id,name:r.name,agent:r.agent?.trim()||'Agent not recorded',status:r.status||'Not recorded',updated:r.updated||null,boardRunId:r.id,managedRunId:null,...metadata(r.ticket||null)});
-  for(const r of managed) {
-    const key=r.board_run_id||r.id,existing=tasks.get(key);
-    tasks.set(key,{id:key,name:existing?.name||r.name||'Untitled task',agent:existing?.agent==='Agent not recorded'?'InApp Assistant':existing?.agent||'InApp Assistant',status:r.status,updated:r.updated_at,boardRunId:r.board_run_id,managedRunId:r.id,...metadata(r.ticket_id,r.role_name)});
-  }
+  for(const r of reports)tasks.set(r.id,{id:r.id,name:r.name,agent:r.agent?.trim()||'Agent not recorded',status:r.status||'Not recorded',updated:r.updated||null,boardRunId:r.id,...metadata(r.ticket||null)});
   for(const task of tasks.values()) {
     if(!runStates.has(task.status)&&task.status!=='Not recorded')throw new Error('Unknown run status in workload.');
     if(task.updated&&!Number.isFinite(Date.parse(task.updated)))throw new Error('Invalid workload report timestamp.');

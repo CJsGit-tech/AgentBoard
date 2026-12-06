@@ -6,7 +6,7 @@ from pydantic import ValidationError
 
 from .catalog import check_catalog, core_name
 from .db import connect
-from .models import KPI_TARGET_DEFAULTS, MODELS, PREFIX, timestamp
+from .models import HistoricalAssistantRun, KPI_TARGET_DEFAULTS, MODELS, PREFIX, timestamp
 from . import reviews, ticket_evidence
 
 
@@ -31,7 +31,7 @@ def record_data(row):
 
 
 RECORDS_WITH_EDIT = """
-    SELECT records.*, (SELECT id::text FROM assistant_runs ar WHERE ar.board_run_id=records.id) AS assistant_run_id, (SELECT jsonb_agg(jsonb_build_object('filename', a.filename, 'digest', a.digest)
+    SELECT records.*, (SELECT jsonb_agg(jsonb_build_object('filename', a.filename, 'digest', a.digest)
                             ORDER BY a.filename) FROM visual_assets a WHERE a.document_id=records.id) AS previews,
            (SELECT jsonb_agg(jsonb_build_object('version', v.version, 'digest', v.digest,
                      'asset_key', v.asset_key, 'published_at', v.published_at,
@@ -59,8 +59,6 @@ def public(row):
                       updated_at=(row["updated_at"] or row["created_at"]).isoformat(),
                       latest_editor=row["latest_editor"],
                       latest_edit_role=row["latest_edit_role"])
-    if row["kind"] == "runs" and row.get("assistant_run_id"):
-        result["assistant_run_id"] = row["assistant_run_id"]
     if row["kind"] == "documents":
         if row["canvas_versions"]:
             result["canvas_versions"] = row["canvas_versions"]
@@ -86,7 +84,7 @@ def state(previous_etag=None):
         conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
         sequence = conn.execute("SELECT COALESCE(MAX(seq),0) AS n FROM activity").fetchone()["n"]
         purge_version = conn.execute("SELECT version FROM workspace_purge_version").fetchone()["version"]
-        etag = f'"workspace-v6-{sequence}-{purge_version}"'
+        etag = f'"workspace-v7-{sequence}-{purge_version}"'
         if previous_etag == etag:
             return etag, None
         result = {k: [] for k in MODELS}
@@ -135,8 +133,6 @@ def purge_project(key, revision, confirmation, activity_version):
         project = get_row(conn, "projects", key)
         if project["revision"] != revision or project_activity_version(conn, key) != activity_version:
             raise Problem(409, "This project changed. Review the latest contents before deleting it.")
-        if conn.execute("SELECT 1 FROM assistant_runs WHERE project=%s AND status IN ('Queued','Running') LIMIT 1", (key,)).fetchone():
-            raise Problem(409, "Stop active Assistant runs before deleting this project.")
         if confirmation != project["data"]["name"]:
             raise Problem(422, "Enter the exact project name to confirm deletion.")
         conn.execute("""
@@ -215,8 +211,6 @@ def mutate(conn, kind, action, actor, data=None, key=None, revision=None, editor
         if row["revision"] != revision:
             raise Problem(409, "This record changed. Reload its latest revision and try again.")
         old = record_data(row)
-        if kind == 'runs' and row.get('assistant_run_id') and actor != 'InApp Assistant':
-            raise Problem(409, 'Use InApp Assistant run details to cancel, continue or restore this managed run.')
     if action in ("Deleted", "Restored"):
         if action == "Deleted":
             check_unused(conn, row)
@@ -233,8 +227,12 @@ def mutate(conn, kind, action, actor, data=None, key=None, revision=None, editor
         if old and "project" in data and data["project"] != old.get("project"):
             raise Problem(422, "The project of an existing record cannot be changed.")
         merged.update(data)
+        model = MODELS[kind]
+        if kind == "runs" and merged.get("agent") == "InApp Assistant" and (
+                old.get("agent") == "InApp Assistant" or historical_import):
+            model = HistoricalAssistantRun
         try:
-            clean = MODELS[kind].model_validate(merged).model_dump()
+            clean = model.model_validate(merged).model_dump()
         except ValidationError as err:
             raise Problem(422, "; ".join(f"{'.'.join(map(str,e['loc']))}: {e['msg']}" for e in err.errors())) from err
         if kind == "documents" and old and core_name(old) == "Tag Catalog" and core_name(clean) != "Tag Catalog":

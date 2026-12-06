@@ -240,10 +240,14 @@ class Ticket(Milestone, TaggedRecord):
 class Run(Record):
     project: Name
     ticket: str = ""
-    agent: Literal["Codex", "Claude", "InApp Assistant"]
+    agent: Literal["Codex", "Claude"]
     status: Literal["Queued", "Running", "Waiting for input", "Blocked", "Completed", "Failed", "Cancelled"]
     note: Text = ""
     mode: Literal["Edit", "Read only"] = "Edit"
+
+
+class HistoricalAssistantRun(Run):
+    agent: Literal["InApp Assistant"]
 
 
 def timestamp():

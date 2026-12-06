@@ -108,7 +108,7 @@ export function Guide({ opened, close, project }: {
         </div>
         <section className="guide-workflow">
           <h2>Continue an existing ticket</h2>
-          <p>Worked example: PocketReminder’s Forms and details ticket. Paste this follow-up in {ide} after locating the reviewed ticket. You can also select the ticket in the InApp Assistant and use Edit mode after its checks are ready.</p>
+          <p>Worked example: PocketReminder’s Forms and details ticket. Paste this follow-up in {ide} after locating the reviewed ticket.</p>
           <div className="guide-command">
             <code>{existingTicketPrompt}</code>
             <Button type="button" size="xs" variant="default" aria-label="Copy existing-ticket example" onClick={() => { void copy("Existing ticket", existingTicketPrompt); }}>Copy</Button>

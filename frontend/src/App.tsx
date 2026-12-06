@@ -11,13 +11,11 @@ import {
   Drawer,
   Group,
   Loader,
-  Tooltip,
 } from "@mantine/core";
 import { useFocusTrap, useMediaQuery } from "@mantine/hooks";
 import { DesignCanvas } from "./DesignCanvas";
 import { DesignPage } from "./features/design/DesignPage";
 import { Dashboard } from "./Dashboard";
-import { Assistant } from "./Assistant";
 import { Empty, History, Icon } from "./Common";
 import { Guide } from "./Guide";
 import { Listing } from "./Listing";
@@ -47,21 +45,19 @@ import {
 const navigation = [
   { label: "Workspace", pages: ["projects", "portfolio"] },
   { label: "Project work", pages: ["dashboard", "documents", "canvas", "tickets", "milestones"] },
-  { label: "Operations", pages: ["runs", "assistant"] },
+  { label: "Operations", pages: ["runs"] },
   { label: "Project settings", pages: ["roles"] },
 ] as const;
+const workspaceNavigation = [{ label: "", pages: ["projects"] }] as const;
 
 function routeParts(route = location.hash): string[] {
   return route.replace(/^#/, "").split("?", 1)[0].split("/");
-}
-function assistantRunFromURL(route = location.hash): string {
-  const query = route.split("?", 2)[1] || "";
-  return new URLSearchParams(query).get("run") || "";
 }
 function pageFromURL(route = location.hash): Page {
   const parts = routeParts(route);
   const slug = parts[0] === "project" ? parts[2] : parts[0];
   if (slug === "reviews") return "activity"; // Legacy links lead to the existing log.
+  if (parts[0] === "project" && slug === "assistant") return "runs";
   return Object.prototype.hasOwnProperty.call(names, slug)
     ? (slug as Page)
     : "dashboard";
@@ -92,22 +88,18 @@ function ticketViewFromURL(route = location.hash): TicketView {
   if (segment === "overdue") return "overdue";
   return "";
 }
-const lockedReason = "Choose a project to open its workspace";
-/** One rail entry. Without a project, project pages stay focusable and explain themselves in one tooltip. */
-function NavItem({ active, locked, onClick, icon, label }: { active: boolean; locked: boolean; onClick: () => void; icon: JSX.Element; label: string }) {
-  const button = (
+function NavItem({ active, onClick, icon, label }: { active: boolean; onClick: () => void; icon: JSX.Element; label: string }) {
+  return (
     <button
+      type="button"
       className={active ? "active" : ""}
       aria-current={active ? "page" : undefined}
-      aria-disabled={locked || undefined}
-      aria-description={locked ? lockedReason : undefined}
-      onClick={locked ? undefined : onClick}
+      onClick={onClick}
     >
       <span className="nav-icon">{icon}</span>
       {label}
     </button>
   );
-  return locked ? <Tooltip label={lockedReason} position="right" withArrow openDelay={150} events={{ hover: true, focus: true, touch: true }}>{button}</Tooltip> : button;
 }
 
 export default function App() {
@@ -390,52 +382,6 @@ export default function App() {
     setTrash(false);
     window.scrollTo(0, 0);
   }
-  function openAssistantRun(runId: string) {
-    if (!selectedProjectId) {
-      go("projects");
-      return;
-    }
-    if (!window.dispatchEvent(new Event("agentboard:before-navigate", { cancelable: true }))) return;
-    const hash = `#project/${encodeURIComponent(selectedProjectId)}/assistant?run=${encodeURIComponent(runId)}`;
-    setPage("assistant");
-    setTicketView("");
-    setScope(selectedProjectId);
-    scopeRef.current = selectedProjectId;
-    openedRoute.current = "";
-    handledInvalidRoute.current = "";
-    setRoute(hash);
-    if (location.hash !== hash) history.pushState({}, "", hash);
-    activeURL.current = location.href;
-    setMobileOpen(false);
-    setRouteMessage("");
-    setEditor(null);
-    setEntry(null);
-    setTrash(false);
-  }
-  function openAssistantTicket(ticketId: string) {
-    const ticket = db?.tickets.find((item) => item.id === ticketId);
-    if (!ticket) {
-      setRouteMessage("This linked ticket is no longer available.");
-      return;
-    }
-    if (!window.dispatchEvent(new Event("agentboard:before-navigate", { cancelable: true }))) return;
-    const project = ticket.project || selectedProjectId;
-    const hash = `#project/${encodeURIComponent(project)}/tickets/${encodeURIComponent(ticket.id)}`;
-    setPage("tickets");
-    setTicketView("");
-    setScope(project);
-    scopeRef.current = project;
-    openedRoute.current = "";
-    handledInvalidRoute.current = "";
-    setRoute(hash);
-    if (location.hash !== hash) history.pushState({}, "", hash);
-    activeURL.current = location.href;
-    setMobileOpen(false);
-    setRouteMessage("");
-    setEditor(null);
-    setEntry(null);
-    setTrash(false);
-  }
   const milestone = (id: string) => go("tickets", "", id);
   function filterTicketsByMilestone(id: string) {
     const hash = withMilestoneTicketFilter(`#project/${encodeURIComponent(selectedProjectId)}/tickets${ticketView ? "/" + ticketView : ""}`, id);
@@ -448,9 +394,8 @@ export default function App() {
       ? db && !db.projects.length
         ? "projects"
         : "tickets"
-      : page === "canvas" || page === "design" ? "documents" : page === "activity"
-        ? "projects" : page === "assistant" ? "tickets"
-        : page === "portfolio" ? "projects"
+      : page === "canvas" || page === "design" ? "documents"
+        : page === "activity" || page === "portfolio" ? "projects"
         : page;
   const newRecord = () => setEditor({ kind: createKind });
   const monitoring = page === "runs" || page === "activity";
@@ -530,30 +475,29 @@ export default function App() {
             <span aria-hidden="true">×</span>
           </button>
         </div>
-        <button type="button" className="project-switch" data-empty={!activeProject || undefined} onClick={() => go("projects")}
-          aria-label={activeProject ? `Current project ${activeProject.name}. Switch project` : "Choose a project"}>
-          <span className="overline">{activeProject ? "Current project" : "No project"}</span>
-          <b className="project-switch__name" title={activeProject?.name}>{activeProject ? activeProject.name : "Choose a project"}</b>
-          {activeProject && db && scoped(db.tickets, selectedProjectId, "tickets").some(ticket => ticket.status === "Blocked") && (
-            <span className="project-switch__warn">◆ {scoped(db.tickets, selectedProjectId, "tickets").filter(ticket => ticket.status === "Blocked").length} blocked</span>
-          )}
-          <span className="project-switch__chev" aria-hidden="true">⌄</span>
-        </button>
-        <button type="button" className="quick-jump" onClick={() => { setMobileOpen(false); openQuick(); }} aria-keyshortcuts="Meta+K Control+K">
-          <Icon page="search" /><span>Jump to…</span><kbd>{shortcutLabel()}</kbd>
-        </button>
+        {activeProject && <>
+          <button type="button" className="project-switch" onClick={() => go("projects")}
+            aria-label={`Current project ${activeProject.name}. Switch project`}>
+            <span className="overline">Current project</span>
+            <b className="project-switch__name" title={activeProject.name}>{activeProject.name}</b>
+            {blockedTickets > 0 && <span className="project-switch__warn">◆ {blockedTickets} blocked</span>}
+            <span className="project-switch__chev" aria-hidden="true">⌄</span>
+          </button>
+          <button type="button" className="quick-jump" onClick={() => { setMobileOpen(false); openQuick(); }} aria-keyshortcuts="Meta+K Control+K">
+            <Icon page="search" /><span>Jump to…</span><kbd>{shortcutLabel()}</kbd>
+          </button>
+        </>}
         <nav aria-label="Workspace">
-          {navigation.map(({ label, pages }) => (
+          {(activeProject ? navigation : workspaceNavigation).map(({ label, pages }) => (
             <Fragment key={label}>
-              <small>{label}</small>
+              {label && <small>{label}</small>}
               {pages.map((k) => (
                 <NavItem
                   key={k}
                   active={navPage === k}
-                  locked={k !== "projects" && k !== "portfolio" && !selectedProjectId}
                   onClick={() => go(k)}
-                  icon={<Icon page={k === "canvas" ? "Design" : k === "assistant" ? "runs" : k === "portfolio" ? "dashboard" : k} />}
-                  label={k === "runs" ? "Runs & activity" : k === "assistant" ? "Project assistant" : names[k]}
+                  icon={<Icon page={k === "canvas" ? "Design" : k === "portfolio" ? "dashboard" : k} />}
+                  label={k === "runs" ? "Runs & activity" : names[k]}
                 />
               ))}
             </Fragment>
@@ -571,7 +515,7 @@ export default function App() {
           </ol>
         </header>
         <div id="page">
-          {page !== "canvas" && page !== "design" && page !== "projects" && page !== "portfolio" && page !== "assistant" && page !== "dashboard" && page !== "tickets" && <div className="heading">
+          {page !== "canvas" && page !== "design" && page !== "projects" && page !== "portfolio" && page !== "dashboard" && page !== "tickets" && <div className="heading">
             <div>
               <h1>{monitoring ? <>Runs <em>&amp;</em> activity</> : section}</h1>
               <p>
@@ -627,21 +571,7 @@ export default function App() {
             </Group>
           )}
           {db && ((!recordRoute || routeTarget) || page === "projects" || page === "portfolio") &&
-            (page === "projects" ? <Projects db={db} openProject={openProject} editProject={(row) => setEditor({ kind: "projects", row })} /> : page === "portfolio" ? <Portfolio db={db} openProject={openProject} /> : page === "canvas" || page === "design" ? <DesignPage key={selectedProjectId} project={selectedProjectId} /> : page === "assistant" ? (
-              <Assistant
-                key={selectedProjectId}
-                projectId={selectedProjectId}
-                projectName={activeProject?.name || "Selected project"}
-                db={db}
-                initialRunId={assistantRunFromURL(route) || undefined}
-                onOpenRun={openAssistantRun}
-                onCloseRun={() => go("assistant")}
-                onShowRuns={() => go("runs")}
-                onOpenTicket={openAssistantTicket}
-                onShowTickets={() => go("tickets")}
-                onRefreshWorkspace={syncWorkspace}
-              />
-            ) : page === "dashboard" ? (
+            (page === "projects" ? <Projects db={db} openProject={openProject} editProject={(row) => setEditor({ kind: "projects", row })} /> : page === "portfolio" ? <Portfolio db={db} openProject={openProject} /> : page === "canvas" || page === "design" ? <DesignPage key={selectedProjectId} project={selectedProjectId} /> : page === "dashboard" ? (
               <Dashboard
                 db={db}
                 scope={selectedProjectId}

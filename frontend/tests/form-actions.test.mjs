@@ -5,7 +5,7 @@ import ts from 'typescript';
 
 const source=await readFile(new URL('../src/formActions.ts',import.meta.url),'utf8');
 const compiled=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;
-const {SubmissionGate,submitsMessage,sameTaskRequest,uncertainSubmission,guardDraftNavigation,PREVIEW_NAVIGATION}=await import('data:text/javascript;base64,'+Buffer.from(compiled).toString('base64'));
+const {SubmissionGate,guardDraftNavigation,PREVIEW_NAVIGATION}=await import('data:text/javascript;base64,'+Buffer.from(compiled).toString('base64'));
 function deferred(){let resolve,reject;const promise=new Promise((yes,no)=>{resolve=yes;reject=no;});return {promise,resolve,reject};}
 
 test('a repeated submission cannot issue another request while the first waits',async()=>{
@@ -39,10 +39,6 @@ test('unrelated forms have independent gates',async()=>{
   assert.equal(await second.run(async()=>'other form'),'other form');
   response.resolve();await pending;
 });
-test('Enter sends, Shift+Enter inserts text, and composing input is untouched',()=>{
-  assert.equal(submitsMessage('Enter',false,false,13),true);
-  for(const args of [['Enter',true,false,13],['Enter',false,true,13],['Enter',false,false,229],['a',false,false,65]])assert.equal(submitsMessage(...args),false);
-});
 test('dirty navigation waits for an explicit discard continuation',()=>{
   const target=new EventTarget();let resumed=0,prompt;
   const remove=guardDraftNavigation(target,()=>({dirty:true,busy:false}),resume=>{prompt=resume;});
@@ -58,17 +54,4 @@ test('clean navigation proceeds, pending work blocks, and cleanup removes the gu
   assert.equal(target.dispatchEvent(event()),true);
   busy=true;assert.equal(target.dispatchEvent(event()),false);assert.equal(prompts,0);
   remove();assert.equal(target.dispatchEvent(event()),true);
-});
-test('uncertain task retries must keep the original submitted context',()=>{
-  const request={message:'Fix Save',model:'model-a',mode:'Edit',ticketId:'ticket-a',roleId:'role-a'};
-  assert.equal(sameTaskRequest(request,{...request}),true);
-  for(const [field,value] of Object.entries({message:'Other task',model:'model-b',mode:'Read only',ticketId:'ticket-b',roleId:'role-b'}))assert.equal(sameTaskRequest(request,{...request,[field]:value}),false);
-});
-test('read-only retries ignore a ticket that is not part of the submitted request',()=>{
-  const request={message:'Explain',model:'model-a',mode:'Read only',ticketId:'',roleId:''};
-  assert.equal(sameTaskRequest(request,{...request,ticketId:'unused'}),true);
-});
-test('server and transport failures retain request identity for a safe retry',()=>{
-  for(const status of [undefined,408,500,502,503,504])assert.equal(uncertainSubmission(status),true);
-  for(const status of [400,401,403,404,409,422,429])assert.equal(uncertainSubmission(status),false);
 });

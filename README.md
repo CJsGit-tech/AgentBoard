@@ -195,28 +195,6 @@ $agentbuild Setup My Project
 
 文件與設計草稿經你確認後再儲存; 變更已同意的範圍也需確認。更多用法見[工作流程範例](skills/agentbuild/references/commands.md)。
 
-<a id="optional-inapp-assistant"></a>
-
-## 🧪 選用: InApp Assistant
-
-> [!WARNING]
-> **實驗功能, 尚未完成完整端對端測試。** 請使用可拋棄的測試專案或已備份的原始碼資料夾, 並檢查每次修改。
-
-1. 開啟專案 → **InApp Assistant → Settings**。
-2. 輸入金鑰、選擇模型並測試連線。**模型供應商可能收費。**
-3. API 重啟後需重新輸入對話期間設定的金鑰。環境變數設定見 [.env.example](.env.example)。
-
-啟用檔案存取前, 先預覽選取的資料夾, 再套用:
-
-```sh
-python3 scripts/setup-execution.py \
-  --folder "/absolute/path/to/source" --dry-run
-python3 scripts/setup-execution.py \
-  --folder "/absolute/path/to/source" --apply
-```
-
-指令可存取**整個選定資料夾**, 請使用專用的原始碼資料夾。編輯需要已審閱的任務、Git 與 **Ready** 執行狀態。執行環境無網路、模型金鑰、資料庫密碼或 Docker socket。
-
 <a id="updates-shutdown-and-data"></a>
 
 ## 🔄 日常維護
@@ -231,12 +209,6 @@ python3 scripts/setup-execution.py \
 
 ```sh
 docker compose stop
-```
-
-已啟用檔案執行功能時, 使用兩份 Compose 設定停止服務:
-
-```sh
-docker compose -f compose.yaml -f .local/execution.compose.yaml stop
 ```
 
 **更新技能:** 拉取新版 AgentBoard 後執行。沿用每個安裝原本的 host、scope 與 project 選項, 並更新你使用的每個代理:
@@ -318,7 +290,6 @@ compose.yaml         本機服務設定
 | MCP | FastMCP | 4.2.2 | 代理工具介面 | Apache-2.0 |
 | API | Uvicorn | 0.54.0 | ASGI 伺服器 | BSD-3-Clause |
 | Database adapter | Psycopg | 3.2.6 | PostgreSQL 存取 | LGPL-3.0 |
-| Assistant | OpenAI Agents SDK | 0.25.0 | 選用的模型助理執行環境 | MIT |
 | Database | PostgreSQL | `postgres:17` | 專案資料儲存 | PostgreSQL License |
 | Runtime | Python | `python:3.12-slim` | API 執行環境 | PSF; 映像內作業系統套件另有授權 |
 | Build / executor | Node.js | `node:22-alpine` / `node:22-bookworm` | 前端建置 / 選用的執行工具 | MIT; 隨附元件另有條款 |

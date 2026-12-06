@@ -40,10 +40,6 @@ test('unreadable status events are counted without hiding the available history'
  assert.equal(history.matchesCurrent,false);
 });
 test('completed reports do not become active tasks or acquire guessed ownership',()=>{
- const workload=agentWorkload([{id:'r',name:'Report',status:'Completed',agent:'Codex'}],[],[],[]);
+ const workload=agentWorkload([{id:'r',name:'Report',status:'Completed',agent:'Codex'}],[],[]);
  assert.equal(workload.running,0);assert.equal(workload.agents[0].state,'Idle');assert.equal(workload.tasks[0].role,null);
-});
-test('managed execution replaces its board report exactly once',()=>{
- const workload=agentWorkload([{id:'r',name:'Report',status:'Running',agent:'InApp Assistant'}],[{id:'managed',board_run_id:'r',status:'Queued',ticket_id:null,updated_at:'2026-11-25T00:00:00Z'}],[],[]);
- assert.equal(workload.total,1);assert.equal(workload.running,0);assert.equal(workload.queued,1);
 });

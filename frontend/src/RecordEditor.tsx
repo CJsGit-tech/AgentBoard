@@ -334,7 +334,7 @@ export function RecordEditor({
   function select(
     key: string,
     label: string,
-    data: (string | { value: string; label: string })[],
+    data: (string | { value: string; label: string; disabled?: boolean })[],
     required = false,
   ) {
     return (
@@ -622,7 +622,11 @@ export function RecordEditor({
             )}
             {k === "runs" && (
               <>
-                {select("agent", "Agent", ["Codex", "Claude", "InApp Assistant"])}
+                {select("agent", "Agent", [
+                  "Codex",
+                  "Claude",
+                  ...(row?.agent === "InApp Assistant" ? [{ value: row.agent, label: row.agent, disabled: true }] : []),
+                ])}
                 {select('mode', 'Run mode', ['Edit', 'Read only'])}
                 {select("ticket", "Linked ticket", [
                   { value: "", label: "Project-level run" },

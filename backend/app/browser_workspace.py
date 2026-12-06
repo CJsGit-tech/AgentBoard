@@ -91,7 +91,7 @@ def browser_state(project, previous_etag):
         else:
             version = conn.execute("SELECT coalesce(max(seq),0) AS n FROM activity").fetchone()["n"]
         purge = conn.execute("SELECT version FROM workspace_purge_version").fetchone()["version"]
-        etag = f'"browser-v1-{project or "directory"}-{version}-{purge}"'
+        etag = f'"browser-v2-{project or "directory"}-{version}-{purge}"'
         if previous_etag == etag:
             return etag, None
         result = {kind: [] for kind in MODELS}

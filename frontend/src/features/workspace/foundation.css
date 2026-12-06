@@ -50,7 +50,6 @@
 .shell .record-search .mantine-Input-input,
 .mantine-Drawer-content .mantine-Input-input,
 .mantine-Modal-content .mantine-Input-input,
-.ia-option-field select,
 .project-resources select { border-color: var(--input-edge); }
 .shell .mantine-Button-root[data-variant="filled"] { background: var(--ink); }
 .shell .mantine-Button-root[data-variant="filled"]:hover:not(:disabled) { background: #41443f; }

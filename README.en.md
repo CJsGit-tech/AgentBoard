@@ -19,7 +19,7 @@
 No model key is needed for the board or external agent connection. New installations start empty.
 
 <p align="center">
-  <img src="assets/agentboard-walkthrough.gif" alt="AgentBoard walkthrough: projects, documents, Canvas, tickets, milestones, roles and assistant settings." width="960">
+  <img src="assets/agentboard-walkthrough.gif" alt="AgentBoard walkthrough: projects, documents, Canvas, tickets, milestones, and roles." width="960">
 </p>
 
 *44-second interface tour · 43 views · [Open full size](assets/agentboard-walkthrough.gif). Includes fictional demo projects; not an end-to-end test report. Recorded before the V5 interface and the design Canvas; see [what's new](#whats-new).*
@@ -195,28 +195,6 @@ Then name the workflow you need:
 
 Approve document/design drafts before saving. Confirm changes to agreed scope. See [workflow examples](skills/agentbuild/references/commands.md).
 
-<a id="optional-inapp-assistant"></a>
-
-## 🧪 Optional InApp Assistant
-
-> [!WARNING]
-> **Experimental and not fully tested end to end.** Use a disposable project or backed-up source folder. Review changes before relying on them.
-
-1. Open a project → **InApp Assistant → Settings**.
-2. Enter your key, select a model and test the connection. **Provider charges may apply.**
-3. Session keys clear when the API restarts. Environment-key configuration is shown in [.env.example](.env.example).
-
-To enable file access, preview your folder selection, then apply it:
-
-```sh
-python3 scripts/setup-execution.py \
-  --folder "/absolute/path/to/source" --dry-run
-python3 scripts/setup-execution.py \
-  --folder "/absolute/path/to/source" --apply
-```
-
-Commands can access the **entire selected folder**. Choose a dedicated source folder. Editing requires a reviewed ticket, Git and execution status **Ready**. The executor has no network, model key, database password or Docker socket.
-
 <a id="updates-shutdown-and-data"></a>
 
 ## 🔄 Maintain your installation
@@ -231,12 +209,6 @@ Commands can access the **entire selected folder**. Choose a dedicated source fo
 
 ```sh
 docker compose stop
-```
-
-With file execution configured, stop using both Compose files:
-
-```sh
-docker compose -f compose.yaml -f .local/execution.compose.yaml stop
 ```
 
 **Update the skill** after pulling a new AgentBoard version. Reuse each install's original host, scope and project options, and update every host you use:
@@ -318,10 +290,9 @@ Author records, design snapshots and local-only folders are not bundled. Keep cr
 | MCP | FastMCP | 4.2.2 | Agent tool interface | Apache-2.0 |
 | API | Uvicorn | 0.54.0 | ASGI server | BSD-3-Clause |
 | Database adapter | Psycopg | 3.2.6 | PostgreSQL access | LGPL-3.0 |
-| Assistant | OpenAI Agents SDK | 0.25.0 | Optional model-backed agent runtime | MIT |
 | Database | PostgreSQL | `postgres:17` | Persistent project records | PostgreSQL License |
 | Runtime | Python | `python:3.12-slim` | API runtime | PSF; image includes separately licensed OS packages |
-| Build / executor | Node.js | `node:22-alpine` / `node:22-bookworm` | Frontend build / optional execution tools | MIT; bundled components have additional terms |
+| Build | Node.js | `node:22-alpine` | Frontend build | MIT; bundled components have additional terms |
 | Web | Nginx | `nginx:stable-alpine` | Static UI and API proxy | BSD-2-Clause; image includes OS packages |
 | Check tooling | PyYAML | 6.0.3 | Skill metadata checks | MIT |
 | Assets | Inter / Phosphor icons | Bundled files | Typography and icons | SIL OFL-1.1 / MIT |
@@ -341,7 +312,6 @@ Versions: [npm lockfile](frontend/package-lock.json) · [Python dependencies](ba
 | Empty project list | Run Setup with your project name. |
 | Canvas artboards stay blank | Check that port 8081 is reachable and the browser allows WebGL; reload the page. |
 | Renderer upload refused | Read the message: components have no switches (`fields`), and every screen may only use listed components. |
-| Assistant Not configured | Check model settings and file access separately. |
 | Save outcome uncertain | Read saved state or use Retry sync before resubmitting. |
 
 Inspect service errors:

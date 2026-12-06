@@ -30,8 +30,7 @@ export function RunReport({ db, run, history, openTicket }: {
         const document = db.documents.find(row => row.id === id && row.project === run.project);
         return <li key={id}>{document ? <a className="link" href={`#documents/${encodeURIComponent(document.id)}`}>{document.name}</a> : "Linked output document unavailable"}</li>;
       })}</ul> : ticket && <Empty>No output evidence is linked to the ticket.</Empty>}
-      {run.assistant_run_id ? <a className="link" href={`#project/${encodeURIComponent(run.project || "")}/assistant?run=${encodeURIComponent(run.assistant_run_id)}`}>View Assistant checks and run details</a>
-        : <p className="run-report-source">External run checks are available when recorded in the report or linked evidence.</p>}
+      <p className="run-report-source">Run checks are available when recorded in the report or linked evidence.</p>
     </section>
     <section>
       <h4>Latest report</h4>

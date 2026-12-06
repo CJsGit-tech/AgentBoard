@@ -12,21 +12,6 @@ export class SubmissionGate {
   }
 }
 
-export function submitsMessage(key: string, shift: boolean, composing: boolean, keyCode: number) {
-  return key === "Enter" && !shift && !composing && keyCode !== 229;
-}
-
-export type TaskRequestFields = {message:string;model:string;mode:"Read only"|"Edit";ticketId:string;roleId:string};
-export function sameTaskRequest(first:TaskRequestFields,second:TaskRequestFields) {
-  return first.message===second.message && first.model===second.model && first.mode===second.mode &&
-    first.roleId===second.roleId && (first.mode==="Read only"||first.ticketId===second.ticketId);
-}
-
-/** A transport failure or server timeout/error does not prove a write was rejected. */
-export function uncertainSubmission(status?:number) {
-  return status===undefined || status===408 || status>=500;
-}
-
 export const PREVIEW_NAVIGATION = "agentboard:preview-navigate";
 export function guardDraftNavigation(
   target: EventTarget,

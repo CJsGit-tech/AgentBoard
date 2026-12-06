@@ -14,7 +14,6 @@ const dayLabel = (time?: string) => time ? new Date(time).toLocaleDateString(und
 export function RunList({ db, rows, grouping, edit }: { db: Workspace; rows: Row[]; grouping: RunGrouping; edit: (editor: Editor) => void }) {
   const [selected, setSelected] = useState("");
   const runs = newestRuns(rows);
-  const hasAssistantRuns = runs.some((run) => run.assistant_run_id);
   const prompt = runs.find((run) => run.status === "Waiting for input") || runs.find((run) => attentionStates.includes(run.status || ""));
   if (!runs.length) return <Empty>No matching runs.</Empty>;
   const groups = new Map<string, Row[]>();
@@ -31,7 +30,7 @@ export function RunList({ db, rows, grouping, edit }: { db: Workspace; rows: Row
       target?.querySelector<HTMLElement>(".run-name")?.focus({ preventScroll: true });
     });
   };
-  const columns = 5 + (grouping === "Agent" ? 0 : 1) + (hasAssistantRuns ? 1 : 0);
+  const columns = 5 + (grouping === "Agent" ? 0 : 1);
   return <>
     {prompt && <button className="run-prompt" onClick={() => open(prompt)}>
       <span><Tag value={prompt.status || "Unspecified"} /> <small>{prompt.agent}</small></span>
@@ -45,7 +44,7 @@ export function RunList({ db, rows, grouping, edit }: { db: Workspace; rows: Row
     </section>
     <div className="tablebox">
       <table className="record-table run-table">
-        <thead><tr><th scope="col">Run</th>{grouping !== "Agent" && <th scope="col">Agent</th>}<th scope="col">Role</th><th scope="col">Run status</th><th scope="col">Ticket status</th><th scope="col">Last report</th>{hasAssistantRuns && <th scope="col">Assistant</th>}</tr></thead>
+        <thead><tr><th scope="col">Run</th>{grouping !== "Agent" && <th scope="col">Agent</th>}<th scope="col">Role</th><th scope="col">Run status</th><th scope="col">Ticket status</th><th scope="col">Last report</th></tr></thead>
         {[...groups].map(([group, records]) => <tbody key={group}>
           {group && <tr><th scope="rowgroup" colSpan={columns} className="row-group">
             <span className="row-group-label">{grouping === "Agent" && <Avatar size={23} color={group === "Claude" ? "orange" : "forest"}>{group.slice(0, 2).toUpperCase()}</Avatar>}{group} <small>{records.length}</small></span>
@@ -62,11 +61,6 @@ export function RunList({ db, rows, grouping, edit }: { db: Workspace; rows: Row
             <td data-label="Run status"><Tag value={row.status || "Unspecified"} /></td>
             <td data-label="Ticket status">{ticket ? <Tag value={ticket.status || "Unspecified"}/> : <small>Not applicable</small>}</td>
             <td data-label="Last report">{stamp(row.updated)}</td>
-            {hasAssistantRuns && <td data-label="Assistant">{row.assistant_run_id && <a
-              className="link"
-              href={`#project/${encodeURIComponent(row.project || "")}/assistant?run=${encodeURIComponent(row.assistant_run_id)}`}
-              onClick={(event) => event.stopPropagation()}
-            >Run details <Icon page="arrow" /></a>}</td>}
           </tr>; })}
         </tbody>)}
       </table>

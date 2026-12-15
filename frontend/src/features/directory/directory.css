@@ -3,12 +3,12 @@
 .directory-cards { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(230px,100%),285px)); gap: 18px; }
 .directory-layout.is-expanded .directory-cards { grid-template-columns: minmax(0,1fr); }
 .directory-card { display: grid; gap: 12px; padding: 18px; border: 1px solid var(--line); border-radius: 12px; }
-.directory-card h2 .plain { font-size: 17px; }
+.directory-card h2 .plain { font-size: var(--type-section); }
 .directory-card p, .directory-card > span { color: var(--muted); font-size: 12px; }
 .directory-card[data-selected=true] { border-color: var(--signal); background: var(--signal-soft); }
 .directory-detail { min-width: 0; }
 .directory-detail > header { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 18px; }
-.directory-detail > header h2 { font-size: 18px; }
+.directory-detail > header h2 { font-size: var(--type-section); }
 .directory-detail > header .link { text-decoration: underline; }
 .inline-record { min-width: 0; }
 .inline-record .record-actionbar { inset-block-start: var(--top); }

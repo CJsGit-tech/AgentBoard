@@ -11,7 +11,7 @@
   border: none;
   padding-bottom: 15px;
 }
-.project-sheet .mantine-Modal-title { font: 650 21px/1.35 var(--ui); letter-spacing: -.02em; }
+.project-sheet .mantine-Modal-title { font: 650 var(--type-title)/1.35 var(--ui); letter-spacing: -.02em; }
 .project-sheet .mantine-Modal-close { margin-inline-end: -5px; color: #536278; border-radius: 50%; }
 .project-sheet .editor-tabs, .project-sheet form { margin: 0; }
 .project-sheet .editor-tabs .mantine-Tabs-panel { padding-top: 0; }
@@ -30,7 +30,7 @@
   height: 40px;
   padding-inline: 20px;
   border-radius: 12px;
-  font-size: 15px;
+  font-size: var(--type-body);
   font-weight: 550;
   border: 0;
 }
@@ -53,7 +53,7 @@
   color: #101928;
   border: 0;
   border-radius: 12px;
-  font-size: 15px;
+  font-size: var(--type-body);
   transition: background-color .16s ease, box-shadow .16s ease;
 }
 .editor-surface .editor-tabs textarea.mantine-Input-input { padding-block: 10px; line-height: 1.5; }
@@ -78,7 +78,7 @@
   align-items: center;
   min-height: 50px;
   padding-inline: 3px;
-  font-size: 15px;
+  font-size: var(--type-body);
   font-weight: 550;
   list-style: none;
   cursor: pointer;
@@ -97,7 +97,7 @@
 }
 .editor-surface .criteria-editor + .editor-section { margin-top:-12px; }
 .editor-surface .criteria-editor > summary {
-  display:flex; align-items:center; font-size:15px; font-weight:550; min-height:50px;
+  display:flex; align-items:center; font-size:var(--type-body); font-weight:550; min-height:50px;
   padding-inline:3px; list-style:none;
 }
 .editor-surface .criteria-editor > summary::-webkit-details-marker {display:none;}

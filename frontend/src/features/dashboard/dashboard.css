@@ -1,5 +1,5 @@
 .bi-dashboard {--bi-green:#2e7966;--bi-violet:#6b57a5;--bi-rule:#e7eae3;min-width:0;padding-top:2px}
-.bi-dashboard h2 {font-size:16px;line-height:24px;letter-spacing:-.025em}
+.bi-dashboard h2 {font-size:var(--type-section);line-height:24px;letter-spacing:-.025em}
 .bi-dashboard h3 {font-size:14px;line-height:1.5;letter-spacing:-.01em;font-weight:550}
 .bi-dashboard section {min-width:0}
 .bi-dashboard .text-action {font-size:12px;min-height:28px;line-height:1.5}
@@ -9,7 +9,7 @@
 .bi-summary {display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:32px;padding:4px 0 27px;border-bottom:1px solid var(--bi-rule)}
 .bi-completion {display:flex;align-items:center;gap:24px}
 .bi-ring {width:132px;height:132px;flex:none;overflow:visible}
-.bi-ring-number {font:600 25px Inter,sans-serif;fill:#252724;letter-spacing:-1px}
+.bi-ring-number {font:600 var(--type-title) Inter,sans-serif;fill:#252724;letter-spacing:-1px}
 .bi-ring-caption {font:11px Inter,sans-serif;fill:#63695f}
 .bi-stat-copy {font-size:13px;margin-top:8px;color:#63695f}
 .bi-stat-copy strong {font-weight:650;color:#252724}
@@ -20,7 +20,7 @@
 .bi-next-milestone, .bi-delivery-summary {border-inline-start:1px solid var(--bi-rule);padding-inline-start:32px}
 .bi-health-values {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin-bottom:12px}
 .bi-health-values button {display:grid;justify-items:start;gap:3px;background:none;border:0;padding:0;text-align:left}
-.bi-health-values strong {font-size:35px;font-weight:550;line-height:1.2;letter-spacing:-.05em}
+.bi-health-values strong {font-size:var(--type-title);font-weight:550;line-height:1.2;letter-spacing:-.05em}
 .bi-health-values span {font-size:12px;color:#63695f}
 .bi-green {color:var(--bi-green)}.bi-amber {color:#916019}.bi-red {color:#a3473d}.bi-muted-number {color:#6c7568}
 .bi-main-row {display:grid;grid-template-columns:minmax(0,1.55fr) minmax(250px,1fr);gap:32px;padding:25px 0;border-bottom:1px solid var(--bi-rule)}
@@ -28,7 +28,7 @@
 .bi-milestone-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:18px 24px}
 .bi-dashboard article h3 .plain {text-align:start;overflow-wrap:anywhere}
 .bi-meter-label {display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:11px 0 7px}
-.bi-meter-label strong {font-size:21px;line-height:1.2;letter-spacing:-.04em;color:var(--bi-green)}
+.bi-meter-label strong {font-size:var(--type-section);line-height:1.2;letter-spacing:-.04em;color:var(--bi-green)}
 .bi-meter-label span {font-size:11px;color:#63695f}
 .bi-meter {display:block;width:100%;height:5px;appearance:none;border:0;border-radius:5px;overflow:hidden;background:#edf0e9;accent-color:var(--bi-green)}
 .bi-meter::-webkit-progress-bar {background:#edf0e9;border-radius:5px}
@@ -51,7 +51,7 @@
 .bi-chart-readout {font-size:12px;color:#3a6556;margin-top:8px;min-height:18px}
 @media(max-width:1050px){.bi-completion{gap:15px}.bi-summary{gap:22px}.bi-next-milestone,.bi-delivery-summary{padding-inline-start:22px}.bi-ring{width:113px;height:113px}.bi-main-row{gap:24px;grid-template-columns:minmax(0,1.3fr) minmax(230px,1fr)}.bi-status-legend{column-gap:9px}}
 @media(max-width:800px){.bi-summary{grid-template-columns:1fr}.bi-next-milestone,.bi-delivery-summary{border-inline-start:0;border-block-start:1px solid var(--bi-rule);padding:22px 0 0}.bi-main-row{grid-template-columns:1fr;gap:25px}.bi-completion{gap:24px}.bi-status-legend{column-gap:20px}.bi-subtle-label{display:none}}
-@media(max-width:480px){.bi-ring{width:104px;height:104px}.bi-completion{gap:17px}.bi-status-legend{gap:6px 12px}.bi-main-row,.bi-summary,.bi-bottom-row{padding-block:20px}.bi-dashboard h2{font-size:15px}.bi-health-values strong{font-size:30px}.bi-inspect{gap:2px}.bi-inspect button{padding-inline:6px}}
+@media(max-width:480px){.bi-ring{width:104px;height:104px}.bi-completion{gap:17px}.bi-status-legend{gap:6px 12px}.bi-main-row,.bi-summary,.bi-bottom-row{padding-block:20px}.bi-dashboard h2{font-size:var(--type-section)}.bi-health-values strong{font-size:var(--type-title)}.bi-inspect{gap:2px}.bi-inspect button{padding-inline:6px}}
 @media(pointer:coarse){.bi-inspect button,.bi-dashboard .text-action,.bi-health-values button{min-height:44px}}
 @media(forced-colors:active){.bi-meter,.bi-ring circle{outline:1px solid CanvasText}.bi-inspect button[aria-pressed=true]{outline:1px solid Highlight}}
 
@@ -67,7 +67,7 @@
 .bi-agent-compact+.bi-agent-compact {padding-left:24px;border-left:1px solid #eef0eb}
 .bi-dashboard .bi-agent-compact h3 {font-size:12px;font-weight:500;color:#63695f;line-height:18px;margin:0 0 3px}
 .bi-agent-kpi {display:flex;align-items:baseline;gap:7px;min-height:29px}
-.bi-agent-kpi>strong {font-size:23px;line-height:1.2;letter-spacing:-.035em;font-weight:550;color:#78816f}
+.bi-agent-kpi>strong {font-size:var(--type-section);line-height:1.2;letter-spacing:-.035em;font-weight:550;color:#78816f}
 .bi-agent-kpi[data-active=true]>strong {color:#6b57a5}
 .bi-agent-kpi>span {font-size:12px;color:#73796d}
 .bi-agent-kpi .bi-agent-state {font-size:11px;margin-left:auto;color:#6b57a5}
@@ -81,10 +81,10 @@
 .bi-active-task>p {font-size:11px;color:#73796d;margin-top:3px;line-height:1.6}
 .bi-more-tasks {margin-top:7px}
 .bi-hero .bi-ring {width:148px;height:148px}
-.bi-hero h2 {font-size:17px}
+.bi-hero h2 {font-size:var(--type-section)}
 .bi-hero .bi-summary {padding-top:8px;padding-bottom:28px}
 @media(max-width:700px){.bi-agent-grid{gap:18px;grid-template-columns:repeat(2,minmax(0,1fr))}.bi-agent-compact+.bi-agent-compact{padding-left:18px}.bi-workload-head>div{gap:3px 14px}.bi-hero .bi-ring{width:132px;height:132px}}
-@media(max-width:480px){.bi-workload-head{align-items:flex-start}.bi-workload-head>div{display:block}.bi-workload-total{margin-top:3px}.bi-agent-grid{gap:12px}.bi-agent-compact+.bi-agent-compact{padding-left:12px}.bi-agent-kpi{gap:4px;flex-wrap:wrap}.bi-agent-kpi .bi-agent-state{margin-left:4px}.bi-hero .bi-ring{width:110px;height:110px}.bi-hero h2{font-size:16px}}
+@media(max-width:480px){.bi-workload-head{align-items:flex-start}.bi-workload-head>div{display:block}.bi-workload-total{margin-top:3px}.bi-agent-grid{gap:12px}.bi-agent-compact+.bi-agent-compact{padding-left:12px}.bi-agent-kpi{gap:4px;flex-wrap:wrap}.bi-agent-kpi .bi-agent-state{margin-left:4px}.bi-hero .bi-ring{width:110px;height:110px}.bi-hero h2{font-size:var(--type-section)}}
 @media(max-width:480px){.bi-agent-grid:has(.bi-agent-tasks){grid-template-columns:1fr}.bi-agent-grid:has(.bi-agent-tasks) .bi-agent-compact+.bi-agent-compact{padding:14px 0 0;border-left:0;border-top:1px solid var(--bi-rule)}}
 @media(pointer:coarse){.bi-active-task .title-link{min-height:44px}}
 .agent-workload { padding-block: 18px; }

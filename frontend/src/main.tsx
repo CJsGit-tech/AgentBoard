@@ -14,7 +14,16 @@ import { prepareHelp } from "./features/help/support";
 
 const theme = createTheme({
   fontFamily: 'var(--ui)',
+  fontSizes: {
+    xs: "var(--type-note)", sm: "var(--type-control)", md: "var(--type-body)",
+    lg: "var(--type-section)", xl: "var(--type-title)",
+  },
   headings: {
+    sizes: {
+      h1: { fontSize: "var(--type-title)" },
+      h2: { fontSize: "var(--type-section)" },
+      h3: { fontSize: "var(--type-body)" },
+    },
     fontFamily: 'var(--ui)',
     fontWeight: "650",
   },

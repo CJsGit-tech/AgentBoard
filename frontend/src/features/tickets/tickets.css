@@ -1,7 +1,7 @@
 .ticket-summary { display: grid; gap: 8px; min-width: 0; text-align: start; }
 .ticket-context { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; color: var(--muted); font-size: 12px; }
 .ticket-context .icon { width: 14px; height: 14px; }
-.ticket-name { padding: 0; text-align: start; font-size: 15px; line-height: 21px; font-weight: 600; overflow-wrap: anywhere; }
+.ticket-name { padding: 0; text-align: start; font-size: var(--type-body); line-height: 21px; font-weight: 600; overflow-wrap: anywhere; }
 button.ticket-name:hover { color: var(--signal); }
 .ticket-responsibility { display: grid; gap: 4px; font-size: 12px; }
 .ticket-responsibility > div { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 8px; }
@@ -56,7 +56,7 @@ button.ticket-name:hover { color: var(--signal); }
 .ticket-summary { gap: 10px; }
 .ticket-context { gap: 6px 8px; }
 .ticket-context .ticket-chip .icon { width: 13px; height: 13px; }
-.ticket-name { font-size: 15px; line-height: 21px; }
+.ticket-name { font-size: var(--type-body); line-height: 21px; }
 .ticket-card-outcome { margin: -4px 0 0; color: var(--muted); font-size: 13px; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .ticket-card-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; font-size: 12.5px; }
 .ticket-card-owner { display: inline-flex; align-items: center; gap: 7px; color: var(--ink-2, var(--ink)); font-weight: 550; min-width: 0; }

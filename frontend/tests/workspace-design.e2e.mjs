@@ -23,6 +23,28 @@ const nav = async name => {
   if (page.viewportSize().width <= 900) await button("開啟導覽選單").click();
   await page.locator("#workspace-navigation").getByRole("button", { name, exact: true }).click();
 };
+// Inspect rendered UI, including portaled dialogs. Project previews in iframes
+// keep their own typography and are not part of the workspace text scale.
+async function checkTypeScale(view) {
+  const result = await page.evaluate(() => {
+    const oversized = [];
+    let max = 0;
+    for (const el of document.body.querySelectorAll("*")) {
+      if (!el.matches("input, textarea, select") &&
+          !Array.from(el.childNodes).some(n => n.nodeType === Node.TEXT_NODE && n.textContent.trim())) continue;
+      if (!el.getClientRects().length) continue;
+      const style = getComputedStyle(el);
+      if (style.visibility !== "visible") continue;
+      const size = parseFloat(style.fontSize);
+      max = Math.max(max, size);
+      if (size > 16) oversized.push([el.localName, el.getAttribute("class"), size]);
+    }
+    return { oversized, max };
+  });
+  assert.deepEqual(result.oversized, [], view + " exceeds 16px " + JSON.stringify(result.oversized));
+  assert.ok(result.max > 0, view + " has no measured text");
+  return result.max;
+}
 async function shot(file) {
   await page.evaluate(async () => {
     await document.fonts.ready;
@@ -35,7 +57,7 @@ async function shot(file) {
   }
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   assert.ok(overflow <= 0, file + " overflows horizontally by " + overflow);
-  console.log("PASS", file);
+  console.log("PASS", file, "max font", await checkTypeScale(file));
 }
 async function api(path, data, expected = data ? 201 : 200) {
   const response = await page.request.fetch(base + "api/" + path, {
@@ -60,6 +82,9 @@ try {
   const headline = await page.locator(".first-project").innerText();
   assert.equal(headline.replace(/\s+/g,""), "建立你的第一個專案從一個想法開始,讓團隊與AI一起完成。新增專案");
   assert.equal(await page.locator(".first-project img").evaluate(el => el.naturalWidth > 0 && el.getBoundingClientRect().bottom <= document.querySelector(".first-project-button").getBoundingClientRect().top),true);
+  assert.deepEqual(await page.locator(".first-project :is(h1, p, button)").evaluateAll(
+    nodes => nodes.map(el => getComputedStyle(el).fontSize)
+  ), ["16px", "13px", "14px"]);
   await shot("home");
   await page.setViewportSize(phone);
   await shot("home-mobile");
@@ -157,6 +182,7 @@ try {
   await shot("dashboard");
   await page.locator(".report-fold > summary").click();
   await visible(".report-fold .heading");
+  await checkTypeScale("dashboard report");
   await page.locator(".report-fold > summary").click();
   await page.locator(".overview-milestones button").first().click();
   await visible(".record-table .ticket-name");
@@ -199,6 +225,7 @@ try {
   await page.keyboard.press("Escape");
   await button("編輯文件").click();
   await visible(".inline-record");
+  await checkTypeScale("document editor");
   await nav("角色");
   await visible(".directory-card");
   await shot("roles");
@@ -259,6 +286,7 @@ try {
   await visible(".portfolio .v5-kpis");
   await page.locator(".portfolio .report-fold summary").first().click();
   await visible(".portfolio .report-fold .v5-row");
+  await checkTypeScale("portfolio report");
   assert.deepEqual(errors, []);
 } catch(error) {
   console.log((await page.locator("body").innerText()).slice(0,480),errors);

@@ -44,7 +44,7 @@
 .brand-fold i:nth-child(3) { background: #c2bbe7; }
 .topbar { border: 0; background: rgb(255 255 255 / 94%); }
 #page { max-width: 1360px; padding-top: 20px; }
-.heading h1 { font-size: 1.75rem; line-height: 1.2143; font-weight: 600; letter-spacing: -.035em; }
+.heading h1 { font-size: var(--type-title); line-height: 1.2143; font-weight: 600; letter-spacing: -.035em; }
 .heading { margin-bottom: 28px; }
 .mantine-Input-input { border-color: var(--input-edge); border-radius: 4px; }
 .shell .record-search .mantine-Input-input,

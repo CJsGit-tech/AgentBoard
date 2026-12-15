@@ -1,6 +1,6 @@
 /* The default glance is a five-column list. Details and evidence are opt-in. */
 .ticket-surface .heading { align-items: center; margin-bottom: 26px; }
-.ticket-surface .heading h1 { font-size: clamp(26px, 2.5vw, 32px); line-height: 1.25; font-weight: 700; }
+.ticket-surface .heading h1 { font-size: var(--type-title); line-height: 1.25; font-weight: 700; }
 .ticket-surface .work-tools { gap: 12px; margin-bottom: 22px; }
 .ticket-surface .work-modes { gap: 2px; padding: 3px; border-radius: 13px; background: #e6edf8; }
 .ticket-surface .work-mode {
@@ -61,7 +61,7 @@
   .ticket-surface .record-table td:nth-child(2) { width: 33%; }
 }
 .ticket-surface .record-table td:nth-child(5) { white-space: nowrap; }
-.ticket-surface .ticket-name { font-weight: 550; font-size: 15px; color: #101928; line-height: 1.48; }
+.ticket-surface .ticket-name { font-weight: 550; font-size: var(--type-body); color: #101928; line-height: 1.48; }
 .ticket-surface button.ticket-name:hover { color: #0564dc; }
 .ticket-surface .record-table .row:hover, .ticket-surface .record-table .row:focus-within { background: #f5f9ff; }
 .ticket-surface .ticket-card-owner { max-width: 100%; font-size: 14px; font-weight: 500; overflow-wrap: anywhere; }
@@ -78,8 +78,8 @@
 .ticket-overview .work-margin { padding: 20px; background: white; border-radius: 16px; }
 .ticket-start { display: grid; justify-items: center; padding: clamp(60px, 18vh, 170px) 16px; gap: 10px; text-align: center; }
 .ticket-start .icon { width: 36px; height: 36px; color: var(--signal); margin-bottom: 4px; }
-.ticket-start h2 { font-size: 21px; font-weight: 650; margin: 0; }
-.ticket-start p { margin: 0; font-size: 15px; color: var(--muted); }
+.ticket-start h2 { font-size: var(--type-section); font-weight: 650; margin: 0; }
+.ticket-start p { margin: 0; font-size: var(--type-body); color: var(--muted); }
 .ticket-surface .board { gap: 12px; }
 .ticket-surface .board .lane { padding: 9px; background: #e8eff9; border-radius: 18px; transition: background-color .15s; }
 .ticket-surface .board .lane[data-drop=true] { outline: 0; background: #d2e6ff; }
@@ -127,25 +127,25 @@
   .ticket-surface .board .lane .tile:hover { transform: none; }
 }
 @media(min-width:1100px) {
-  .ticket-surface { --list-type:clamp(15px,1.18vw,19px); --tool-size:clamp(42px,3.32vw,52px); }
-  .ticket-surface .work-tools { margin-bottom:clamp(20px,2.1vw,32px); }
+  .ticket-surface { --list-type:var(--type-control); --tool-size:40px; }
+  .ticket-surface .work-tools { margin-bottom:18px; }
   .ticket-surface .work-modes { padding:4px; border-radius:16px; }
   .ticket-surface .work-mode { font-size:var(--list-type); min-width:5.5em; min-height:calc(var(--tool-size) - 8px); border-radius:12px; }
-  .ticket-surface .record-search { width:clamp(260px,29vw,460px); }
+  .ticket-surface .record-search { width:clamp(260px,25vw,360px); }
   .ticket-surface .work-utilities { gap:16px; }
   .ticket-surface .utility { padding-inline:1em; gap:.55em; }
   body .ticket-surface .record-search .mantine-Input-input, .ticket-surface .utility {
-    height:var(--tool-size); font-size:var(--list-type); border-radius:15px;
+    height:var(--tool-size); font-size:var(--list-type); border-radius:12px;
   }
-  .ticket-surface .work-utilities .icon { width:22px; height:22px; }
+  .ticket-surface .work-utilities .icon { width:18px; height:18px; }
   .ticket-surface .record-search .mantine-Input-section { width:46px; }
   .ticket-surface .record-search input { padding-inline-start:46px; }
-  .ticket-surface .record-table :is(th,td):not(.row-group) { font-size:var(--list-type); padding-block:clamp(13px,1.05vw,17px); }
-  .ticket-surface .record-table .ticket-name { font-size:clamp(16px,1.28vw,20px); font-weight:520; }
-  .ticket-surface .ticket-number { font-size:clamp(13px,.96vw,15px); }
+  .ticket-surface .record-table :is(th,td):not(.row-group) { font-size:var(--list-type); padding-block:12px; }
+  .ticket-surface .record-table .ticket-name { font-size:var(--type-body); font-weight:520; }
+  .ticket-surface .ticket-number { font-size:var(--type-note); }
   .ticket-surface .ticket-card-owner { font-size:var(--list-type); }
   .ticket-surface .ticket-card-owner__badge { width:1.9em; height:1.9em; font-size:.92em; }
-  .ticket-surface .tag { font-size:clamp(14px,1.05vw,16px); min-height:1.9em; padding-inline:.75em; }
-  .ticket-surface .board .lane .tile .ticket-name, .ticket-surface .board .lane .row-group-label {font-size:16px;}
-  .ticket-surface .ticket-overview summary { font-size:16px; }
+  .ticket-surface .tag { font-size:var(--type-note); min-height:1.9em; padding-inline:.75em; }
+  .ticket-surface .board .lane .tile .ticket-name, .ticket-surface .board .lane .row-group-label {font-size:var(--type-body);}
+  .ticket-surface .ticket-overview summary { font-size:var(--type-body); }
 }

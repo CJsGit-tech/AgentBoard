@@ -81,8 +81,8 @@
 .bi-gauge.is-violet .bi-gauge__track { stroke: var(--track-violet); } .bi-gauge.is-violet .bi-gauge__fill { stroke: var(--c-s1); }
 .bi-gauge.is-neutral .bi-gauge__track { stroke: var(--track-neutral); }
 .bi-gauge__target { stroke: var(--ink); stroke-width: 2; stroke-linecap: round; }
-.bi-gauge__value { font: 650 28px Inter, sans-serif; fill: var(--ink); font-variant-numeric: tabular-nums; }
-.bi-gauge__unit { font-size: 15px; font-weight: 600; fill: var(--muted); }
+.bi-gauge__value { font: 650 var(--type-title) Inter, sans-serif; fill: var(--ink); font-variant-numeric: tabular-nums; }
+.bi-gauge__unit { font-size: var(--type-body); font-weight: 600; fill: var(--muted); }
 .bi-vs { font-size: 12px; font-weight: 600; }
 .bi-vs.is-good { color: var(--teal); } .bi-vs.is-warn { color: var(--amber-ink); } .bi-vs.is-none { color: var(--muted); font-weight: 500; }
 .bi-vs__t { font-weight: 500; color: var(--muted); }

@@ -7,7 +7,7 @@
   margin-inline: auto;
   padding-bottom: 56px;
   color: var(--qa-ink);
-  font-size: 15px;
+  font-size: var(--type-body);
   line-height: 1.5;
   overflow-wrap: anywhere;
   container: review / inline-size;
@@ -20,9 +20,9 @@
 }
 .qa header, .qa-line, .qa-history { justify-content: space-between; }
 .qa header { margin-bottom: 24px; }
-.qa h1 { font: 700 32px/1.2 var(--ui); letter-spacing: -.025em; margin: 0; }
-.qa h2, .qa h3 { margin: 0; font: 650 20px/1.35 var(--ui); color: var(--qa-ink); }
-.qa h3 { font-size: 16px; }
+.qa h1 { font: 700 var(--type-title)/1.2 var(--ui); letter-spacing: -.025em; margin: 0; }
+.qa h2, .qa h3 { margin: 0; font: 650 var(--type-section)/1.35 var(--ui); color: var(--qa-ink); }
+.qa h3 { font-size: var(--type-body); }
 .qa p { color: var(--qa-muted); margin: 6px 0; font-size: 14px; }
 .qa fieldset { border: none; margin: 0; min-width: 0; padding: 0; }
 .qa button {
@@ -85,7 +85,7 @@
 }
 .qa-disclosure[open] > summary::after { transform: rotate(135deg); }
 .qa-disclosure > summary:hover { color: #005fcf; }
-.qa-prep[open] > summary { font-size: 20px; padding-bottom: 4px; }
+.qa-prep[open] > summary { font-size: var(--type-section); padding-bottom: 4px; }
 .qa-requirements button { margin: 10px 8px 4px 0; }
 .qa-feature button.qa-link { padding-left: 0; }
 .qa-feature p { margin: 0 0 8px; }
@@ -120,12 +120,12 @@
   padding: 10px 12px;
   border: none;
   border-radius: 10px;
-  font: 450 15px/1.45 var(--ui);
+  font: 450 var(--type-body)/1.45 var(--ui);
   transition: background-color .16s, box-shadow .16s;
 }
 .qa textarea { min-height: 96px; resize: vertical; }
 .qa select { cursor: pointer; }
-.qa form label:has(input[type="checkbox"]) { display: flex; align-items: center; gap: 12px; font-size: 15px; cursor: pointer; font-weight: 500; margin-block: 0; padding-block: 9px; }
+.qa form label:has(input[type="checkbox"]) { display: flex; align-items: center; gap: 12px; font-size: var(--type-body); cursor: pointer; font-weight: 500; margin-block: 0; padding-block: 9px; }
 .qa input[type="checkbox"] { accent-color: var(--qa-blue); width: 20px; height: 20px; margin: 0; flex: none; cursor: pointer; }
 .qa :is(input:not([type="checkbox"]), select, textarea):focus { outline: none; box-shadow: inset 0 -2px var(--qa-blue); background-color: #eaf2ff; }
 .qa :is(button, summary):focus-visible { outline: none; box-shadow: inset 0 -2px #004dae; }
@@ -137,7 +137,7 @@
   .qa-row .qa-actions > button { flex: 1; }
 }
 @container review (max-width: 540px) {
-  .qa h1 { font-size: 26px; }
+  .qa h1 { font-size: var(--type-title); }
   .qa header { margin-bottom: 18px; }
   .qa button { min-height: 42px; }
   .qa button.primary { padding-inline: 12px; }

@@ -3,10 +3,10 @@
 .folders .folder:hover, .folders .folder:focus-within { filter: none; transform: translateY(-2px); border-color: var(--signal-line); box-shadow: 0 7px 24px rgb(36 39 36 / 4%); }
 .folders .folder-tab { position: static; clip-path: none; height: auto; max-width: none; padding: 14px 16px 0; background: transparent; border-radius: 0; font-size: 12px; white-space: normal; }
 .folders .folder-body { padding: 14px 16px 0; border-radius: 0; background: transparent; }
-.folders .folder h2 { font-size: 19px; }
+.folders .folder h2 { font-size: var(--type-section); }
 .folders .folder-description { margin-block: 8px 12px; font-size: 13px; }
 .folders .folder-metric { flex-wrap: wrap; padding-block-start: 0; margin-block: auto 10px; }
-.folders .folder-metric b { font-size: 22px; }
+.folders .folder-metric b { font-size: var(--type-section); }
 .folders .folder-metric span { font-size: 12px; }
 .folders .folder-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 14px -16px 0; }
 .folders .folder-facts div { padding: 10px 16px 14px; border: 0; }

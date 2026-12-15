@@ -436,6 +436,19 @@ export default function App() {
       <div className="canvas-viewer-message"><p>{error || t("This canvas is unavailable.")}</p>
         <a href={requestedProject ? `#project/${encodeURIComponent(requestedProject)}/canvas` : "#projects"}>{t(requestedProject ? "Back to canvases" : "Back to projects")}</a></div>;
   }
+  const languagePicker = (
+    <label className="language-picker">
+      <span className={isNarrow ? "sr-only" : undefined}>{t("Language")}</span>
+      <select value={language} onChange={event => {
+        const next = event.currentTarget.value as Locale;
+        setLocale(next);
+        changeLanguage(next);
+      }}>
+        {Object.entries(i18nConfig.supported).map(([code, name]) =>
+          <option key={code} value={code} lang={code}>{name}</option>)}
+      </select>
+    </label>
+  );
   return (
     <div className="shell">
       <a className="skip-content" href="#main-content" onClick={event => { event.preventDefault(); document.getElementById("main-content")?.focus(); }}>{t("Skip to content")}</a>
@@ -455,6 +468,7 @@ export default function App() {
           {activeProject ? <><b>{activeProject.name}</b><span aria-hidden="true"> / </span></> : null}
           <span>{section}</span>
         </span>
+        {isNarrow && languagePicker}
       </div>
       {mobileOpen && <button type="button" className="sidebar-scrim" aria-label={t("Close navigation menu")} onClick={() => setMobileOpen(false)} />}
       <aside
@@ -501,17 +515,6 @@ export default function App() {
           ))}
           <small>{t("Help")}</small>
           <button ref={guideButton} className={guide ? "active" : ""} aria-current={guide ? "page" : undefined} onClick={() => { setMobileOpen(false); showGuide(true); }}><Icon page="file" />{t("AgentBuild guide")}</button>
-          <label className="language-picker">
-            {t("Language")}
-            <select value={language} onChange={event => {
-              const next = event.currentTarget.value as Locale;
-              setLocale(next);
-              changeLanguage(next);
-            }}>
-              {Object.entries(i18nConfig.supported).map(([code, name]) =>
-                <option key={code} value={code} lang={code}>{name}</option>)}
-            </select>
-          </label>
         </nav>
       </aside>
       <main id="main-content" tabIndex={-1} aria-label={section} aria-hidden={isNarrow && mobileOpen}>
@@ -521,6 +524,7 @@ export default function App() {
             {activeProject && <li><span title={activeProject.name}>{activeProject.name}</span></li>}
             <li aria-current="page"><strong>{section}</strong></li>
           </ol>
+          {!isNarrow && languagePicker}
         </header>
         <div id="page">
           {page !== "qa" && page !== "canvas" && page !== "design" && page !== "projects" && page !== "portfolio" && page !== "dashboard" && page !== "tickets" && <div className="heading">

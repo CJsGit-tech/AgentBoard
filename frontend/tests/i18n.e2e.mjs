@@ -18,11 +18,19 @@ const name = "V2 語言測試 " + randomUUID();
 const button = (name) => page.getByRole("button", { name, exact: true });
 const text = (name) => page.getByText(name, { exact: true }).first().waitFor();
 const language = page.locator(".language-picker select");
+async function checkPicker(bar) {
+  await page.locator(bar + " .language-picker select").waitFor();
+  assert.equal(await language.count(), 1);
+  const box = await language.boundingBox();
+  const gap = page.viewportSize().width - box.x - box.width;
+  assert.ok(box.y >= 0 && box.y < 25 && gap >= 0 && gap <= 64);
+}
 const headers = { "X-AgentBoard-UI": "1" };
 let id;
 try {
   await page.goto(base + "#projects");
   await text("New project");
+  await checkPicker(".topbar");
   await language.selectOption("zh-TW");
   await text("新增專案");
   assert.equal(await page.locator("html").getAttribute("lang"), "zh-TW");
@@ -66,9 +74,9 @@ try {
   await text("Open the product");
   assert.equal(await language.inputValue(), "en");
   await page.setViewportSize({ width: 390, height: 844 });
-  await button("Open navigation menu").click();
+  await checkPicker(".mobilebar");
   await language.selectOption("zh-TW");
-  await page.locator(".sidebar-close").click();
+  if (process.env.PICKER_SHOT) await page.screenshot({ path: process.env.PICKER_SHOT, animations: "disabled" });
   await text("開啟產品");
   assert.equal(
     await page.evaluate(

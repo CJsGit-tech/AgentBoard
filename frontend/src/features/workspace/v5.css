@@ -230,16 +230,16 @@ button.run-ticket-chip:hover { background: var(--tint-violet); color: var(--sign
 .milestone-median { color: var(--muted); font-size: 12px; }
 .cv-note { margin: 0; font-size: 11.5px; color: var(--muted); }
 
-.sidebar .language-picker {
+.language-picker {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  padding: 4px 8px;
+  flex: none;
+  margin-inline-start: auto;
+  gap: 8px;
   color: var(--muted);
   font-size: 12px;
 }
-.sidebar .language-picker select {
+.language-picker select {
   width: auto;
   min-height: 32px;
   font: inherit;
@@ -250,4 +250,6 @@ button.run-ticket-chip:hover { background: var(--tint-violet); color: var(--sign
   padding-inline: 6px;
   cursor: pointer;
 }
+.mobilebar .language-picker select { min-height: 40px; }
+.topbar .breadcrumb li > span { overflow: hidden; text-overflow: ellipsis; }
 :lang(zh-TW) :is(h1,h2,h3,.overline) { letter-spacing: normal; }

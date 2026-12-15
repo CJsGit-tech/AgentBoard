@@ -36,7 +36,7 @@
     if (root) return root;
     var style = document.createElement("style");
     style.textContent = "html,body{margin:0;height:100%}#ab-root{min-height:100%}" +
-      "[data-component].ab-hl{outline:2px solid #2448cc;outline-offset:3px}" +
+      "[data-component].ab-hl{box-shadow:0 2px 0 #0963da}" +
       "[data-component]{cursor:pointer}";
     document.head.appendChild(style);
     root = document.getElementById("ab-root");

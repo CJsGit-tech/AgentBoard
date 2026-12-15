@@ -13,6 +13,7 @@ import {
   Drawer,
   Group,
   Menu,
+  Modal,
   NativeSelect,
   MultiSelect,
   Stack,
@@ -34,6 +35,7 @@ import { ProjectDeletion } from "./ProjectDeletion";
 import { RunReport } from "./features/monitoring/RunReport";
 import { describeWithHelp, InfoHelp } from "./features/help/InfoHelp";
 import "./features/forms/actions.css";
+import "./features/forms/editor.css";
 import { SubmissionGate } from "./formActions";
 import {
   type Workspace,
@@ -71,6 +73,31 @@ function NumberField({ label, unit, min, max, step, value, onChange }: { label: 
     <span className="kpi-target__input"><input type="number" required inputMode="decimal" min={min} max={max} step={step} value={value} onChange={e => onChange(e.currentTarget.value)} /><small>{t(unit)}</small></span>
   </label>;
 }
+function EditorSection({ label, children, settings }: { label: string; children: ReactNode; settings?: boolean }) {
+  return (
+    <details className="editor-section">
+      <summary>
+        {settings && <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
+          <path d="M3 6h3m5 0h10M3 12h10m5 0h3M3 18h4m5 0h9"/>
+          <circle cx="8.5" cy="6" r="2.25"/><circle cx="15.5" cy="12" r="2.25"/><circle cx="9.5" cy="18" r="2.25"/>
+        </svg>}
+        {label}
+        <svg className="editor-disclosure" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m7.5 5 5 5-5 5"/></svg>
+      </summary>
+      <Stack gap="sm">{children}</Stack>
+    </details>
+  );
+}
+
+// Keep native validation reachable even when an edited section has been folded.
+function revealInvalid(event: FormEvent<HTMLFormElement>) {
+  let section = (event.target as HTMLElement).closest("details");
+  while (section) {
+    section.open = true;
+    section = section.parentElement?.closest("details") ?? null;
+  }
+}
+
 const pendingDrafts = new Map<string, {initial:Draft;draft:Draft}>();
 function fields(
   kind: Kind,
@@ -149,6 +176,7 @@ export function RecordEditor({
   inline = false,
 }: Props) {
   const { kind: k, row } = editor;
+  const creatingProject = k === "projects" && !row;
   const sourceInputId = useId(), sourceHelpId = useId();
   const opener=useRef(document.activeElement as HTMLElement|null);
   function close(){
@@ -322,6 +350,7 @@ export function RecordEditor({
   ) {
     const props = {
       label: t(label),
+      "data-autofocus": !row && key === "name" ? true : undefined,
       required,
       value: current(key),
       onChange: (
@@ -329,7 +358,7 @@ export function RecordEditor({
       ) => set(key, e.currentTarget.value),
     };
     return multiline ? (
-      <Textarea {...props} autosize minRows={3} maxRows={14} />
+      <Textarea {...props} autosize minRows={creatingProject ? 2 : 3} maxRows={14} />
     ) : (
       <TextInput {...props} />
     );
@@ -383,12 +412,60 @@ export function RecordEditor({
     const ticket = db.tickets.find((t) => t.id === row.ticket);
     if (ticket) links.push({ kind: "tickets", row: ticket, label: "Ticket" });
   }
+  const actions = (
+    <div ref={actionBar} className="record-actionbar">
+      <Button type="button" variant="default" onClick={() => leave(close)} disabled={busy&&!repairable}>{t(repairable ? "Close editor" : "Cancel")}</Button>
+        {row && <Menu position="bottom-end"><Menu.Target><Button ref={deleteButton} type="button" variant="default" disabled={busy}>{t("More actions")}</Button></Menu.Target><Menu.Dropdown>
+          <Menu.Item
+            type="button"
+            color="red"
+            disabled={busy || stale || lockedMilestone}
+            onClick={() => {
+              if (k === "projects") {
+                setConfirmProjectDeletion(true);
+                return;
+              }
+              if (k === 'documents' && currentReview(db, row.id)?.operation !== 'Delete') {
+                void operations.run({resources,label:t("Requesting removal review"),completed:t("Review requested"),
+                  write:()=>request('reviews/start/documents/'+row.id,'POST',{revision:row.revision,operation:'Delete',request:'Remove '+row.name+' from the project requirements.'}),
+                  reconcile:async()=>{const data=await request<Workspace>(workspacePath(p));if(!data.reviews.some(v=>v.subject===row.id&&!v.superseded&&v.operation==='Delete'))throw Error(t('Review not confirmed'));},
+                  sync:()=>refresh(data=>data.reviews.some(v=>v.subject===row.id&&!v.superseded&&v.operation==='Delete')),
+                  confirmed:()=>setError(t('Ask your agent to check the linked documents before removal. Findings and your scope decision are logged in Runs & activity.'))
+                }).catch(err=>setError(errorText(err)));
+                return;
+              }
+              void execute(() =>
+                request(
+                  k +
+                    "/" +
+                    encodeURIComponent(row.id) +
+                    "?revision=" +
+                    row.revision,
+                  "DELETE",
+                ), "delete",
+              );
+            }}
+          >
+            {t(k === "projects" ? "Delete project" : "Delete")}
+          </Menu.Item>
+        </Menu.Dropdown></Menu>}
+        <Button
+          className="save"
+          type="submit"
+          loading={busy}
+          disabled={waitingForProject || busy || stale}
+        >
+          {k === "runs" ? t("Save report") : t("Save {kind}", { kind: t(single[k]) })}
+        </Button>
+    </div>
+  );
   const showHistory = panel === "History" || (existingRun && panel === "Summary");
   const history = useActivityPage(row && showHistory ? (k === "projects" ? row.id : row.project) : undefined,
     {record: row?.id || "", action: panel === "Summary" ? "Created" : ""}, db.activity_count);
   return (
     <RecordSurface
       inline={inline}
+      sheet={creatingProject}
       opened
       onClose={() => {
         if (confirmProjectDeletion) {
@@ -401,10 +478,10 @@ export function RecordEditor({
       position="right"
       size={existingTicket ? "min(560px, 100vw)" : "min(490px, 95vw)"}
       withOverlay={!existingTicket}
-      classNames={existingTicket ? { content: "ticket-panel" } : undefined}
+      classNames={{content: existingTicket ? "ticket-panel editor-surface" : "editor-surface"}}
       padding="lg"
       closeButtonProps={{ "aria-label": t("Close editor") }}
-      overlayProps={{ opacity: 0.6 }}
+      overlayProps={{ backgroundOpacity: 0.16, color: "#243b62", blur: 4 }}
     >
       {!inline && <OperationFeedback />}
       {waitingForProject && !related.error && <p role="status">{t("Loading project details…")}</p>}
@@ -422,7 +499,7 @@ export function RecordEditor({
       /> : <>
       {row && k === "tickets" && panel === "Details" && <TicketSummary db={db} ticket={row} status/>}
       {discard && (
-        <Alert color="yellow" title={t("Discard your unsaved changes?")} mb="md">
+        <Alert role="alert" color="yellow" title={t("Discard your unsaved changes?")} mb="md">
           <Group>
             <Button size="xs" onClick={() => { setDiscard(null); requestAnimationFrame(() => editedField.current?.focus()); }}>
               {t("Keep editing")}
@@ -477,57 +554,12 @@ export function RecordEditor({
           </Button>
         </>
       ) : (
-        <form ref={recordForm} data-record-form onSubmit={submit} onFocusCapture={event=>{if((event.target as HTMLElement).matches("input,textarea,select,[contenteditable]"))editedField.current=event.target as HTMLElement;}}>
-          <div ref={actionBar} className="record-actionbar">
-            <Button type="button" variant="default" onClick={() => leave(close)} disabled={busy&&!repairable}>{t(repairable ? "Close editor" : "Cancel")}</Button>
-              {row && <Menu position="bottom-end"><Menu.Target><Button type="button" variant="default" disabled={busy}>{t("More actions")}</Button></Menu.Target><Menu.Dropdown>
-                <Menu.Item
-                  ref={k === "projects" ? deleteButton : undefined}
-                  type="button"
-                  color="red"
-                  disabled={busy || stale || lockedMilestone}
-                  onClick={() => {
-                    if (k === "projects") {
-                      setConfirmProjectDeletion(true);
-                      return;
-                    }
-                    if (k === 'documents' && currentReview(db, row.id)?.operation !== 'Delete') {
-                      void operations.run({resources,label:t("Requesting removal review"),completed:t("Review requested"),
-                        write:()=>request('reviews/start/documents/'+row.id,'POST',{revision:row.revision,operation:'Delete',request:'Remove '+row.name+' from the project requirements.'}),
-                        reconcile:async()=>{const data=await request<Workspace>(workspacePath(p));if(!data.reviews.some(v=>v.subject===row.id&&!v.superseded&&v.operation==='Delete'))throw Error(t('Review not confirmed'));},
-                        sync:()=>refresh(data=>data.reviews.some(v=>v.subject===row.id&&!v.superseded&&v.operation==='Delete')),
-                        confirmed:()=>setError(t('Ask your agent to check the linked documents before removal. Findings and your scope decision are logged in Runs & activity.'))
-                      }).catch(err=>setError(errorText(err)));
-                      return;
-                    }
-                    void execute(() =>
-                      request(
-                        k +
-                          "/" +
-                          encodeURIComponent(row.id) +
-                          "?revision=" +
-                          row.revision,
-                        "DELETE",
-                      ), "delete",
-                    );
-                  }}
-                >
-                  {t(k === "projects" ? "Delete project" : "Delete")}
-                </Menu.Item>
-              </Menu.Dropdown></Menu>}
-              <Button
-                className="save"
-                type="submit"
-                loading={busy}
-                disabled={waitingForProject || busy || stale}
-              >
-                {k === "runs" ? t("Save report") : t("Save {kind}", { kind: t(single[k]) })}
-              </Button>
-          </div>
+        <form ref={recordForm} data-record-form onInvalidCapture={revealInvalid} onSubmit={submit} onFocusCapture={event=>{if((event.target as HTMLElement).matches("input,textarea,select,[contenteditable]"))editedField.current=event.target as HTMLElement;}}>
+          {!creatingProject && actions}
           <fieldset aria-busy={busy} disabled={busy} style={{border:0,padding:0,margin:0,minWidth:0}}>
           <legend className="sr-only">{t("Record fields")}</legend><Stack gap="sm">
             {k !== "projects" &&
-              (row ? (
+              (row || (p === scope && projectOptions.length === 1 && projectOptions[0].id === p) ? (
                 <small>{t("Project")} · {nameOf(db, "projects", p)}</small>
               ) : (
                 <NativeSelect
@@ -560,35 +592,28 @@ export function RecordEditor({
                   data={options(projectOptions)}
                 />
               ))}
-            {row && (k === "tickets" || k === "documents") && (
-              <Stack gap={2}>
-                <small>{t("Created at")} · {stamp(row.created_at)}</small>
-                <small>{t("Updated at")} · {stamp(row.updated_at)}</small>
-                <small>{row.latest_edit_role ? t("Latest edit role") : t("Latest editor")} · {latestEditor(row)}</small>
-              </Stack>
-            )}
             {input("name", "Name", false, true)}
             {k === "documents" && select("document_type", "Document type", documentTypes)}
-            {k === "tickets" && select("work_type", "Ticket type", workTypes)}
-            {"tags" in draft && (availableTags.length || draft.tags.length) ? (
-              <MultiSelect label={t("Managed tags")} searchable data={[...new Set([...availableTags, ...(draft.tags as string[])])]}
-                value={draft.tags as string[]} onChange={v => set("tags", v)} />
-            ) : null}
-            {row && <a href={`#${k}/${row.id}`}>{t("Record link")}</a>}
-            {k === "projects" && input("checkout_path", "Local checkout path (optional)")}
-            {k === "projects" && <fieldset className="kpi-targets">
-              <legend>{t("Dashboard targets")}</legend>
-              <p className="kpi-targets__hint">{t("The scorecard compares this project with these targets. Defaults: 100%, 90%, 95% and 4 hours.")}</p>
-              <div className="kpi-targets__grid">{KPI_TARGETS.map(t => <NumberField key={t.key} label={t.label} unit={t.unit} min={t.min} max={t.max} step={t.step}
-                value={current(t.key)} onChange={value => set(t.key, value)} />)}</div>
-            </fieldset>}
+            {k === "tickets" && row && select("work_type", "Ticket type", workTypes)}
             {"description" in draft &&
               input("description", "Description", true)}
+            {k === "projects" && <EditorSection settings label={t("Advanced settings")}>
+              {input("checkout_path", "Local checkout path (optional)")}
+              <fieldset className="kpi-targets">
+                <legend>{t("Dashboard targets")}</legend>
+                <p className="kpi-targets__hint">{t("The scorecard compares this project with these targets. Defaults: 100%, 90%, 95% and 4 hours.")}</p>
+                <div className="kpi-targets__grid">{KPI_TARGETS.map(t => <NumberField key={t.key} label={t.label} unit={t.unit} min={t.min} max={t.max} step={t.step}
+                  value={current(t.key)} onChange={value => set(t.key, value)} />)}</div>
+              </fieldset>
+            </EditorSection>}
             {k === "roles" &&
-              <>{input("instructions", "Reusable instructions", true)}{input("skills", "Skills (one per line)", true)}</>}
+              <>
+                {input("instructions", "Reusable instructions", true)}
+                <EditorSection label={t("Allowed skills")}>
+                  {input("skills", "Skills (one per line)", true)}
+                </EditorSection>
+              </>}
             {k === "documents" && <RichTextEditor disabled={busy} value={current("content")} onChange={value=>set("content",value)} render={text=><Markdown text={text} graphs={false}/>} invalid={!!error&&!current("content").trim()}/>}
-            {k === 'documents' && <div><div className="field-info"><label htmlFor={sourceInputId}>{t("Source documents")}</label><InfoHelp label={t("source documents")} id={sourceHelpId}>{t("Changes to these documents trigger an impact review.")}</InfoHelp></div><MultiSelect id={sourceInputId} ref={describeWithHelp(sourceHelpId)} searchable
-              data={choices('documents').filter(doc => doc.value !== row?.id)} value={draft.source_documents as string[]} onChange={value => set('source_documents', value)} /></div>}
             {k === "tickets" && (
               <>
                 <NativeSelect label={t("Milestone")} required={!row} disabled={lockedMilestone}
@@ -596,24 +621,35 @@ export function RecordEditor({
                     !row && !choices("milestones").length ? t("Create a milestone before adding a ticket.") : undefined}
                   value={current("milestone")} onChange={e => set("milestone", e.currentTarget.value)}
                   data={[{ value: "", label: row ? t("Unassigned") : t("Choose a milestone") }, ...choices("milestones")]} />
-                {select("status", "Status", statuses)}
-                {select("execution_role", "Execution role", [{ value: "", label: "Unspecified" }, "FE", "BE"])}
-                {input("outcome", "Outcome (one sentence people read)")}
-                <Textarea label={t("Check it (one step per line)")} autosize minRows={2} maxRows={10}
-                  value={(draft.check as string[]).join("\n")}
-                  onChange={(e) => set("check", e.currentTarget.value.split("\n"))} />
-                {input("run", "Test command")}
-                {select("role", "Assigned role", [
-                  { value: "", label: "Unassigned" },
-                  ...choices("roles"),
-                ])}
-                <TextInput
-                  label={t("Due date")}
-                  type="date"
-                  value={current("due")}
-                  onChange={(e) => set("due", e.currentTarget.value)}
-                />
-                {choices("documents").length ? relations.map(({ field, label }) => (
+                {row ? <>
+                  {select("status", "Status", statuses)}
+                  {input("outcome", "Outcome (one sentence people read)")}
+                </> : <EditorSection label={t("Type, status and outcome")}>
+                  {select("work_type", "Ticket type", workTypes)}
+                  {select("status", "Status", statuses)}
+                  {input("outcome", "Outcome (one sentence people read)")}
+                </EditorSection>}
+                <EditorSection label={t("Assignment and schedule")}>
+                  {select("role", "Assigned role", [
+                    { value: "", label: "Unassigned" },
+                    ...choices("roles"),
+                  ])}
+                  <TextInput
+                    label={t("Due date")}
+                    type="date"
+                    value={current("due")}
+                    onChange={(e) => set("due", e.currentTarget.value)}
+                  />
+                  {select("execution_role", "Execution role", [{ value: "", label: "Unspecified" }, "FE", "BE"])}
+                </EditorSection>
+                <EditorSection label={t("Test steps and command")}>
+                  <Textarea label={t("Check it (one step per line)")} autosize minRows={2} maxRows={10}
+                    value={(draft.check as string[]).join("\n")}
+                    onChange={(e) => set("check", e.currentTarget.value.split("\n"))} />
+                  {input("run", "Test command")}
+                </EditorSection>
+                {choices("documents").length > 0 && <EditorSection label={t("Linked documents")}>
+                  {relations.map(({ field, label }) => (
                   <Checkbox.Group
                     key={field}
                     label={t(label + " documents")}
@@ -627,7 +663,8 @@ export function RecordEditor({
                       ))}
                     </Stack>
                   </Checkbox.Group>
-                )) : <small>{t("No documents in this project.")}</small>}
+                ))}
+                </EditorSection>}
                 <CriteriaEditor documents={db.documents.filter(document => document.project === p)}
                   outputIds={draft.output_documents as string[]} value={draft.criteria as TicketCriterion[]} onChange={value => set("criteria", value)} />
               </>
@@ -651,20 +688,40 @@ export function RecordEditor({
                 )}
               </>
             )}
-            {(k === "tickets" || k === "documents") && choices("roles").length > 0 && (
-              <NativeSelect
-                label={t("Edit as role")}
-                value={editorRole}
-                onChange={(e) => setEditorRole(e.currentTarget.value)}
-                data={[{ value: "", label: t("No project role") }, ...choices("roles")]}
-              />
+            {(row || ("tags" in draft && (draft.tags.length > 0 || availableTags.length > 0)) || (k === "documents" && (choices("documents").length > 0 || choices("roles").length > 0)) ||
+              (k === "tickets" && choices("roles").length > 0)) && (
+              <EditorSection label={t(k === "documents" ? "Sources and details" : "Record details")}>
+                {row && (k === "tickets" || k === "documents") && (
+                  <Stack gap={2}>
+                    <small>{t("Created at")} · {stamp(row.created_at)}</small>
+                    <small>{t("Updated at")} · {stamp(row.updated_at)}</small>
+                    <small>{row.latest_edit_role ? t("Latest edit role") : t("Latest editor")} · {latestEditor(row)}</small>
+                  </Stack>
+                )}
+                {k === 'documents' && <div><div className="field-info"><label htmlFor={sourceInputId}>{t("Source documents")}</label><InfoHelp label={t("source documents")} id={sourceHelpId}>{t("Changes to these documents trigger an impact review.")}</InfoHelp></div><MultiSelect id={sourceInputId} ref={describeWithHelp(sourceHelpId)} searchable
+                  data={choices('documents').filter(doc => doc.value !== row?.id)} value={draft.source_documents as string[]} onChange={value => set('source_documents', value)} /></div>}
+                {"tags" in draft && (availableTags.length || draft.tags.length) ? (
+                  <MultiSelect label={t("Managed tags")} searchable data={[...new Set([...availableTags, ...(draft.tags as string[])])]}
+                    value={draft.tags as string[]} onChange={v => set("tags", v)} />
+                ) : null}
+                {row && <a href={`#${k}/${row.id}`}>{t("Record link")}</a>}
+                {(k === "tickets" || k === "documents") && choices("roles").length > 0 && (
+                  <NativeSelect
+                    label={t("Edit as role")}
+                    value={editorRole}
+                    onChange={(e) => setEditorRole(e.currentTarget.value)}
+                    data={[{ value: "", label: t("No project role") }, ...choices("roles")]}
+                  />
+                )}
+              </EditorSection>
             )}
-
           </Stack>
           </fieldset>
+          {creatingProject && actions}
         </form>
       )}
-      {k === "projects" && row && !waitingForProject && <ProjectResources db={db} project={row.id}/>}
+      {k === "projects" && row && !waitingForProject &&
+        <EditorSection label={t("Project resources")}><ProjectResources db={db} project={row.id}/></EditorSection>}
       </Tabs.Panel>
       {row && <>
         <Tabs.Panel value="Links">
@@ -699,6 +756,25 @@ export function RecordEditor({
   );
 }
 
-function RecordSurface({inline,children,...props}:React.ComponentProps<typeof Drawer>&{inline?:boolean}) {
- return inline ? <section className="inline-record" aria-label={String(props.title || t("Record editor"))}>{children}</section> : <Drawer {...props}>{children}</Drawer>;
+function RecordSurface({ inline, sheet, children, ...props }: React.ComponentProps<typeof Drawer> & {inline?: boolean; sheet: boolean}) {
+  if (inline) return <section className="inline-record editor-surface" aria-label={String(props.title || t("Record editor"))}>{children}</section>;
+  if (sheet) return (
+    <Modal
+      opened={props.opened}
+      onClose={props.onClose}
+      title={props.title}
+      closeButtonProps={props.closeButtonProps}
+      overlayProps={props.overlayProps}
+      centered
+      size={474}
+      radius={22}
+      padding={24}
+      xOffset={12}
+      yOffset={18}
+      classNames={{ content: "editor-surface project-sheet" }}
+    >
+      {children}
+    </Modal>
+  );
+  return <Drawer {...props}>{children}</Drawer>;
 }

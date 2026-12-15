@@ -28,7 +28,7 @@
 
 .design-card { transition: border-color .15s ease, box-shadow .15s ease; }
 .design-card:hover { border-color: var(--signal-line); }
-.design-card.open { border-color: var(--signal-line); box-shadow: 0 0 0 3px var(--signal-soft), var(--shadow-1); }
+.design-card.open { background:var(--signal-soft); border-color: transparent; box-shadow:var(--shadow-card); }
 
 .design-info { margin-top: 12px; padding: 8px 10px; border-radius: var(--r); font-size: 12px; line-height: 1.45; color: var(--muted); background: var(--subtle); }
 .design-info.warn { color: var(--amber-ink); background: var(--amber-soft); border: 1px solid var(--amber-line); }
@@ -84,8 +84,8 @@
 .cb-states button.on { background: var(--ink); color: #fff; box-shadow: none; }
 .cb-frame { position: relative; border-radius: 8px; overflow: hidden; background: #fff;
   box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 24px 48px -24px rgba(16,24,40,.4); }
-.cb-board:hover .cb-frame { box-shadow: 0 0 0 2px var(--signal-line), 0 24px 48px -24px rgba(16,24,40,.4); }
-.cb-board.is-selected .cb-frame { box-shadow: 0 0 0 4px var(--signal), 0 24px 48px -24px rgba(16,24,40,.4); }
+.cb-board:hover .cb-frame { box-shadow: 0 16px 38px -14px #24599345; }
+.cb-board.is-selected .cb-frame { box-shadow: 0 12px 32px -8px #066bf345; }
 .cb-frame .design-frame { border-radius: 0; }
 .cb-cover { position: absolute; inset: 0; background: transparent; cursor: pointer; }
 
@@ -139,7 +139,7 @@
 .cb-masonry { max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 16px; }
 .cb-tile { border-radius: 16px; background: #fff; box-shadow: 0 0 0 1px var(--line), var(--shadow-1); overflow: hidden; cursor: pointer; transition: transform .15s, box-shadow .15s; }
 .cb-tile:hover { transform: translateY(-2px); box-shadow: 0 0 0 1px var(--line-2), 0 14px 30px -16px rgba(16,24,40,.35); }
-.cb-tile.is-selected { box-shadow: 0 0 0 2px var(--signal), 0 14px 30px -16px rgba(16,24,40,.35); }
+.cb-tile.is-selected { box-shadow: 0 8px 30px -8px #066bf340; }
 .cb-tile-stage { position: relative; background: var(--sunken); }
 .cb-tile-cover { position: absolute; inset: 0; }
 .cb-tile-meta { display: grid; gap: 2px; padding: 10px 14px 12px; border-top: 1px solid var(--line); font-size: 12px; color: var(--faint); }

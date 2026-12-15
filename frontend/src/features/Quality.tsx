@@ -1,6 +1,7 @@
 import { t } from "../i18n";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { request, errorText } from "../model";
+import { copyText } from "../copy-text";
 import "./quality.css";
 
 type Spec = {
@@ -57,7 +58,13 @@ const passed = (i: Check) =>
 const templateName = (name: string) =>
   name === "Core checks" ? t(name) : name;
 const title = (r: Run) =>
-  t(r.kind) + " · " + r.version + " · " + templateName(r.name) + " · " + r.time;
+  t(r.kind) +
+  " · " +
+  r.version +
+  " · " +
+  templateName(r.name) +
+  " · " +
+  r.time.replace("T", " ");
 
 export function Quality({
   project,
@@ -76,6 +83,12 @@ export function Quality({
     [kind, setKind] = useState("Feature");
   const [draft, edit] = useState<Spec[]>([blank()]);
   const [message, say] = useState("");
+  const [time, setTime] = useState("");
+  function open(next: string) {
+    error("");
+    say("");
+    show(next);
+  }
   async function refresh() {
     setBusy(true);
     try {
@@ -92,7 +105,7 @@ export function Quality({
   }, [project]);
   const r = board?.runs.find((x) => x.id === id) || board?.runs[0];
   async function save(a: Action) {
-    if (!board || busy) return;
+    if (!board || busy) return false;
     setBusy(true);
     error("");
     say("");
@@ -104,6 +117,7 @@ export function Quality({
       setBoard(next);
       if (a.type === "start") {
         choose(next.runs[0].id);
+        setTime("");
         show("");
       }
       if (a.type === "template") {
@@ -114,8 +128,11 @@ export function Quality({
         say(
           "Eligible checks are pending. Send the agent checks to AgentBuild and complete human checks here.",
         );
+      if (a.type === "rollback") say("Rollback plan saved.");
+      return true;
     } catch (e) {
       error(errorText(e));
+      return false;
     } finally {
       setBusy(false);
     }
@@ -123,27 +140,50 @@ export function Quality({
   return (
     <section className="qa">
       <header>
-        <div>
-          <h1>{t("QA & releases")}</h1>
-          <p>{t("Check the build, review feedback and confirm readiness.")}</p>
-        </div>
+        <h1>{t("QA & releases")}</h1>
         <div className="qa-actions">
-          <button disabled={busy} onClick={refresh}>
-            {t("Refresh")}
-          </button>
-          {board &&
-            (view ? (
-              <button onClick={() => show("")}>{t("Cancel")}</button>
-            ) : (
-              <>
-                <button onClick={() => show("template")}>
-                  {t("New template")}
-                </button>
-                <button className="primary" onClick={() => show("start")}>
-                  {t("New checklist")}
-                </button>
-              </>
-            ))}
+          {((!view && r) || err) && (
+            <button
+              className="qa-refresh"
+              type="button"
+              aria-label={t("Refresh")}
+              title={t("Refresh")}
+              disabled={busy}
+              onClick={refresh}
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M20 11a8 8 0 1 0-1.4 5.6M20 5v6h-6" />
+              </svg>
+            </button>
+          )}
+          {view ? (
+            <button disabled={busy} onClick={() => open("")}>
+              {t("Cancel")}
+            </button>
+          ) : (
+            r && (
+              <button
+                disabled={busy}
+                className="primary"
+                aria-label={t("New checklist")}
+                title={t("New checklist")}
+                onClick={() => open("start")}
+              >
+                <Plus />
+                <span>{t("New checklist")}</span>
+              </button>
+            )
+          )}
         </div>
       </header>
       {err && (
@@ -151,10 +191,14 @@ export function Quality({
           {t(err)}
         </p>
       )}
-      {message && <p role="status">{t(message)}</p>}
+      {message && (
+        <p className="qa-notice" role="status">
+          {t(message)}
+        </p>
+      )}
       {!board && !err && <p>{t("Loading checks…")}</p>}
       {board && (
-        <fieldset disabled={busy}>
+        <fieldset disabled={busy} aria-busy={busy}>
           {view === "template" ? (
             <form
               className="qa-box"
@@ -287,7 +331,17 @@ export function Quality({
                 });
               }}
             >
-              <h2>{t("New checklist")}</h2>
+              <div className="qa-line">
+                <h2>{t("New checklist")}</h2>
+                <button
+                  type="button"
+                  className="qa-link"
+                  onClick={() => open("template")}
+                >
+                  <Plus />
+                  {t("New template")}
+                </button>
+              </div>
               <div className="qa-fields">
                 <label>
                   {t("Type")}
@@ -296,7 +350,14 @@ export function Quality({
                     onChange={(e) => setKind(e.target.value)}
                   >
                     <option value="Feature">{t("Feature")}</option>
-                    <option value="Release">{t("Release")}</option>
+                    <option
+                      disabled={
+                        !board.runs.some((run) => run.kind === "Feature")
+                      }
+                      value="Release"
+                    >
+                      {t("Release")}
+                    </option>
                   </select>
                 </label>
                 <label>
@@ -323,7 +384,13 @@ export function Quality({
                 </label>
                 <label>
                   {t("Date & time")}
-                  <input name="time" type="datetime-local" required />
+                  <input
+                    name="time"
+                    type="datetime-local"
+                    value={time}
+                    onChange={(e) => setTime(e.target.value)}
+                    required
+                  />
                 </label>
               </div>
               {kind === "Release" && (
@@ -350,46 +417,95 @@ export function Quality({
               <button className="primary">{t("Start checklist")}</button>
             </form>
           ) : !r ? (
-            <div className="qa-box">
+            <div className="qa-box qa-empty">
+              <svg
+                className="qa-symbol"
+                viewBox="0 0 36 36"
+                width="56"
+                height="56"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.65"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M12 7H9a3 3 0 0 0-3 3v19a3 3 0 0 0 3 3h18a3 3 0 0 0 3-3V10a3 3 0 0 0-3-3h-3" />
+                <rect x="12" y="4" width="12" height="6" rx="2" />
+                <path d="m12 21 4 4 8-9" />
+              </svg>
               <h2>{t("Start with a feature")}</h2>
               <p>
                 {t(
                   "Use Core checks or create a template. Each run keeps its own version and results.",
                 )}
               </p>
+              <div className="qa-actions">
+                <button className="primary" onClick={() => open("start")}>
+                  <Plus />
+                  {t("New checklist")}
+                </button>
+                <button className="qa-link" onClick={() => open("template")}>
+                  {t("New template")}
+                </button>
+              </div>
             </div>
           ) : (
-            <>
-              <label>
-                {t("Checklist history")}
-                <select
-                  value={r.id}
-                  onChange={(e) => {
-                    choose(e.target.value);
-                    say("");
-                  }}
-                >
-                  {board.runs.map((f) => (
-                    <option key={f.id} value={f.id}>
-                      {title(f)}
-                    </option>
-                  ))}
-                </select>
-              </label>
+            <div className="qa-box qa-sheet">
+              {board.runs.length > 1 && (
+                <label className="qa-history">
+                  {t("Checklist history")}
+                  <select
+                    value={r.id}
+                    onChange={(e) => {
+                      choose(e.target.value);
+                      say("");
+                      error("");
+                    }}
+                  >
+                    {board.runs.map((f) => (
+                      <option key={f.id} value={f.id}>
+                        {title(f)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
               <Sheet
                 key={r.id}
                 r={r}
                 board={board}
                 project={project}
-                go={choose}
+                go={(id) => {
+                  choose(id);
+                  say("");
+                  error("");
+                }}
                 bug={bug}
                 send={(a) => save({ ...a, run: r.id })}
               />
-            </>
+            </div>
           )}
         </fieldset>
       )}
     </section>
+  );
+}
+
+function Plus() {
+  return (
+    <svg
+      width="17"
+      height="17"
+      viewBox="0 0 20 20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      <path d="M3 10h14M10 3v14" />
+    </svg>
   );
 }
 
@@ -406,7 +522,7 @@ function Sheet({
   project: string;
   go: (id: string) => void;
   bug: (n: string, d: string) => void;
-  send: (a: Action) => void;
+  send: (a: Action) => Promise<boolean>;
 }) {
   // Only localize the built-in checklist and the fixed release comparison.
   const field = (i: Check, text: string, run = r) =>
@@ -451,61 +567,147 @@ function Sheet({
         retryIds.join(", ")
       : "";
   const release = r.kind === "Release";
+  const needsPrep = !locked && (skipped || r.items.some((i) => !i.ready));
+  const showResults =
+    !needsPrep || r.items.some((i) => i.ready) || r.history.length > 0;
+  const canDelegate =
+    !locked &&
+    r.items.some((i) => i.ready && !["N/A", "Skipped"].includes(i.agent));
+  const approval = useRef<HTMLDialogElement>(null);
+  const [copied, markCopied] = useState("");
+  const [editing, review] = useState("");
+  const [feedbackText, writeFeedback] = useState<Record<string, string>>({});
+  const agentText = retryCommand || command;
+  const featureGaps = features.some(
+    (f) => f.impact || f.items.some((i) => !passed(i)),
+  );
   return (
     <>
       <div className="qa-sum">
-        <div>
-          <small>
-            {t(r.kind)} · {r.version}
-          </small>
-          <h2>{templateName(r.name)}</h2>
-          <p>{r.time.replace("T", " ")}</p>
-        </div>
-        <div>
-          <strong>
-            {all.length - left} / {all.length}
-          </strong>
-          <p>
+        <div className="qa-current">
+          <div className="qa-line">
+            <h2>{templateName(r.name)}</h2>
+            <span className="qa-build">
+              {t(r.kind)} · {r.version}
+            </span>
+          </div>
+          <p role="status">
             {locked
               ? t("Locked after approval")
               : pending
                 ? t("Review impact")
-                : left
-                  ? t("{n} checks outstanding", { n: left })
-                  : t("All checks passed")}
+                : left === 1
+                  ? t("1 check outstanding")
+                  : left
+                    ? t("{n} checks outstanding", { n: left })
+                    : t("All checks passed")}
           </p>
         </div>
+        <div className="qa-progress">
+          <strong>
+            {all.length - left} / {all.length}
+          </strong>
+          <progress
+            max={all.length}
+            value={all.length - left}
+            aria-label={t("Passed checks")}
+          />
+        </div>
         {release && !locked && (
-          <button
-            className="primary"
-            disabled={!!left || pending}
-            onClick={() => send({ type: "approve" })}
-          >
-            {t("Approve release")}
-          </button>
+          <>
+            <button
+              className="primary"
+              disabled={!!left || pending}
+              onClick={() => approval.current?.showModal()}
+            >
+              {t("Approve release")}
+            </button>
+            <dialog
+              ref={approval}
+              aria-labelledby="qa-confirm-title"
+              className="qa-approve"
+            >
+              <h2 id="qa-confirm-title">
+                {t("Approve release")} · {r.version}
+              </h2>
+              <p>
+                {t(
+                  "Approval locks this checklist and its feature results. It does not deploy the build.",
+                )}
+              </p>
+              <div className="qa-actions">
+                <button onClick={() => approval.current?.close()}>
+                  {t("Cancel")}
+                </button>
+                <button
+                  className="primary"
+                  disabled={!!left || pending}
+                  onClick={() => {
+                    approval.current?.close();
+                    void send({ type: "approve" });
+                  }}
+                >
+                  {t("Confirm approval")}
+                </button>
+              </div>
+            </dialog>
+          </>
         )}
       </div>
+      <details className="qa-disclosure">
+        <summary>{t("Build details")}</summary>
+        <p>
+          {t("Version / build")} · {r.version}
+        </p>
+        <p>
+          {t("Date & time")} · {r.time.replace("T", " ")}
+        </p>
+      </details>
       {release && (
-        <section className="qa-box">
-          <h2>{t("Feature results")}</h2>
-          {features.map((f) => (
-            <div key={f.id} className="qa-spec">
-              <button onClick={() => go(f.id)}>
-                {templateName(f.name)} · {f.items.filter(passed).length}/
-                {f.items.length} →
-              </button>{" "}
-              {f.impact && t("Impact review pending")}
-              {f.items
-                .filter((i) => !passed(i))
-                .map((i) => (
-                  <p key={i.id}>
-                    {field(i, i.name, f)} · Agent {t(i.agent)} · {t("Human")}{" "}
-                    {t(i.human)} {i.humanNote || i.agentNote}
-                  </p>
-                ))}
-            </div>
-          ))}
-          <details>
+        <>
+          <details className="qa-disclosure" open={featureGaps}>
+            <summary>
+              {t("Feature results")} · {features.length}
+            </summary>
+            {features.map((f) => (
+              <div key={f.id} className="qa-feature">
+                <button className="qa-link" onClick={() => go(f.id)}>
+                  {templateName(f.name)} · {f.items.filter(passed).length}/
+                  {f.items.length}
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 16 16"
+                    stroke="currentColor"
+                    fill="none"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m6 3 5 5-5 5" />
+                  </svg>
+                </button>{" "}
+                {f.impact && t("Impact review pending")}
+                {f.items
+                  .filter((i) => !passed(i))
+                  .map((i) => (
+                    <p
+                      key={i.id}
+                      className={
+                        [i.agent, i.human].includes("Fail")
+                          ? "qa-error"
+                          : undefined
+                      }
+                    >
+                      {field(i, i.name, f)} · Agent {t(i.agent)} · {t("Human")}{" "}
+                      {t(i.human)} {i.humanNote || i.agentNote}
+                    </p>
+                  ))}
+              </div>
+            ))}
+          </details>
+          <details className="qa-disclosure">
             <summary>{t("Rollback plan")}</summary>
             <form
               onSubmit={(e) => {
@@ -530,11 +732,11 @@ function Sheet({
               {!locked && <button>{t("Save plan")}</button>}
             </form>
           </details>
-        </section>
+        </>
       )}
       {r.impact && (
         <form
-          className="qa-box"
+          className="qa-stage"
           onSubmit={(e) => {
             e.preventDefault();
             send({
@@ -560,191 +762,274 @@ function Sheet({
         </form>
       )}
       {(pre.length > 0 || skipped) && (
-        <form
-          key={r.items.map((i) => Number(i.ready)).join("")}
-          className="qa-box"
-          onSubmit={(e) => {
-            e.preventDefault();
-            send({
-              type:
-                (e.nativeEvent as SubmitEvent).submitter?.getAttribute(
-                  "value",
-                ) || "preflight",
-              ready: new FormData(e.currentTarget).getAll("ready"),
-            });
-          }}
+        <details
+          className="qa-disclosure qa-prep"
+          key={String(needsPrep)}
+          open={needsPrep}
         >
-          <h2>{t("Prerequisites")}</h2>
-          <p>
-            {t(
-              "Check what is ready. Missing requirements skip the affected checks.",
-            )}
-          </p>
-          {pre.map((p) => (
-            <label key={p}>
-              <input
-                disabled={locked}
-                name="ready"
-                type="checkbox"
-                value={p}
-                defaultChecked={r.items.some(
-                  (i) => i.prerequisite === p && i.ready,
-                )}
-              />
-              {field(r.items.find((i) => i.prerequisite === p)!, p)}
-            </label>
-          ))}
-          {!locked && (
-            <button value="preflight">{t("Check prerequisites")}</button>
-          )}
-          {!locked && skipped && (
-            <button value="retry">{t("Run Skipped Tests")}</button>
-          )}
-        </form>
-      )}
-      <div className="qa-line">
-        <h2>{t("End-to-end checks")}</h2>
-        {!locked && !retryCommand && (
-          <button
-            onClick={() =>
-              copy(
-                "$agentbuild-v2 Review QA for " +
-                  project +
-                  ", run " +
-                  r.id +
-                  ". Run pending and recheck Agent checks, then record evidence.",
-              )
-            }
+          <summary>{t("Prerequisites")}</summary>
+          <form
+            key={r.items.map((i) => Number(i.ready)).join("")}
+            className="qa-requirements"
+            onSubmit={(e) => {
+              e.preventDefault();
+              send({
+                type:
+                  (e.nativeEvent as SubmitEvent).submitter?.getAttribute(
+                    "value",
+                  ) || "preflight",
+                ready: new FormData(e.currentTarget).getAll("ready"),
+              });
+            }}
           >
-            {t("Get agent command")}
-          </button>
-        )}
-      </div>
-      {(retryCommand || command) && (
-        <label>
-          {t("Copy into Codex, then refresh after the agent reports results")}
-          <input
-            readOnly
-            onFocus={(e) => e.target.select()}
-            value={retryCommand || command}
-          />
-        </label>
-      )}
-      {[...new Set(r.items.map((i) => i.feature))].map((group) => (
-        <section key={group} className="qa-box">
-          <h3>{field(r.items.find((i) => i.feature === group)!, group)}</h3>
-          {r.items
-            .filter((i) => i.feature === group)
-            .map((i) => (
-              <div className="qa-spec" key={i.id}>
-                <div className="qa-row">
-                  <div>
-                    <strong>{field(i, i.name)}</strong>
-                    <p>{field(i, i.expect)}</p>
-                  </div>
-                  <div>
-                    <small>{t("Agent Check")}</small>
-                    <b data-result={i.agent}>{t(i.agent)}</b>
-                  </div>
-                  <div>
-                    <small>{t("Human Check")}</small>
-                    <b data-result={i.human}>{t(i.human)}</b>
-                  </div>
-                  {!locked &&
-                    i.ready &&
-                    !["N/A", "Skipped"].includes(i.human) && (
-                      <div className="qa-actions">
-                        <button
-                          onClick={() => {
-                            select("");
-                            send({ type: "check", item: i.id, status: "Pass" });
-                          }}
-                        >
-                          {t("Pass")}
-                        </button>
-                        <button onClick={() => select(i.id)}>
-                          {t("Fail")}
-                        </button>
-                      </div>
-                    )}
-                </div>
-                {!i.ready && <p>{field(i, i.prerequisite)}</p>}
-                {i.agentNote && (
-                  <p>
-                    Agent ·{" "}
-                    {i.agentNote === i.prerequisite
-                      ? field(i, i.agentNote)
-                      : i.agentNote}
-                  </p>
-                )}
-                {i.humanNote && (
-                  <p>
-                    {t("Human")} ·{" "}
-                    {i.humanNote === i.prerequisite
-                      ? field(i, i.humanNote)
-                      : i.humanNote}
-                  </p>
-                )}
-                {feedback === i.id && (
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      send({
-                        type: "check",
-                        item: i.id,
-                        status: "Fail",
-                        note: new FormData(e.currentTarget).get("feedback"),
-                      });
-                      select("");
-                    }}
-                  >
-                    <label>
-                      {t("Feedback")}
-                      <textarea name="feedback" required maxLength={4000} />
-                    </label>
-                    <button>{t("Save feedback")}</button>
-                  </form>
-                )}
-                {i.human === "Fail" && (
-                  <button
-                    onClick={() =>
-                      bug(
-                        i.name.slice(0, 220) + " · QA",
-                        title(r) +
-                          "\n" +
-                          i.expect +
-                          "\n" +
-                          i.humanNote +
-                          "\nQA " +
-                          r.id +
-                          "/" +
-                          i.id,
-                      )
-                    }
-                  >
-                    {t("Create bug ticket")}
-                  </button>
-                )}
-              </div>
-            ))}
-        </section>
-      ))}
-      <details className="qa-box">
-        <summary>
-          {t("Verification history")} · {r.history.length}
-        </summary>
-        {r.history
-          .slice()
-          .reverse()
-          .map((e, n) => (
-            <p key={n}>
-              {e.at.slice(0, 16).replace("T", " ")} UTC · {e.actor} ·{" "}
-              {itemName(e.item) ||
-                t(e.type === "check" ? "Verification" : e.type)}{" "}
-              {e.status && t(e.status)} {e.note}
+            <p>
+              {t(
+                "Check what is ready. Missing requirements skip the affected checks.",
+              )}
             </p>
+            {pre.map((p) => (
+              <label key={p}>
+                <input
+                  disabled={locked}
+                  name="ready"
+                  type="checkbox"
+                  value={p}
+                  defaultChecked={r.items.some(
+                    (i) => i.prerequisite === p && i.ready,
+                  )}
+                />
+                <span>
+                  {field(r.items.find((i) => i.prerequisite === p)!, p)}
+                  {!showResults &&
+                    r.items
+                      .filter((i) => i.prerequisite === p)
+                      .map((i) => <small key={i.id}>{field(i, i.name)}</small>)}
+                </span>
+              </label>
+            ))}
+            {!locked && pre.length > 0 && (
+              <button
+                className={skipped ? "qa-link" : "primary"}
+                value="preflight"
+              >
+                {t("Check prerequisites")}
+              </button>
+            )}
+            {!locked && skipped && (
+              <button className="primary" value="retry">
+                {t("Run Skipped Tests")}
+              </button>
+            )}
+          </form>
+        </details>
+      )}
+      {showResults && (
+        <section className="qa-stage">
+          <div className="qa-line">
+            <h2>{t("End-to-end checks")}</h2>
+            {canDelegate && !agentText && (
+              <button
+                className="qa-link"
+                onClick={() =>
+                  copy(
+                    "$agentbuild-v2 Review QA for " +
+                      project +
+                      ", run " +
+                      r.id +
+                      ". Run pending and recheck Agent checks, then record evidence.",
+                  )
+                }
+              >
+                {t("Get agent command")}
+              </button>
+            )}
+          </div>
+          {canDelegate && agentText && (
+            <div className="qa-command">
+              <label>
+                {t(
+                  "Copy into Codex, then refresh after the agent reports results",
+                )}
+                <input
+                  readOnly
+                  onFocus={(e) => e.target.select()}
+                  value={agentText}
+                />
+              </label>
+              <button
+                onClick={async () =>
+                  markCopied((await copyText(agentText)) ? agentText : "")
+                }
+              >
+                {copied === agentText ? t("Copied") : t("Copy")}
+              </button>
+            </div>
+          )}
+          {[...new Set(r.items.map((i) => i.feature))].map((group) => (
+            <section key={group} className="qa-cluster">
+              <h3>{field(r.items.find((i) => i.feature === group)!, group)}</h3>
+              {r.items
+                .filter((i) => i.feature === group)
+                .map((i) => (
+                  <div className="qa-spec" key={i.id}>
+                    <div className="qa-row">
+                      <div>
+                        <strong>{field(i, i.name)}</strong>
+                        <p>{field(i, i.expect)}</p>
+                      </div>
+                      <div>
+                        <small>{t("Agent Check")}</small>
+                        <b data-result={i.agent}>{t(i.agent)}</b>
+                      </div>
+                      <div>
+                        <small>{t("Human Check")}</small>
+                        <b data-result={i.human}>{t(i.human)}</b>
+                      </div>
+                      {!locked &&
+                        i.ready &&
+                        !["N/A", "Skipped"].includes(i.human) &&
+                        feedback !== i.id &&
+                        (i.human === "Pass" && editing !== i.id ? (
+                          <button
+                            className="qa-link"
+                            onClick={() => review(i.id)}
+                          >
+                            {t("Revise result")}
+                          </button>
+                        ) : (
+                          <div className="qa-actions">
+                            <button
+                              className="qa-pass"
+                              onClick={async () => {
+                                if (
+                                  await send({
+                                    type: "check",
+                                    item: i.id,
+                                    status: "Pass",
+                                  })
+                                )
+                                  review("");
+                              }}
+                            >
+                              {t("Pass")}
+                            </button>
+                            <button
+                              className="qa-fail"
+                              onClick={() => select(i.id)}
+                            >
+                              {t("Fail")}
+                            </button>
+                          </div>
+                        ))}
+                    </div>
+                    {!i.ready && <p>{field(i, i.prerequisite)}</p>}
+                    {i.agentNote && (
+                      <p>
+                        Agent ·{" "}
+                        {i.agentNote === i.prerequisite
+                          ? field(i, i.agentNote)
+                          : i.agentNote}
+                      </p>
+                    )}
+                    {i.humanNote && (
+                      <p>
+                        {t("Human")} ·{" "}
+                        {i.humanNote === i.prerequisite
+                          ? field(i, i.humanNote)
+                          : i.humanNote}
+                      </p>
+                    )}
+                    {feedback === i.id && (
+                      <form
+                        className="qa-feedback"
+                        onSubmit={async (e) => {
+                          e.preventDefault();
+                          if (
+                            await send({
+                              type: "check",
+                              item: i.id,
+                              status: "Fail",
+                              note: new FormData(e.currentTarget).get(
+                                "feedback",
+                              ),
+                            })
+                          ) {
+                            select("");
+                            review("");
+                            writeFeedback((prev) => ({ ...prev, [i.id]: "" }));
+                          }
+                        }}
+                      >
+                        <label>
+                          {t("Feedback")}
+                          <textarea
+                            name="feedback"
+                            autoFocus
+                            required
+                            maxLength={4000}
+                            value={feedbackText[i.id] ?? i.humanNote}
+                            onChange={(e) =>
+                              writeFeedback({
+                                ...feedbackText,
+                                [i.id]: e.target.value,
+                              })
+                            }
+                          />
+                        </label>
+                        <div className="qa-actions">
+                          <button type="button" onClick={() => select("")}>
+                            {t("Cancel")}
+                          </button>
+                          <button className="primary">
+                            {t("Save feedback")}
+                          </button>
+                        </div>
+                      </form>
+                    )}
+                    {i.human === "Fail" && feedback !== i.id && (
+                      <button
+                        onClick={() =>
+                          bug(
+                            i.name.slice(0, 220) + " · QA",
+                            title(r) +
+                              "\n" +
+                              i.expect +
+                              "\n" +
+                              i.humanNote +
+                              "\nQA " +
+                              r.id +
+                              "/" +
+                              i.id,
+                          )
+                        }
+                      >
+                        {t("Create bug ticket")}
+                      </button>
+                    )}
+                  </div>
+                ))}
+            </section>
           ))}
-      </details>
+        </section>
+      )}
+      {r.history.length > 0 && (
+        <details className="qa-disclosure">
+          <summary>
+            {t("Verification history")} · {r.history.length}
+          </summary>
+          {r.history
+            .slice()
+            .reverse()
+            .map((e, n) => (
+              <p key={n}>
+                {e.at.slice(0, 16).replace("T", " ")} UTC · {e.actor} ·{" "}
+                {itemName(e.item) ||
+                  t(e.type === "check" ? "Verification" : e.type)}{" "}
+                {e.status && t(e.status)} {e.note}
+              </p>
+            ))}
+        </details>
+      )}
     </>
   );
 }

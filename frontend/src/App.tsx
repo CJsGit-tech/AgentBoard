@@ -1,4 +1,5 @@
-import { i18nConfig, locale, setLocale, t, type Locale } from "./i18n";
+import { locale, t, type Locale } from "./i18n";
+import { WorkspaceBar, Chevron } from "./features/workspace/WorkspaceBar";
 import { Quality } from "./features/Quality";
 import { flushSync } from "react-dom";
 import { conditionalRead, type Snapshot } from "./features/workspace/conditional-read";
@@ -6,7 +7,7 @@ import { mutateRecord } from "./features/operations/record-mutation";
 import { useOperations } from "./features/operations/Operations";
 import { OperationFeedback } from "./features/operations/Operations";
 import { operations, inFlight } from "./features/operations/operation-store";
-import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Alert,
   Button,
@@ -43,13 +44,7 @@ import {
   scoped,
 } from "./model";
 
-const navigation = [
-  { label: "Workspace", pages: ["projects", "portfolio"] },
-  { label: "Project work", pages: ["dashboard", "documents", "canvas", "tickets", "milestones"] },
-  { label: "Operations", pages: ["qa", "runs"] },
-  { label: "Project settings", pages: ["roles"] },
-] as const;
-const workspaceNavigation = [{ label: "", pages: ["projects"] }] as const;
+const navigation = ["dashboard", "documents", "canvas", "tickets", "milestones", "qa", "runs", "roles"] as const;
 
 function routeParts(route = location.hash): string[] {
   return route.replace(/^#/, "").split("?", 1)[0].split("/");
@@ -57,6 +52,7 @@ function routeParts(route = location.hash): string[] {
 function pageFromURL(route = location.hash): Page {
   const parts = routeParts(route);
   const slug = parts[0] === "project" ? parts[2] : parts[0];
+  if (!slug) return "projects";
   if (slug === "reviews") return "activity"; // Legacy links lead to the existing log.
   if (parts[0] === "project" && slug === "assistant") return "runs";
   return Object.prototype.hasOwnProperty.call(names, slug)
@@ -117,7 +113,7 @@ export default function App() {
     [trash, setTrash] = useState(false),
     [trashError, setTrashError] = useState(""),
     [busy, setBusy] = useState("");
-  const [guide, showGuide] = useState(false),
+  const [guide, showGuide] = useState<boolean | "Create Visuals">(false),
     [mobileOpen, setMobileOpen] = useState(false),
     [routeMessage, setRouteMessage] = useState("");
   const [quickOpen, setQuickOpen] = useState(false);
@@ -403,13 +399,9 @@ export default function App() {
   const monitoring = page === "runs" || page === "activity";
   const section = t(monitoring ? "Runs & activity" : names[page]);
   const navPage = monitoring ? "runs" : page === "design" ? "canvas" : page;
-  const projectTickets = scoped(db?.tickets || [], selectedProjectId, "tickets");
-  const blockedTickets = projectTickets.filter(ticket => ticket.status === "Blocked").length;
   function closeGuide() {
     showGuide(false);
-    const narrow = window.matchMedia("(max-width: 900px)").matches;
-    if (narrow) setMobileOpen(true);
-    window.setTimeout(() => guideButton.current?.focus(), 220);
+    if (guide === true) guideButton.current?.focus({preventScroll:true});
   }
   async function restore(k: Kind, id: string, revision: number) {
     setBusy(id);
@@ -436,42 +428,15 @@ export default function App() {
       <div className="canvas-viewer-message"><p>{error || t("This canvas is unavailable.")}</p>
         <a href={requestedProject ? `#project/${encodeURIComponent(requestedProject)}/canvas` : "#projects"}>{t(requestedProject ? "Back to canvases" : "Back to projects")}</a></div>;
   }
-  const languagePicker = (
-    <label className="language-picker">
-      <span className={isNarrow ? "sr-only" : undefined}>{t("Language")}</span>
-      <select value={language} onChange={event => {
-        const next = event.currentTarget.value as Locale;
-        setLocale(next);
-        changeLanguage(next);
-      }}>
-        {Object.entries(i18nConfig.supported).map(([code, name]) =>
-          <option key={code} value={code} lang={code}>{name}</option>)}
-      </select>
-    </label>
-  );
   return (
-    <div className="shell">
+    <div className={activeProject ? "shell has-project" : "shell"}>
       <a className="skip-content" href="#main-content" onClick={event => { event.preventDefault(); document.getElementById("main-content")?.focus(); }}>{t("Skip to content")}</a>
-      <div className="mobilebar" aria-hidden={isNarrow && mobileOpen}>
-        <button
-          ref={mobileMenuButton}
-          type="button"
-          className="mobile-menu"
-          aria-label={mobileOpen ? t("Close navigation menu") : t("Open navigation menu")}
-          aria-expanded={mobileOpen}
-          aria-controls="workspace-navigation"
-          onClick={() => setMobileOpen((open) => !open)}
-        >
-          <Icon page="list" />
-        </button>
-        <span className="mobilebar-context">
-          {activeProject ? <><b>{activeProject.name}</b><span aria-hidden="true"> / </span></> : null}
-          <span>{section}</span>
-        </span>
-        {isNarrow && languagePicker}
-      </div>
+      <WorkspaceBar language={language} onLanguage={changeLanguage} mobile={isNarrow}
+        guideButton={guideButton} onGuide={() => showGuide(true)}
+        onProjects={() => go("projects")} hasProject={!!activeProject}
+        menuButton={mobileMenuButton} menuOpen={mobileOpen} onMenu={() => setMobileOpen(open => !open)} />
       {mobileOpen && <button type="button" className="sidebar-scrim" aria-label={t("Close navigation menu")} onClick={() => setMobileOpen(false)} />}
-      <aside
+      {activeProject && <aside
         id="workspace-navigation"
         ref={sidebarRef}
         className={`sidebar${mobileOpen ? " is-open" : ""}`}
@@ -480,57 +445,34 @@ export default function App() {
         aria-modal={isNarrow && mobileOpen ? true : undefined}
         aria-label={isNarrow && mobileOpen ? t("Workspace navigation") : undefined}
       >
-        <div className="brand">
-          <span className="brand-fold" aria-hidden="true"><i /><i /><i /></span>AgentBoard V2
-          <button className="sidebar-close" type="button" aria-label={t("Close navigation menu")} onClick={() => setMobileOpen(false)}>
-            <span aria-hidden="true">×</span>
-          </button>
-        </div>
-        {activeProject && <>
+        <div className="project-context-row">
           <button type="button" className="project-switch" onClick={() => go("projects")}
             aria-label={t("Current project {name}. Switch project", { name: activeProject.name })}>
-            <span className="overline">{t("Current project")}</span>
             <b className="project-switch__name" title={activeProject.name}>{activeProject.name}</b>
-            {blockedTickets > 0 && <span className="project-switch__warn">◆ {blockedTickets} {t("blocked")}</span>}
-            <span className="project-switch__chev" aria-hidden="true">⌄</span>
+            <Chevron down />
           </button>
+          <button className="sidebar-close" type="button" aria-label={t("Close navigation menu")} onClick={() => setMobileOpen(false)}>
+            <svg width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M3 3l12 12M15 3 3 15"/></svg>
+          </button>
+        </div>
           <button type="button" className="quick-jump" onClick={() => { setMobileOpen(false); openQuick(); }} aria-keyshortcuts="Meta+K Control+K">
             <Icon page="search" /><span>{t("Jump to…")}</span><kbd>{shortcutLabel()}</kbd>
           </button>
-        </>}
         <nav aria-label={t("Workspace")}>
-          {(activeProject ? navigation : workspaceNavigation).map(({ label, pages }) => (
-            <Fragment key={label}>
-              {label && <small>{t(label)}</small>}
-              {pages.map((k) => (
-                <NavItem
-                  key={k}
-                  active={navPage === k}
-                  onClick={() => go(k)}
-                  icon={<Icon page={k === "qa" ? "Review" : k === "canvas" ? "Design" : k === "portfolio" ? "dashboard" : k} />}
-                  label={t(k === "runs" ? "Runs & activity" : names[k])}
-                />
-              ))}
-            </Fragment>
+          {navigation.map(k => (
+            <NavItem key={k} active={navPage === k} onClick={() => go(k)}
+              icon={<Icon page={k === "qa" ? "Review" : k === "canvas" ? "Design" : k} />}
+              label={t(k === "runs" ? "Runs & activity" : names[k])}
+            />
           ))}
-          <small>{t("Help")}</small>
-          <button ref={guideButton} className={guide ? "active" : ""} aria-current={guide ? "page" : undefined} onClick={() => { setMobileOpen(false); showGuide(true); }}><Icon page="file" />{t("AgentBuild guide")}</button>
         </nav>
-      </aside>
+      </aside>}
       <main id="main-content" tabIndex={-1} aria-label={section} aria-hidden={isNarrow && mobileOpen}>
-        <header className="topbar">
-          <ol className="breadcrumb" aria-label={t("Breadcrumb")}>
-            <li><button onClick={() => go("projects")}>{t("Workspace")}</button></li>
-            {activeProject && <li><span title={activeProject.name}>{activeProject.name}</span></li>}
-            <li aria-current="page"><strong>{section}</strong></li>
-          </ol>
-          {!isNarrow && languagePicker}
-        </header>
         <div id="page">
           {page !== "qa" && page !== "canvas" && page !== "design" && page !== "projects" && page !== "portfolio" && page !== "dashboard" && page !== "tickets" && <div className="heading">
             <div>
               <h1>{section}</h1>
-              <p>
+              <p className={page === "runs" && db?.runs.length ? undefined : "sr-only"}>
                 {db
                     ? page === "activity"
                       ? t("{n} changes", {n: db.activity_count ?? db.activity.length})
@@ -583,13 +525,14 @@ export default function App() {
             </Group>
           )}
           {db && ((!recordRoute || routeTarget) || page === "projects" || page === "portfolio") &&
-            (page === "qa" ? <Quality bug={(name,description)=>setEditor({kind:"tickets",seed:{name,description,work_type:"BUG"}})} key={selectedProjectId} project={selectedProjectId} /> : page === "projects" ? <Projects db={db} openProject={openProject} editProject={(row) => setEditor({ kind: "projects", row })} /> : page === "portfolio" ? <Portfolio db={db} openProject={openProject} /> : page === "canvas" || page === "design" ? <DesignPage key={selectedProjectId} project={selectedProjectId} /> : page === "dashboard" ? (
+            (page === "qa" ? <Quality bug={(name,description)=>setEditor({kind:"tickets",seed:{name,description,work_type:"BUG"}})} key={selectedProjectId} project={selectedProjectId} /> : page === "projects" ? <Projects portfolio={() => go("portfolio")} db={db} openProject={openProject} editProject={(row) => setEditor({ kind: "projects", row })} /> : page === "portfolio" ? <Portfolio db={db} openProject={openProject} /> : page === "canvas" || page === "design" ? <DesignPage key={selectedProjectId} project={selectedProjectId} openGuide={() => showGuide("Create Visuals")} /> : page === "dashboard" ? (
               <Dashboard
                 db={db}
                 scope={selectedProjectId}
                 go={go}
                 milestone={milestone}
-                guide={() => showGuide(true)}
+                key={selectedProjectId}
+                create={kind => setEditor({ kind })}
               />
             ) : (
               <Listing
@@ -612,7 +555,7 @@ export default function App() {
         </div>
       </main>
       <QuickSwitcher opened={quickOpen} onClose={() => setQuickOpen(false)} db={db} scope={selectedProjectId} openProject={openProject} />
-      <Guide opened={guide} close={closeGuide} project={activeProject?.name} />
+      <Guide opened={!!guide} workflow={guide === "Create Visuals" ? guide : undefined} close={closeGuide} project={activeProject?.name} />
       {db && editor && (
         <RecordEditor
           key={[

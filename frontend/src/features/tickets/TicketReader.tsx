@@ -1,7 +1,7 @@
 import { t } from "../../i18n";
 import { useState } from "react";
 import { Empty, Icon, Tag } from "../../Common";
-import { currentReview, nameOf, ticketType, type DesignReference, type LastRun, type Row, type TicketCriterion, type Workspace } from "../../model";
+import { currentReview, nameOf, shortDate, ticketType, type DesignReference, type LastRun, type Row, type TicketCriterion, type Workspace } from "../../model";
 import { TicketAgentSpec, TicketPeopleView } from "./TicketSpecView";
 import { Markdown } from "../documents/Markdown";
 import { designHref, proofHref, resolveProof } from "./proof-links";
@@ -64,7 +64,7 @@ export function TicketReader({ db, ticket, openRun, saveCheck, checksDisabled, v
       <div><dt>{t("Milestone")}</dt><dd className={ticket.milestone ? undefined : "is-muted"}>{ticket.milestone ? nameOf(db, "milestones", ticket.milestone) : t("No milestone yet")}</dd></div>
       {!hasSpec && <div><dt>{t("Type")}</dt><dd><Icon page={type.icon} /> {t(type.label)}</dd></div>}
       {!hasSpec && <div><dt>{t("Role")}</dt><dd>{ticket.role ? nameOf(db, "roles", ticket.role) : t("No role set")}</dd></div>}
-      {!hasVerificationChecks && <div><dt>{t("Assigned to")}</dt><dd className="is-muted">{t("Not recorded")}</dd></div>}
+      {ticket.due && <div><dt>{t("Due date")}</dt><dd>{shortDate(ticket.due)}</dd></div>}
       {scopeReviewer && <div><dt>{t("Scope checked by")}</dt><dd>{scopeReviewer}</dd></div>}
     </dl>
     {[...designs].map(([href, design]) => <a key={href} className="ticket-design-card" href={href}>
@@ -73,7 +73,7 @@ export function TicketReader({ db, ticket, openRun, saveCheck, checksDisabled, v
       <span aria-hidden="true">↗</span>
     </a>)}
     {prerequisites.length > 0 && <section><h3>{t("Prerequisites")}</h3><ul>{prerequisites.map(row => <li key={row.id}><a href={`#tickets/${row.id}`}>{row.name}</a></li>)}</ul></section>}
-    {(text || !hasSpec) && <section><h3>{t("Work")}</h3>{text ? <Markdown text={text} resolveRecord={recordHref} /> : <Empty>{t("No description recorded.")}</Empty>}</section>}
+    {text && <section><h3>{t("Work")}</h3><Markdown text={text} resolveRecord={recordHref} /></section>}
     {hasVerificationChecks && sharedSetup.length > 0 && <section className="ticket-check__setup" aria-label={t("Shared setup")}>
       <h3>{t("Shared setup")}</h3>
       <dl>{sharedSetup.map(([label, value]) =>
@@ -123,6 +123,7 @@ function CheckDetails({ criterion, links, saveCheck, disabled }: {
   const status = result?.status ?? "pending";
   const statusLabel = { passed: "Passed", failed: "Failed", partial: "Partial", blocked: "Blocked", pending: "Not run" }[status];
   const start = Object.entries(criterion.start || {});
+  const test = criterion.test && !result?.message?.includes(criterion.test) ? criterion.test : null;
   return <div className="ticket-check__entry">
     <label className="ticket-check__heading">
       <input className="ticket-check__box" type="checkbox" checked={status === "passed" || observation !== null}
@@ -137,18 +138,19 @@ function CheckDetails({ criterion, links, saveCheck, disabled }: {
       </span>
     </label>
     <ul className="ticket-check__sections">
-      <li>{t("Reproduce")}
-        <ul><li>
+      {criterion.expect && <li><strong>{t("Pass if:")}</strong> {criterion.expect}</li>}
+      {(start.length > 0 || !!criterion.steps?.length || test) && <li><details>
+        <summary>{t("Reproduce")}</summary>
+        <div>
           {start.map(([label, value]) => <span key={label}>
             {label}: {typeof value === "string" ? value : JSON.stringify(value)}.{" "}
           </span>)}
           {criterion.steps?.map(({ action, then }, index) =>
             <span key={index}>{action}{then && <> → {then}</>}{" "}</span>
           )}
-          {criterion.expect && <><strong>{t("Pass if:")}</strong> {criterion.expect}</>}
-          {criterion.test && !result?.message?.includes(criterion.test) && <> <code>{criterion.test}</code></>}
-        </li></ul>
-      </li>
+          {test && <> <code>{test}</code></>}
+        </div>
+      </details></li>}
       <li>{t("Check Result:")}
         <ul><li>
           {result && status !== "passed" && <><strong>{t(statusLabel)}.</strong>{" "}</>}

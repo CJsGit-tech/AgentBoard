@@ -1,0 +1,99 @@
+/* Shared material, typography and control vocabulary. App chrome stays separate
+   from the project renderer and document content. */
+:root {
+  --ui: -apple-system,BlinkMacSystemFont,Inter,"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --bg: #f1f6fd;
+  --surface: #fff;
+  --ink: #101928;
+  --ink-2: #26364a;
+  --muted: #536278;
+  --faint: #68778d;
+  --slate: var(--muted);
+  --subtle: #f8faff;
+  --sunken: #edf2fa;
+  --hover: #eaf2ff;
+  --line: #e2e9f3;
+  --line-2: #d3dfef;
+  --input-edge: #ced9e9;
+  --action: #066bf3;
+  --signal: #065ecd;
+  --signal-2: #054dac;
+  --focus: #0963da;
+  --tint-violet: #e2efff;
+  --signal-soft: var(--tint-violet);
+  --signal-line: #aacfff;
+  --teal: #077546;
+  --tint-green: #e6f8ef;
+  --tint-amber: #fff4df;
+  --amber: #a05200;
+  --amber-ink: #944600;
+  --red: #ba313a;
+  --tint-red: #ffebed;
+  --tint-neutral: #edf2fa;
+  --c-progress: #1677ef;
+  --c-done: #189562;
+  --c-planned: #c3cfe1;
+  --c-s1: #126fef;
+  --c-other: #8a9ab0;
+  --c-scope: #75849b;
+  --ramp-0:#eaf2ff; --ramp-1:#b5d7ff; --ramp-2:#79b6ff; --ramp-3:#398efa; --ramp-4:#0968df; --ramp-5:#094691;
+  --track-violet:#d7e9ff; --track-neutral:#e6edf6;
+  --shadow-card: 0 1px 2px #1d426606, 0 6px 24px #2e5f9f06, 0 0 0 1px #d8e3f066;
+  --shadow-card-hover: 0 5px 18px #21508412, 0 0 0 1px #c7dbf477;
+  --shadow-2: 0 18px 48px -12px #24497335, 0 3px 10px #214a7810;
+  --r-input: 11px; --r-ticket: 14px; --r-card: 16px; --r-lg: 18px; --r: 12px;
+  --gutter: clamp(24px,2.5vw,42px);
+  --rail: clamp(218px,18.8vw,290px);
+  --top: clamp(62px,4.82vw,76px);
+  --settle: 170ms cubic-bezier(.2,.8,.22,1);
+}
+html { scroll-padding-top: calc(var(--top) + 12px); scroll-padding-bottom: 28px; }
+body { font: 400 15px/1.52 var(--ui); background: var(--bg); color: var(--ink); -webkit-font-smoothing: antialiased; }
+button, select, input, textarea { font-family: inherit; accent-color: var(--action); }
+button, a, summary, select { -webkit-tap-highlight-color: transparent; }
+button, a, summary { transition: background-color var(--settle), color var(--settle), box-shadow var(--settle), opacity var(--settle), scale var(--settle); }
+button:active:not(:disabled):not([aria-disabled=true]), summary:active { scale: .98; }
+:where(button, input, select, textarea, a, summary, [tabindex]) { scroll-margin-block: 10px; }
+::selection { background: #c8e1ff; color: #041c41; }
+#page { padding: clamp(30px,3.3vw,54px) var(--gutter) 64px; }
+#page .heading { margin: 0 0 24px; padding: 0; align-items: center; }
+#page .heading h1, .page-title { font: 700 clamp(28px,2.65vw,40px)/1.22 var(--ui); color: var(--ink); letter-spacing: -.035em; overflow-wrap: anywhere; }
+#page .heading h1:lang(zh-TW), .page-title:lang(zh-TW) { letter-spacing: .005em; }
+#page .heading p { font-size: 15px; margin-top: 7px; }
+body .mantine-Button-root { border-radius: var(--r-input); font-weight: 590; transition: background-color var(--settle), box-shadow var(--settle), scale var(--settle); }
+body .mantine-Button-root[data-variant=default] { background: #ffffffc9; border-color: var(--line-2); color: var(--ink-2); }
+body .mantine-Button-root[data-variant=default]:hover:enabled { background: var(--subtle); border-color: var(--input-edge); }
+body .mantine-Button-root.mast-action { height: 42px; font-size: 15px; padding-inline: 19px; border-radius: 12px; }
+body .shell .mantine-Button-root:is([data-variant=filled],:not([data-variant])):not(:disabled):not([data-disabled]) {
+  background: var(--action); color: white; box-shadow: inset 0 1px 0 #ffffff21, 0 2px 4px #0966cc12;
+}
+body .shell .mantine-Button-root:is([data-variant=filled],:not([data-variant])):hover:enabled:not([data-disabled]) { background: var(--signal); box-shadow: 0 4px 12px #0069e52b; }
+body .mantine-Button-root:disabled { opacity: .64; cursor: not-allowed; }
+body .mantine-InputWrapper-label, body .mantine-InputWrapper-label label { color:var(--ink); font-weight: 560; }
+body :is(.shell,.mantine-Drawer-content,.mantine-Modal-content) .mantine-Input-input {
+  background: #f1f5fb; border-radius: var(--r-input); border: 1px solid transparent;
+  font-size: 14px; color: var(--ink); transition: box-shadow var(--settle), background var(--settle);
+}
+body .shell .mantine-Input-input { background: #ffffffb0; border-color: var(--line-2); }
+body .mantine-Input-input::placeholder { color: var(--faint); }
+body :is(.mantine-Modal-content,.mantine-Drawer-content,.shell) .mantine-Input-input[data-error] { border-color: var(--red); }
+body .mantine-Drawer-content, body .mantine-Modal-content { color: var(--ink); box-shadow: var(--shadow-2); }
+body .mantine-Drawer-content { border-radius: 20px 0 0 20px; }
+body .mantine-Drawer-header, body .mantine-Modal-header { background:#fffffffa; }
+body .mantine-Drawer-title, body .mantine-Modal-title { font: 650 20px/1.35 var(--ui); }
+body .mantine-Modal-content { border-radius: 22px; }
+body :is(.mantine-Menu-dropdown,.mantine-Popover-dropdown,.mantine-Combobox-dropdown) { padding:6px; border-radius:14px; border: 1px solid var(--line); box-shadow:var(--shadow-2); }
+body :is(.mantine-Menu-item,.mantine-Combobox-option) { border-radius: 9px; min-height:36px; }
+body .mantine-SegmentedControl-root { background:#e4ebf6; padding:4px; border-radius:14px; }
+body .mantine-SegmentedControl-indicator { background:white; box-shadow:0 1px 4px #23487516; border-radius:10px; }
+body .mantine-SegmentedControl-label { color: var(--muted); font-weight:550; font-size:14px; }
+body .mantine-SegmentedControl-label[data-active] { color:var(--signal); }
+body .mantine-SegmentedControl-control:before { display:none; }
+body :is(.mantine-Drawer-overlay,.mantine-Modal-overlay), .shell .sidebar-scrim { background-color: #1d395436; backdrop-filter: blur(6px); }
+@media(max-width:900px) {
+  :root { --top: 56px; --gutter: clamp(16px,4vw,28px); }
+  #page { padding-top: 24px; }
+  #page .heading { gap:12px; margin-bottom:20px; }
+  body .mantine-Button-root.mast-action { padding-inline:14px; font-size:14px; }
+  body :is(.shell,.mantine-Modal-content,.mantine-Drawer-content) .mantine-Input-input { font-size:16px; }
+}

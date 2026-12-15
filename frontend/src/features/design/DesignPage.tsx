@@ -2,6 +2,7 @@ import { locale, t } from "../../i18n";
 import { Alert, Button, Loader, Menu } from "@mantine/core";
 import { useCallback, useEffect, useState } from "react";
 import { errorText, stamp } from "../../model";
+import { Icon } from "../../Common";
 import { ago } from "../charts/primitives";
 import {
   type Design, type Viewing, discardDraft, readDesign, saveVersion, startDraft,
@@ -21,7 +22,7 @@ function viewingFromURL(): Viewing | null {
  * The Canvas tab: one board at a time — the Draft, or any saved version.
  * Builders use saved versions; all changes collect in the Draft until someone saves it as the next version.
  */
-export function DesignPage({ project }: { project: string }) {
+export function DesignPage({ project, openGuide }: { project: string; openGuide: () => void }) {
   const [design, setDesign] = useState<Design | null>(null);
   const [error, setError] = useState("");
   const [viewing, setViewing] = useState<Viewing | null>(viewingFromURL);
@@ -94,13 +95,15 @@ export function DesignPage({ project }: { project: string }) {
 
   const draft = design.draft;
   const live = design.live_version;
+  const hasDesign = !!(draft || design.screens.length || design.versions.length || design.legacy.length);
   const heading = <div className="heading design-heading">
     <div>
       <h1>{t("Canvas")}</h1>
-      <p>{t("{screens} screens · {components} shared components", { screens: design.screens.length, components: design.components.length })}
-        {live ? t(" · v{version} is live", { version: live }) : t(" · nothing saved yet")}</p>
+      {hasDesign && <p>{t("{screens} screens · {components} shared components", { screens: design.screens.length, components: design.components.length })}
+        {live ? t(" · v{version} is live", { version: live }) : t(" · nothing saved yet")}</p>}
     </div>
     <div className="design-version-tools">
+      {!hasDesign ? <Button variant="default" className="mast-action" disabled={busy} onClick={() => void act(() => startDraft(project, { fresh: true }), "draft")}>{t("New version")}</Button> :
       <Menu position="bottom-end" withinPortal>
         <Menu.Target><Button size="sm" variant="default" disabled={busy}>{t("New version")}</Button></Menu.Target>
         <Menu.Dropdown>
@@ -113,14 +116,14 @@ export function DesignPage({ project }: { project: string }) {
             <Menu.Item onClick={() => void act(() => startDraft(project, { fresh: true }), "draft")}>{t("Start fresh · full rebuild")}</Menu.Item>
           </>}
         </Menu.Dropdown>
-      </Menu>
+      </Menu>}
     </div>
   </div>;
 
   if (viewing === null) return <>
     {heading}
     {problem && <Alert color="red" role="alert" mb="md">{problem}</Alert>}
-    <VersionList design={design} boardURL={boardURL} openBoard={openBoard} />
+    <VersionList openGuide={openGuide} design={design} boardURL={boardURL} openBoard={openBoard} />
   </>;
 
 
@@ -141,9 +144,11 @@ export function DesignPage({ project }: { project: string }) {
     {heading}
     {problem && <Alert color="red" role="alert" mb="md">{problem}</Alert>}
     {status}
-    <div className="design-empty">
+    <div className="quiet-empty canvas-start">
+      <span className="step-symbol"><Icon page="Design"/></span>
       <h2>{draft?.kind === "rebuild" ? t("Rebuild in progress") : t("No screens yet")}</h2>
       <p><b>{t("Run Create Visuals")}</b> {t("with your agent. It proposes shared components first, lays out screens from them, and puts them in the Draft here. Review the Draft, then save it as a version for builders to use.")}</p>
+      <Button className="mast-action" onClick={openGuide}>{t("Open AgentBuild Guide")}</Button>
     </div>
   </>;
 
@@ -189,7 +194,8 @@ function VersionCard({ overline, chip, title, note, figure, figureText, bar, foo
 const since = (verb: "Changed" | "Saved" | "Published", time: string) =>
   locale() === "zh-TW" ? t(verb + " at {time}", { time: stamp(time) }) : ago(time).replace(/^Active/, verb);
 
-function VersionList({ design, boardURL, openBoard }: {
+function VersionList({ design, boardURL, openBoard, openGuide }: {
+  openGuide: () => void;
   design: Design; boardURL: (v: Viewing) => string; openBoard: (v: Viewing) => (e: React.MouseEvent) => void;
 }) {
   const draft = design.draft;
@@ -223,10 +229,12 @@ function VersionList({ design, boardURL, openBoard }: {
         footLeft={stamp(l.published_at)} footRight={since("Published", l.published_at)}
         href={`#canvas/${encodeURIComponent(l.document_id)}/${l.version}`} />)}
     </div>
-    {!draft && !design.versions.length && !design.legacy.length && <div className="folder-empty">
+    {!draft && !design.versions.length && !design.legacy.length && <div className="quiet-empty canvas-start">
+      <span className="step-symbol"><Icon page="Design"/></span>
       <h2>{t("No screens yet")}</h2>
       <p><b>{t("Run Create Visuals")}</b> {t("with your agent. Its screens appear here as a Draft to review and save.")}</p>
+      <Button className="mast-action" onClick={openGuide}>{t("Open AgentBuild Guide")}</Button>
     </div>}
-    <p className="design-legend"><i className="design-seg-changed" /> {t("New or changed components")} <i className="design-seg-same" /> {t("Unchanged")}</p>
+    {!!design.versions.length && <p className="design-legend"><i className="design-seg-changed" /> {t("New or changed components")} <i className="design-seg-same" /> {t("Unchanged")}</p>}
   </div>;
 }

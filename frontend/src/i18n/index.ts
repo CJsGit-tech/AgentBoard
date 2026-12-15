@@ -1,3 +1,4 @@
+import { ticketSurface } from "./ticketSurface";
 import { i18nConfig, interpolate, resolveLocale, type Locale } from "./config";
 import { forms } from "./forms";
 import { planning } from "./planning";
@@ -15,6 +16,7 @@ const traditionalChinese = new Map(
     ...reports,
     ...quality,
     ...workspace,
+    ...ticketSurface,
   }),
 );
 

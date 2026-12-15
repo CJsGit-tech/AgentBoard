@@ -43,6 +43,7 @@ test("Traditional Chinese messages have no invented interpolation variables", as
     "design",
     "reports",
     "quality",
+    "ticketSurface",
   ]) {
     const messages = (await load(file))[file];
     for (const [key, value] of Object.entries(messages)) {
@@ -61,6 +62,7 @@ test("each fixed translation key has a single owner and covers literal calls", a
     "design",
     "reports",
     "quality",
+    "ticketSurface",
   ]) {
     for (const key of Object.keys((await load(file))[file])) {
       assert.ok(!keys.has(key), "duplicate translation: " + key);

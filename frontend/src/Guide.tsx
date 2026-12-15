@@ -12,8 +12,6 @@ type Workflow = {
 };
 
 const workflows: Workflow[] = [
-  { name: "Review QA", purpose: "Read feature checks and record agent evidence.", example: "Run eligible agent checks for [version]." },
-  { name: "Release Readiness", purpose: "Review blockers before human approval.", example: "Review [version] and report gaps." },
   {
     name: "Setup",
     purpose: "Check the project, roles, and core documents before work starts.",
@@ -34,11 +32,14 @@ const workflows: Workflow[] = [
     purpose: "Compare requested work with the agreed project scope and record its context.",
     example: "Create a FE-Bug in [milestone] for [issue].",
   },
+  { name: "Review QA", purpose: "Read feature checks and record agent evidence.", example: "Run eligible agent checks for [version]." },
+  { name: "Release Readiness", purpose: "Review blockers before human approval.", example: "Review [version] and report gaps." },
 ];
 
 const existingTicketPrompt = "Continue PocketReminder’s existing Forms and details ticket. Read the approved requirements and pinned Canvas before editing. Verify that older item types remain editable without appearing in the add menu. Link the exact capture or test result to that criterion and open it from the ticket before reporting completion.";
 
-export function Guide({ opened, close, project }: {
+export function Guide({ opened, close, project, workflow: initial }: {
+  workflow?: Workflow["name"];
   opened: boolean;
   close: () => void;
   project?: string;
@@ -89,8 +90,8 @@ export function Guide({ opened, close, project }: {
           {workflows.map((workflow) => {
             const command = commandFor(workflow);
             return (
-              <section className="guide-workflow" key={workflow.name}>
-                <h2>{t(workflow.name)}</h2>
+              <details name="agentbuild-task" className="guide-workflow" key={workflow.name} open={initial === workflow.name}>
+                <summary>{t(workflow.name)}</summary>
                 <p>{t(workflow.purpose)}</p>
                 <div className="guide-command">
                   <code>{command}</code>
@@ -105,12 +106,12 @@ export function Guide({ opened, close, project }: {
                   </Button>
                 </div>
                 {feedback(workflow.name)}
-              </section>
+              </details>
             );
           })}
         </div>
-        <section className="guide-workflow">
-          <h2>{t("Continue an existing ticket")}</h2>
+        <details name="agentbuild-task" className="guide-workflow">
+          <summary>{t("Continue an existing ticket")}</summary>
           <p>{t("Worked example: PocketReminder’s Forms and details ticket. Paste this follow-up in {ide} after locating the reviewed ticket.", { ide })}</p>
           <div className="guide-command">
             <code>{existingTicketPrompt}</code>
@@ -123,7 +124,7 @@ export function Guide({ opened, close, project }: {
             <li>{t("In AgentBoard, open PocketReminder → Tickets → Forms and details. Read the criterion and click its proof. Confirm the target opens before marking the ticket Done.")}</li>
           </ol>
           <p>{t("Keep successful partial uploads linked and report the missing proof. Draft requirements and replacement designs still need review before upload.")}</p>
-        </section>
+        </details>
       </div>
     </Drawer>
   );

@@ -38,11 +38,12 @@ export function RunList({ db, rows, grouping, edit }: { db: Workspace; rows: Row
       <strong>{prompt.name} <Icon page="arrow" /></strong>
       <small>{runSubject(db,prompt)} · {t("Last report")} {stamp(prompt.updated)}</small>
     </button>}
+    <details className="report-fold"><summary>{t("When agents ran")}</summary>
     <section className="cv-card run-swim-card" aria-label={t("When agents ran")}>
       <header className="cv-card__head"><div><h2 className="cv-card__title">{t("When agents ran")}</h2>
         <p className="cv-card__insight">{swimInsight(runs)}</p></div></header>
       <RunSwimlane runs={runs} selected={selected} onPick={pick} />
-    </section>
+    </section></details>
     <div className="tablebox">
       <table className="record-table run-table">
         <thead><tr><th scope="col">{t("Run report")}</th>{grouping !== "Agent" && <th scope="col">{t("Agent")}</th>}<th scope="col">{t("Role")}</th><th scope="col">{t("Run status")}</th><th scope="col">{t("Ticket status")}</th><th scope="col">{t("Last report")}</th></tr></thead>
@@ -92,7 +93,7 @@ export function ActivityTimeline({ changes, inspect }: { changes: Change[]; insp
       const time = new Date(entry.time).toLocaleTimeString(locale(), {hour: "numeric", minute: "2-digit"});
       return <li key={entry.id}><button className="event-entry" onClick={() => inspect(entry)}>
         <time dateTime={entry.time}>{time}</time><span className="event-node"><Icon page={entry.kind} /></span>
-        <span className="event-copy"><strong>{entry.name || t(entry.action) + " " + t(single[entry.kind])}</strong><small>{entry.actor} · {t(entry.action.toLowerCase())} {t(single[entry.kind])}</small></span>
+        <span className="event-copy"><strong>{entry.name || t(entry.action) + " " + t(single[entry.kind])}</strong><small>{entry.actor === "Human" ? t("Human") : entry.actor} · {t(entry.action).toLowerCase()} {t(single[entry.kind])}</small></span>
         <span className="event-diff">{decision ? <Tag value={decision.result} /> : change ? <>{t(String(change[1] || "—"))} <span aria-hidden="true">→</span><span className="sr-only"> {t("to")} </span><Tag value={String(change[2] || "—")} /></> : entry.changes.length + " " + t(entry.changes.length === 1 ? "field" : "fields")}</span>
         <Icon page="arrow" />
       </button></li>;

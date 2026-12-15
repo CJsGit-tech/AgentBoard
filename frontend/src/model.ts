@@ -1,4 +1,4 @@
-import { locale } from "./i18n";
+import { locale, t } from "./i18n";
 export const kinds = [
   "projects",
   "tickets",
@@ -187,7 +187,7 @@ export function ticketType(row: Row): { label: string; icon: "build" | "bug" | "
   return { label: "Unclassified", icon: "build" };
 }
 export const latestEditor = (row: Row) =>
-  row.latest_edit_role || row.latest_editor || "—";
+  row.latest_edit_role || (row.latest_editor === "Human" ? t("Human") : row.latest_editor) || "—";
 export const linkedDocument = (ticket: Row, id: string) =>
   ticket.documents?.includes(id) || ticket.output_documents?.includes(id);
 
@@ -203,18 +203,18 @@ export const runStates = [
 ];
 export const tone = (s: string) => s.startsWith("Due ") ? "#80520f" :
   ({
-    "In progress": "#5148a4",
-    Running: "#5148a4",
+    "In progress": "#035fc9",
+    Running: "#035fc9",
     Queued: "#64748b",
-    Done: "#346552",
-    Completed: "#346552",
-    Blocked: "#80520f",
+    Done: "#107749",
+    Completed: "#107749",
+    Blocked: "#aa3524",
     "Waiting for input": "#80520f",
     "Awaiting confirmation": "#80520f",
     "Needs updates": "#80520f",
     Failed: "#a33935",
     Overdue: "#a33935",
-    Planned: "#64748b",
+    Planned: "#975100",
     Cancelled: "#64748b",
     "Not configured": "#64748b",
     "Restart required": "#80520f",

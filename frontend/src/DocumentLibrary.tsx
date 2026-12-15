@@ -1,3 +1,4 @@
+import { useMediaQuery } from "@mantine/hooks";
 import { locale, t } from "./i18n";
 import type { WorkspaceRefresh } from "./model";
 import { Button, Drawer, Menu, NativeSelect, TextInput, Tree, useTree, type TreeNodeData } from "@mantine/core";
@@ -45,6 +46,7 @@ export function documentBuckets(db:Workspace,rows:Row[],groupBy:DocumentGrouping
 }
 export function DocumentLibrary({initialId,db,rows,grouping,audit,edit,refresh}:{initialId?:string;db:Workspace;rows:Row[];grouping:DocumentGrouping;audit:boolean;edit:(editor:Editor)=>void;refresh?:WorkspaceRefresh}) {
  const [selectedId,select]=useState(initialId),[browse,showBrowse]=useState(false),[linked,showLinked]=useState(false),[query,search]=useState(""),[status,setStatus]=useState("");
+ const wide = useMediaQuery("(min-width: 801px)");
  const [editing,setEditing]=useState<Row|null>(null);
  const [hash,setHash]=useState(location.hash);
  useEffect(()=>{const sync=()=>setHash(location.hash);window.addEventListener("hashchange",sync);return()=>window.removeEventListener("hashchange",sync);},[]);
@@ -75,15 +77,15 @@ export function DocumentLibrary({initialId,db,rows,grouping,audit,edit,refresh}:
  return <div className="document-workspace" ref={workspaceRef}>
    <header className="reader-heading"><div><p className="reader-kicker">{t(typeOf(selected))} / {nameOf(db,"projects",selected.project)}</p><h2>{selected.name}</h2><p className="reader-byline">{t("Revision")} {selected.revision} · {stamp(selected.updated_at)} · {latestEditor(selected)}</p></div></header>
    <div className="reader-actions" ref={actionsRef}>
-    <Button variant="default" size="xs" className="reader-browse" onClick={()=>showBrowse(true)} leftSection={<Icon page="browse"/>}>{t("Browse documents")}</Button>
-    <Button variant="default" size="xs" onClick={()=>showLinked(true)}>{t("Linked tickets (")}{links.length})</Button>
-    <Button variant="default" size="xs" onClick={()=>edit({kind:"documents",row:selected,panel:"History"})}>{t("History")}</Button>
-    <Menu position="bottom-end"><Menu.Target><Button variant="default" size="xs">{t("More")}</Button></Menu.Target><Menu.Dropdown><Menu.Item onClick={()=>setEditing(selected)} disabled={!!editing}>{t("Edit document")}</Menu.Item><Menu.Item onClick={()=>{void navigator.clipboard?.writeText(`${location.origin}${location.pathname}#documents/${selected.id}`);}}>{t("Copy link")}</Menu.Item><Menu.Item component="a" href={"#documents/"+selected.id}>{t("Record link")}</Menu.Item></Menu.Dropdown></Menu>
+    {rows.length>1 && <Button variant="default" size="xs" className="reader-browse" onClick={()=>showBrowse(true)} leftSection={<Icon page="browse"/>}>{t("Browse documents")}</Button>}
+    {links.length>0 && <Button className="reader-linked" variant="default" size="xs" onClick={()=>showLinked(true)}>{t("Linked tickets (")}{links.length})</Button>}
+    <Button className="reader-edit" variant="default" size="xs" onClick={()=>setEditing(selected)} disabled={!!editing} leftSection={<Icon page="edit"/>}>{t("Edit document")}</Button>
+    <Menu position="bottom-end"><Menu.Target><Button variant="default" size="xs">{t("More")}</Button></Menu.Target><Menu.Dropdown>{links.length>0 && <Menu.Item className="reader-linked-compact" onClick={()=>showLinked(true)}>{t("Linked tickets (")}{links.length})</Menu.Item>}<Menu.Item onClick={()=>edit({kind:"documents",row:selected,panel:"History"})}>{t("History")}</Menu.Item><Menu.Item onClick={()=>{void navigator.clipboard?.writeText(`${location.origin}${location.pathname}#documents/${selected.id}`);}}>{t("Copy link")}</Menu.Item><Menu.Item component="a" href={"#documents/"+selected.id}>{t("Record link")}</Menu.Item></Menu.Dropdown></Menu>
    </div>
-   {editing ? <RecordEditor key={editing.id} inline db={db} editor={{kind:"documents",row:editing}} scope={selected.project||""} close={()=>{setEditing(null);requestAnimationFrame(()=>actionsRef.current?.querySelector<HTMLButtonElement>("button")?.focus());}} open={edit} refresh={refresh||(async()=>{})}/> : proofUnavailable ?
+   {editing ? <RecordEditor key={editing.id} inline db={db} editor={{kind:"documents",row:editing}} scope={selected.project||""} close={()=>{setEditing(null);requestAnimationFrame(()=>actionsRef.current?.querySelector<HTMLButtonElement>(".reader-edit")?.focus());}} open={edit} refresh={refresh||(async()=>{})}/> : proofUnavailable ?
     <section className="document-proof"><h3>{t("Recorded proof unavailable")}</h3><p>{t("The linked revision, report section, or screenshot no longer matches the saved reference.")}</p><a href={`#documents/${selected.id}`}>{t("Open the current document")}</a></section> : preview ?
     <section className="document-proof"><h3>{t("Recorded screenshot")}</h3><VisualPreview key={preview.digest+preview.filename} document={selected.id} {...preview}/><a href={`#documents/${selected.id}`}>{t("View full screenshot gallery")}</a></section> : <div className="document-reader-grid">
-   <aside className="document-library" aria-label={t("Document library")}>{libraryTree}</aside>
+   {rows.length>1 && <aside className="document-library" aria-label={t("Document library")}>{libraryTree}</aside>}
    <article className="document-prose-column" aria-label={selected.name}>
     {!!selected.source_documents?.length&&<p className="source-links"><span className="source-label">{t("Based on")}</span>{selected.source_documents.map(id=><a className="source-chip" key={id} href={"#documents/"+id}>{nameOf(db,"documents",id)}</a>)}</p>}
     {!!selected.canvas_versions?.length&&<DesignCanvas key={selected.id} document={selected}/>}
@@ -93,7 +95,7 @@ export function DocumentLibrary({initialId,db,rows,grouping,audit,edit,refresh}:
     {[...groupsOfPreviews].map(([name, assets])=><PreviewGroup key={selected.id+name} documentId={selected.id} name={name} assets={assets}/>)}
     {audit&&<dl className="reader-audit"><div><dt>{t("Created")}</dt><dd>{stamp(selected.created_at)}</dd></div><div><dt>{t("Updated")}</dt><dd>{stamp(selected.updated_at)}</dd></div><div><dt>{t("Latest editor")}</dt><dd>{latestEditor(selected)}</dd></div></dl>}
    </article>
-   <details className="document-page-index" open><summary>{t("On this page")}</summary><nav aria-label={t("On this page")}>{headings.map(heading=><a key={heading.line} href={"#"+prefix+"-"+heading.line} onClick={event=>{event.preventDefault();const target=document.getElementById(prefix+"-"+heading.line);target?.scrollIntoView({block:"start"});target?.focus({preventScroll:true});}}>{heading.value}</a>)}{!headings.length&&<small>{t("No section headings.")}</small>}</nav></details>
+   {headings.length > 0 && <details className="document-page-index" open={wide}><summary>{t("On this page")}</summary><nav aria-label={t("On this page")}>{headings.map(heading=><a key={heading.line} href={"#"+prefix+"-"+heading.line} onClick={event=>{event.preventDefault();const target=document.getElementById(prefix+"-"+heading.line);target?.scrollIntoView({block:"start"});target?.focus({preventScroll:true});}}>{heading.value}</a>)}</nav></details>}
    </div>}
    <Drawer opened={browse} onClose={()=>showBrowse(false)} title={t("Browse documents")} position="left" size="min(360px,95vw)" closeButtonProps={{"aria-label":t("Close document browser")}}>
     {libraryTree}

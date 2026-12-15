@@ -106,7 +106,7 @@ export function Scorecard({ db, scope, go, milestone }: { db: Workspace; scope: 
   return <div className="v5-dash">
     <header className="heading">
       <div>
-        <h1>{nameOf(db, "projects", scope)}</h1>
+        <h2>{t("Project report")}</h2>
         <p>{metrics ? <><b>{metrics.completion.value}</b> {t("of")} {metrics.completion.total} {t("tickets done")}. {missed.length
           ? <>{missed.length === 1 ? t("One target is missed") : t("{count} targets are missed", {count:missed.length})}: {missed.join(", ")}{evidenceGaps[0] && targets && pct(metrics.evidence_coverage) !== null && pct(metrics.evidence_coverage)! < targets.target_evidence ? <>, {t("most gaps are in")} <b>{evidenceGaps[0].m.name}</b></> : null}.</>
           : t("Every target is met.")}</> : error ? t("Metrics are unavailable right now.") : t("Loading metrics…")}</p>

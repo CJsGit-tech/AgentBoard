@@ -1,0 +1,126 @@
+/* Short creation sheets use a footer. Long editors keep the actions by the header. */
+.project-sheet.editor-surface {
+  color: #101928;
+  background: white;
+  border-radius: 22px;
+  box-shadow: 0 24px 80px -24px rgb(20 56 105 / 24%), 0 4px 16px rgb(16 44 90 / 9%);
+}
+.project-sheet .mantine-Modal-header {
+  min-height: 0;
+  background: white;
+  border: none;
+  padding-bottom: 15px;
+}
+.project-sheet .mantine-Modal-title { font: 650 21px/1.35 var(--ui); letter-spacing: -.02em; }
+.project-sheet .mantine-Modal-close { margin-inline-end: -5px; color: #536278; border-radius: 50%; }
+.project-sheet .editor-tabs, .project-sheet form { margin: 0; }
+.project-sheet .editor-tabs .mantine-Tabs-panel { padding-top: 0; }
+.project-sheet .record-actionbar {
+  position: sticky;
+  inset-block: auto -1px;
+  margin: 0;
+  padding: 18px 0 0;
+  background: white;
+  border: 0;
+  border-top: 1px solid #e2e9f3;
+  gap: 12px;
+}
+.project-sheet .record-actionbar .mantine-Button-root {
+  min-width: 82px;
+  height: 40px;
+  padding-inline: 20px;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 550;
+  border: 0;
+}
+.project-sheet .record-actionbar .mantine-Button-root[data-variant=default] {
+  color: #101928;
+  background: #f1f5fb;
+}
+.project-sheet .record-actionbar .save { margin-inline-start: 0; background: #0670f8; color: white; }
+.project-sheet .record-actionbar .save:hover:not(:disabled) { background: #0063df; }
+.project-sheet .record-actionbar .save:disabled { opacity: .65; }
+.editor-surface .editor-tabs .mantine-InputWrapper-label {
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 550;
+  color: #101928;
+}
+.editor-surface .editor-tabs .mantine-Input-input {
+  min-height: 41px;
+  background: #f1f5fb;
+  color: #101928;
+  border: 0;
+  border-radius: 12px;
+  font-size: 15px;
+  transition: background-color .16s ease, box-shadow .16s ease;
+}
+.editor-surface .editor-tabs textarea.mantine-Input-input { padding-block: 10px; line-height: 1.5; }
+.project-sheet .editor-tabs textarea.mantine-Input-input { min-height: 74px; }
+.editor-surface .editor-tabs .mantine-Input-input:focus-within,
+.editor-surface .kpi-target__input input:focus {
+  outline: none;
+  background-color: #ecf4ff;
+  box-shadow: inset 0 -2px #0670f8;
+}
+.editor-surface .kpi-target__input input:invalid {
+  box-shadow: inset 0 -2px #c32c4a;
+}
+.editor-section {
+  border-top: 1px solid #e2e9f3;
+  min-width: 0;
+  color: #101928;
+}
+.editor-section > summary {
+  display: flex;
+  gap: 11px;
+  align-items: center;
+  min-height: 50px;
+  padding-inline: 3px;
+  font-size: 15px;
+  font-weight: 550;
+  list-style: none;
+  cursor: pointer;
+  transition: color .16s ease;
+}
+.editor-section > summary::-webkit-details-marker { display: none; }
+.editor-section > summary:hover, .editor-section[open] > summary { color: #0063df; }
+.editor-section > summary:focus-visible { outline: none; color: #005cc5; background: #edf5ff; }
+.editor-section > summary .editor-disclosure { margin-left: auto; transition: transform .18s ease; }
+.editor-section[open] > summary .editor-disclosure { transform: rotate(90deg); }
+.editor-section > .mantine-Stack-root { padding-block: 2px 14px; }
+.editor-surface .editor-section + .editor-section { margin-top: -12px; }
+.editor-surface .criteria-editor {
+  margin-top:-12px;
+  border-block-start:1px solid var(--line);
+}
+.editor-surface .criteria-editor + .editor-section { margin-top:-12px; }
+.editor-surface .criteria-editor > summary {
+  display:flex; align-items:center; font-size:15px; font-weight:550; min-height:50px;
+  padding-inline:3px; list-style:none;
+}
+.editor-surface .criteria-editor > summary::-webkit-details-marker {display:none;}
+.editor-surface .criteria-editor > summary::after {
+  content:""; width:8px; height:8px; border-right:1.5px solid; border-bottom:1.5px solid;
+  margin:0 6px 0 auto; rotate:-45deg; transition:rotate var(--settle);
+}
+.editor-surface .criteria-editor[open] > summary::after { rotate:45deg; }
+.editor-surface .criteria-editor[open] > summary, .editor-surface .criteria-editor > summary:hover { color: var(--signal); }
+.editor-surface .kpi-targets { min-inline-size: 0; }
+.editor-surface [data-record-form] :is(input,textarea,select,summary) {
+  scroll-margin-block: calc(80px + var(--record-actions-height, 50px)) 84px;
+}
+.editor-surface .project-deletion .deletion-counts { background: #f1f5fb; border-radius: 14px; padding: 10px 14px; }
+@media (max-width: 560px) {
+  .project-sheet .mantine-Modal-body, .project-sheet .mantine-Modal-header { padding-inline: 18px; }
+  .editor-surface .editor-tabs .mantine-Input-input { font-size: 16px; }
+  .project-sheet .record-actionbar .mantine-Button-root { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .editor-surface .editor-section > summary, .editor-section .editor-disclosure,
+  .editor-surface .editor-tabs .mantine-Input-input { transition: none; }
+}
+@media (forced-colors: active) {
+  .editor-surface :is(input,summary,textarea,select):focus-visible { outline: 2px solid Highlight; }
+}

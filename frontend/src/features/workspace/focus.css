@@ -1,0 +1,38 @@
+/* Keep focus feedback inside a control's own surface. The bottom edge and
+   active fill stay clear of adjacent controls, and never move the layout. */
+@media (forced-colors: none) {
+  body :is(button,a,summary,[tabindex],select,input,textarea,[contenteditable=true]):focus {
+    outline: none !important;
+  }
+  body :is(button,a,summary,[tabindex="0"]):focus-visible:not(:disabled),
+  body .language-picker:has(select:focus-visible),
+  body .mantine-SegmentedControl-control:has(input:focus-visible) .mantine-SegmentedControl-label {
+    box-shadow: inset 0 -3px var(--key-edge,var(--focus)) !important;
+    background-image:linear-gradient(#4794ff15,#4794ff15);
+  }
+  body :is(.first-project-button,.mantine-Button-root:not([data-variant]),.mantine-Button-root[data-variant=filled],.primary) {
+    --key-edge: #052d6b;
+  }
+  body :is(.first-project-button,.mantine-Button-root:not([data-variant]),.mantine-Button-root[data-variant=filled],.primary):focus-visible {
+    box-shadow: inset 0 -3px var(--key-edge), inset 0 -5px white !important;
+  }
+  body :is(.shell,.mantine-Drawer-content,.mantine-Modal-content,.mantine-Menu-dropdown,.mantine-Popover-dropdown)
+  :is(input:not([type=checkbox],[type=radio],[type=range],[type=color]), textarea, select, [contenteditable=true], .mantine-Input-input):focus:not([data-error]) {
+    border-color: transparent;
+    box-shadow: inset 0 -2px var(--focus) !important;
+    background-color:#eef5ff;
+  }
+  body :is(input[type=checkbox],input[type=radio],input[type=range],input[type=color]):focus-visible,
+  body svg :is(g,circle)[tabindex]:focus-visible {
+    outline:2px solid var(--focus) !important; outline-offset: 2px;
+  }
+  body button:not(:focus-visible):focus { outline:0; }
+  body .language-picker:has(select:focus-visible) { background:var(--hover); }
+}
+@media (forced-colors:active) {
+  body :focus-visible, body .language-picker:has(select:focus-visible) { outline: 2px solid Highlight !important; outline-offset: 2px; }
+}
+@media(prefers-reduced-motion: reduce) {
+  *, *::after, *::before { scroll-behavior:auto !important; transition-duration:0s !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; }
+  body button:active, body summary:active, .brand:hover .layer-mark {scale:none; translate:none;}
+}

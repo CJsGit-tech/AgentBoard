@@ -120,6 +120,7 @@ export function Portfolio({ db, openProject }: { db: Workspace; openProject: (id
         </article>
       </section>
 
+      <details className="report-fold"><summary>{tr("Delivery trends and open tickets")}</summary>
       <div className="v5-row">
         <ChartCard title={tr("Tickets done, cumulative")} insight={leader ? tr("{project} delivered {n} tickets in this range.", {project:leader.name,n:leader.done_per_day.reduce((sum,d)=>sum+d.count,0)}) + (idle.length ? " " + tr("Not started") + " · " + idle.map(p=>p.name).join(", ") : "") : undefined}
           table={<DataTable head={[tr("Day"), ...projects.map(p => p.name)]} rows={days.map((d, i) => [fmtDay(d), ...cumulative.map(c => c.values[i])])} />}>
@@ -131,6 +132,7 @@ export function Portfolio({ db, openProject }: { db: Workspace; openProject: (id
         </ChartCard>
       </div>
 
+      </details>
       <div className="v5-row v5-row--even">
         <ChartCard title={tr("Project completion")} insight={tr("{n} of {total} projects are complete.",{n:projects.filter(p => p.total && p.statuses.Done === p.total).length,total:projects.length})}
           table={<DataTable head={["Project", "Done", "Total", "Completion"].map(key=>tr(key))} rows={projects.map(p => [p.name, p.statuses.Done, p.total, `${percentOf(p.statuses.Done, p.total) ?? 0}%`])} />}>

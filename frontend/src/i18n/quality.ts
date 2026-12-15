@@ -1,5 +1,12 @@
 export const quality: Record<string, string> = {
   "Check the build, review feedback and confirm readiness.": "檢查版本、查看回饋並確認是否可發版.",
+  "1 check outstanding": "尚有 1 項未通過",
+  "Passed checks": "已通過的項目",
+  "Build details": "建置詳情",
+  "Revise result": "修改結果",
+  "Rollback plan saved.": "已儲存回復計畫.",
+  "Approval locks this checklist and its feature results. It does not deploy the build.": "核准後會鎖定此檢查表與相關功能驗收結果. 實際部署需另外執行.",
+  "Confirm approval": "確認核准",
   "Refresh": "重新整理",
   "Cancel": "取消",
   "New template": "新增範本",

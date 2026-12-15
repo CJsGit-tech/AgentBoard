@@ -1,11 +1,9 @@
 import { t } from "./i18n";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { Button, RingProgress } from "@mantine/core";
-import { deliveryHistory, deliveryChartX, stepPath } from "./features/dashboard/metrics";
 import "./features/dashboard/dashboard.css";
 import { Scorecard } from "./features/dashboard/Scorecard";
-import { Empty, Icon, Tag } from "./Common";
-import { InfoHelp } from "./features/help/InfoHelp";
+import { Empty, Icon } from "./Common";
 import {
   type Row,
   type Workspace,
@@ -18,7 +16,7 @@ import {
   percent,
   projectRunAlerts,
   scoped,
-  shortDate,
+  single,
 } from "./model";
 
 const statusOrder = ["Done", "In progress", "Blocked", "Planned"] as const;
@@ -29,10 +27,6 @@ const statusKey: Record<string, string> = {
   Planned: "planned",
   Unspecified: "unspecified",
 };
-const deliveryTime = new Intl.DateTimeFormat(undefined, {
-  year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit",
-});
-
 function normalizedStatus(ticket: Row) {
   return statusOrder.includes(ticket.status as (typeof statusOrder)[number])
     ? ticket.status!
@@ -99,98 +93,74 @@ export function CompletionDial({ tickets, compact = false }: { tickets: Row[]; c
   );
 }
 
-function DecisionCard({ tone, title, count, href, note, children }: {
-  tone: "amber" | "red";
-  title: string;
-  count: number;
-  href: string;
-  note: string;
-  children?: ReactNode;
-}) {
-  return (
-    <section className="decision card" data-tone={count ? tone : "clear"} aria-label={title}>
-      <a className="decision-link" href={href}>
-        <span className="decision-label">
-          <Icon page={tone === "red" ? "calendar" : "warning"} />{title}
-        </span>
-        <strong>{count}</strong>
-        <span className="decision-go">{t("View tickets")} <Icon page="arrow" /></span>
-      </a>
-      <p className="decision-note">{note}</p>
-      {children}
-    </section>
-  );
-}
 
-function DecisionItem({ href, title, context, status }: {
-  href: string;
-  title: string;
-  context: string;
-  status: string;
-}) {
-  return (
-    <li>
-      <a href={href}>
-        <span><b>{title}</b><small>{context}</small></span>
-        <Tag value={status} />
-      </a>
-    </li>
-  );
-}
+type SetupKind = "roles" | "documents" | "milestones" | "tickets";
+const setupSteps: ReadonlyArray<{ kind: SetupKind; title: string; note: string }> = [
+  { kind: "roles", title: "Give your first agent a role", note: "Define its responsibilities and the skills it can use." },
+  { kind: "documents", title: "Write the project brief", note: "Describe who you are building for and what the first release should do." },
+  { kind: "milestones", title: "Plan your first milestone", note: "Choose one outcome for the team to deliver together." },
+  { kind: "tickets", title: "Add the first ticket", note: "Choose a milestone, assign the work and describe how to check it." },
+];
 
-export function Dashboard({ db, scope, go, milestone, guide }: {
+export function Dashboard({ db, scope, go, milestone, create }: {
   db: Workspace; scope: string; go: (page: Page, view?: TicketView) => void;
-  milestone: (id: string) => void; guide?: () => void;
+  milestone: (id: string) => void; create: (kind: SetupKind) => void;
 }) {
-  const tickets = scoped(db.tickets, scope, "tickets"), milestones = scoped(db.milestones, scope, "milestones"), runs = scoped(db.runs, scope, "runs");
-  if (!tickets.length && !milestones.length && !runs.length) return <AwaitingData db={db} scope={scope} guide={guide}/>;
-  return <Scorecard db={db} scope={scope} go={go} milestone={milestone} />;
-}
+  const [report, showReport] = useState(false);
+  const project = db.projects.find(row => row.id === scope);
+  const tickets = scoped(db.tickets, scope, "tickets");
+  const runs = scoped(db.runs, scope, "runs");
+  const milestones = scoped(db.milestones, scope, "milestones");
+  const next = !tickets.length && setupSteps.find(({ kind }) => !scoped(db[kind], scope, kind).length);
+  const attention = attentionReasons(tickets, runs).size + projectRunAlerts(runs).length;
+  const overdue = tickets.filter(isOverdue).length;
+  const remaining = tickets.filter(row => !row.milestone).length;
+  const progress = percent(tickets);
 
-function MilestoneProgress({ record, work, open }: { record: Row; work: Row[]; open: (id: string) => void }) {
-  return <article>
-    <h3><button className="plain" onClick={() => open(record.id)}>{record.name}</button></h3>
-    <div className="bi-meter-label"><strong>{work.length ? `${percent(work)}%` : t("Progress pending")}</strong>{work.length > 0 && <span>{t("{done} of {total} tickets done", {done:done(work), total:work.length})}</span>}</div>
-    <Meter tickets={work}/>
-  </article>;
-}
-
-/** Empty project state: no activity is reported as zero or overdue. */
-export function AwaitingData({ db, scope, guide }: {
-  db: Workspace;
-  scope: string;
-  guide?: () => void;
-}) {
-  return (
-    <div className="dash">
-      <section className="awaiting" aria-labelledby="awaiting-title">
-        <div className="awaiting-copy">
-          <p className="eyebrow">{t("Report not started")}</p>
-          <div className="with-info"><h2 id="awaiting-title">{t("Waiting for project work")}</h2><InfoHelp label={t("project progress")}>{t("Progress will appear when tickets and milestones are added. Until then, nothing here is late or behind; there is simply nothing to measure yet.")}</InfoHelp></div>
-          {guide && <div className="awaiting-actions">
-            <Button onClick={guide} leftSection={<Icon page="file" />}>{t("Open AgentBuild Guide")}</Button>
-          </div>}
-        </div>
-        <ol className="awaiting-steps" aria-label={t("What fills this report")}>
-          {[
-            ["Tickets", "Create scoped work from project requirements."],
-            ["Milestones", "Group tickets into delivery stages."],
-            ["Runs", "Record each agent run against a ticket."],
-          ].map(([name, description], index) => (
-            <li key={name}>
-              <span className="step-no" aria-hidden="true">{index + 1}</span>
-              <div><b>{t(name)}</b><small>{t(description)}</small></div>
-              <span className="step-value" aria-label={t("{name}: no data yet", {name:t(name)})}>—</span>
-            </li>
-          ))}
-        </ol>
-      </section>
-      <div className="ghost-row" aria-hidden="true">
-        {["Needs attention", "Overdue", "Overall progress"].map((name) => (
-          <div key={name} className="ghost"><span>{t(name)}</span><b>—</b><i /></div>
-        ))}
+  return <>
+    <header className="heading overview-heading">
+      <div>
+        <h1>{nameOf(db, "projects", scope)}</h1>
+        {project?.description && <p>{project.description}</p>}
       </div>
-
+    </header>
+    <div className="project-overview">
+      {next && <section className="next-action">
+        <span className="step-symbol"><Icon page={next.kind}/></span>
+        <div><h2>{t(next.title)}</h2><p>{t(next.note)}</p></div>
+        <Button className="mast-action" leftSection={<Icon page="plus" />} onClick={() => create(next.kind)}>
+          {t("New {kind}", { kind: t(single[next.kind]) })}
+        </Button>
+      </section>}
+      {!!tickets.length && <section className="delivery-summary">
+        <div><h2>{t("Overall progress")}</h2><b>{progress}%</b></div>
+        <progress max={tickets.length} value={done(tickets)} aria-label={t("Overall progress")} />
+        <button className="link" onClick={() => go("tickets")}>
+          {t("{done} of {total} tickets complete", { done: done(tickets), total: tickets.length })} <Icon page="arrow"/>
+        </button>
+      </section>}
+      {!!(attention || overdue || remaining) && <div className="work-alerts">
+        {!!attention && <button onClick={() => go("tickets", "attention")}>{t("Needs attention")} · {attention}</button>}
+        {!!overdue && <button onClick={() => go("tickets", "overdue")}>{t("Overdue")} · {overdue}</button>}
+        {!!remaining && <button onClick={() => go("tickets")}>{t("Unassigned tickets")} · {remaining}</button>}
+      </div>}
+      {!!milestones.length && <section className="overview-milestones">
+        <h2>{t("Milestones")}</h2>
+        {milestones.map(row => {
+          const work = tickets.filter(ticket => ticket.milestone === row.id);
+          const complete = done(work);
+          return <button key={row.id} onClick={() => milestone(row.id)}>
+            <i aria-hidden="true" data-state={!work.length ? "idle" : complete === work.length ? "done" : work.some(ticket => ticket.status === "In progress") || complete ? "active" : "idle"} />
+            <span>{row.name}</span>
+            <small>{work.length ? t("{done} of {total} complete", {done: complete, total: work.length}) : t("No tickets yet.")}</small>
+            <Icon page="arrow"/>
+          </button>;
+        })}
+      </section>}
     </div>
-  );
+    {!!(tickets.length || runs.length || milestones.length) && <details className="report-fold" onToggle={e => showReport(e.currentTarget.open)}>
+      <summary>{t("Project report")}</summary>
+      {report && <Scorecard db={db} scope={scope} go={go} milestone={milestone}/>}
+    </details>}
+  </>;
 }

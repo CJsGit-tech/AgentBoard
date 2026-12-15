@@ -1,3 +1,4 @@
+import { t as tr } from "../../i18n";
 // Small V5 chart primitives. Colors come from the validated palette in v5.css.
 import "./charts.css";
 
@@ -12,12 +13,12 @@ export const statusShape: Record<Status, string> = { Done: "✓", "In progress":
 export function StatusBar({ counts, label, height = 8 }: { counts: Record<string, number>; label: string; height?: number }) {
   const parts = statusOrder.map(status => ({ status, n: counts[status] || 0 })).filter(part => part.n > 0);
   const total = parts.reduce((sum, part) => sum + part.n, 0);
-  const text = total ? statusOrder.map(status => `${counts[status] || 0} ${status}`).join(", ") : "No tickets yet";
+  const text = total ? statusOrder.map(status => `${counts[status] || 0} ${tr(status)}`).join(", ") : tr("No tickets yet");
   return (
     <div className="cv-seg" style={{ height }} role="img" aria-label={`${label}: ${text}`}>
       {total ? parts.map(part => (
         <span key={part.status} className="cv-seg__part" style={{ flexGrow: part.n, background: statusFill[part.status] }}
-          title={`${part.status}: ${part.n} of ${total}`} />
+          title={`${tr(part.status)}: ${part.n} of ${total}`} />
       )) : <span className="cv-seg__empty" />}
     </div>
   );
@@ -52,7 +53,7 @@ export function Legend({ items }: { items: { label: string; color: string; shape
   );
 }
 
-export const StatusLegend = () => <Legend items={statusOrder.map(status => ({ label: status, color: statusFill[status], shape: statusShape[status] }))} />;
+export const StatusLegend = () => <Legend items={statusOrder.map(status => ({ label: tr(status), color: statusFill[status], shape: statusShape[status] }))} />;
 
 /** Counts per local calendar day for the last `days` days, today last. */
 export function perDay(times: string[], days = 7, now = new Date()) {
@@ -67,10 +68,10 @@ export function perDay(times: string[], days = 7, now = new Date()) {
 }
 
 export function ago(time: string | null | undefined, now = Date.now()) {
-  if (!time) return "No activity yet";
+  if (!time) return tr("No activity yet");
   const minutes = Math.max(0, Math.round((now - Date.parse(time)) / 60000));
-  if (minutes < 1) return "Active just now";
-  if (minutes < 60) return `Active ${minutes} min ago`;
+  if (minutes < 1) return tr("Active just now");
+  if (minutes < 60) return tr("Active {n} min ago", {n:minutes});
   const hours = Math.round(minutes / 60);
-  return hours < 24 ? `Active ${hours} h ago` : `Active ${Math.round(hours / 24)} d ago`;
+  return hours < 24 ? tr("Active {n} h ago", {n:hours}) : tr("Active {n} d ago", {n:Math.round(hours / 24)});
 }

@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@mantine/core";
 import { errorText, request, type Change, type Kind } from "../../model";
@@ -63,9 +64,9 @@ export function useActivityPage(project: string | undefined, filters: Record<str
 }
 
 export function ActivityPageContents({page, children}: {page: ReturnType<typeof useActivityPage>; children: ReactNode}) {
-  return <>{page.error && <p role="alert">{page.error} <button className="link" onClick={page.retry}>Retry</button></p>}
-    {page.busy && <p role="status">Loading history…</p>}
+  return <>{page.error && <p role="alert">{page.error} <button className="link" onClick={page.retry}>{t("Retry")}</button></p>}
+    {page.busy && <p role="status">{t("Loading history…")}</p>}
     {(page.items.length > 0 || (!page.busy && !page.error)) && children}
-    {page.next_before && <Button variant="default" size="xs" disabled={page.busy} onClick={page.loadMore}>Load older changes</Button>}
+    {page.next_before && <Button variant="default" size="xs" disabled={page.busy} onClick={page.loadMore}>{t("Load older changes")}</Button>}
   </>;
 }

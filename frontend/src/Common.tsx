@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import type { CSSProperties, ReactNode } from "react";
 import { type Page, type Row, type Change, type Kind, type Workspace, single, stamp, tone } from "./model";
 import { reviewDecision } from "./features/monitoring/report-view";
@@ -14,7 +15,7 @@ export function Tag({ value }: { value: string }) {
   return (
     <span className="tag" data-state={value} style={{ "--tone": tone(value) } as CSSProperties}>
       <i className="dot" aria-hidden="true" />
-      {value}
+      {t(value)}
     </span>
   );
 }
@@ -51,11 +52,11 @@ function format(v: unknown, field: string, db?: Workspace): string {
     return values.length ? values.map(id =>
       db[kind].find(row => row.id === id)?.name ||
       db.trash.find(item => item.k === kind && item.r.id === id)?.r.name ||
-      `Unavailable ${single[kind]}`,
-    ).join(", ") : "(empty)";
+      t("Unavailable {kind}", { kind: t(single[kind]) }),
+    ).join(", ") : t("(empty)");
   }
   return v == null || v === ""
-    ? "(empty)"
+    ? t("(empty)")
     : Array.isArray(v)
       ? v.join(", ")
       : typeof v === "object"
@@ -66,16 +67,16 @@ export function History({ entry: l, db }: { entry: Change; db?: Workspace }) {
   const decision = reviewDecision(l);
   return (
     <div className="log">
-      <strong>{l.actor}</strong>{l.editor_role && <> ({l.editor_role})</>} · {l.action} <small>{stamp(l.time)}</small>
+      <strong>{l.actor}</strong>{l.editor_role && <> ({l.editor_role})</>} · {t(l.action)} <small>{stamp(l.time)}</small>
       {decision && <dl className="review-decision">
-        <div><dt>Review result</dt><dd><Tag value={decision.result} /></dd></div>
-        {decision.decidedBy && <div><dt>Decision by</dt><dd>{decision.decidedBy}</dd></div>}
-        {decision.rationale && <div><dt>{decision.decidedBy ? "Scope decision" : "Rationale"}</dt><dd>{decision.rationale}</dd></div>}
+        <div><dt>{t("Review result")}</dt><dd><Tag value={decision.result} /></dd></div>
+        {decision.decidedBy && <div><dt>{t("Decision by")}</dt><dd>{decision.decidedBy}</dd></div>}
+        {decision.rationale && <div><dt>{decision.decidedBy ? t("Scope decision") : t("Rationale")}</dt><dd>{decision.rationale}</dd></div>}
       </dl>}
-      <details><summary>{l.changes.length} changed {l.changes.length===1 ? "field" : "fields"}: {l.changes.map(([field])=>field).join(", ")}</summary>
+      <details><summary>{t("{count} changed {unit}:", { count: l.changes.length, unit: l.changes.length === 1 ? "field" : "fields" })} {l.changes.map(([field])=>t(field)).join(", ")}</summary>
       {l.changes.map(([f, a, b]) => (
         <p key={f}>
-          <small>{f} </small>
+          <small>{t(f)} </small>
           {format(a, f, db)} → {format(b, f, db)}
         </p>
       ))}</details>

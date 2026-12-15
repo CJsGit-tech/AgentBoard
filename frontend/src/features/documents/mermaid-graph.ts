@@ -21,11 +21,11 @@ const kinds: [RegExp, string][] = [
 ];
 
 /** Accessible name for a rendered graph: its accTitle if given, else its kind, plus the section it sits in. */
-export function graphLabel(source: string, context?: string): string {
+export function graphLabel(source: string, context?: string, translateKind: (kind: string) => string = kind => kind): string {
   const title = /^\s*accTitle\s*:\s*(.+)$/m.exec(source)?.[1].trim();
   const body = source.replace(/^\s*---\r?\n[\s\S]*?\r?\n---\s*(\r?\n|$)/, "");
   const first = body.split(/\r?\n/).map(l => l.trim()).find(l => l && !l.startsWith("%%")) || "";
   const kind = kinds.find(([pattern]) => pattern.test(first))?.[1] || "Diagram";
-  const name = title || kind;
+  const name = title || translateKind(kind);
   return context ? `${context}: ${name}` : name;
 }

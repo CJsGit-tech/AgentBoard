@@ -1,3 +1,4 @@
+import { i18nConfig, locale, setLocale, t, type Locale } from "./i18n";
 import { Quality } from "./features/Quality";
 import { flushSync } from "react-dom";
 import { conditionalRead, type Snapshot } from "./features/workspace/conditional-read";
@@ -35,7 +36,6 @@ import {
   kinds,
   names,
   single,
-  done,
   nameOf,
   request,
   workspacePath,
@@ -104,6 +104,7 @@ function NavItem({ active, onClick, icon, label }: { active: boolean; onClick: (
 }
 
 export default function App() {
+  const [language, changeLanguage] = useState(locale);
   const [view, setView] = useState<{ key: string; snapshot: Snapshot<Workspace> } | null>(null),
     [error, setError] = useState(""),
     [page, setPage] = useState(pageFromURL),
@@ -158,7 +159,7 @@ export default function App() {
     return () => { document.body.style.overflow = previousOverflow; };
   }, [mobileOpen, isNarrow]);
   const id = recordIdFromURL(route, page);
-  useEffect(() => { document.title = names[page] + ' · AgentBoard'; }, [page]);
+  useEffect(() => { document.documentElement.lang = language; document.title = t(names[page]) + ' · AgentBoard'; }, [page, language]);
   const recordRoute = id && id !== "attention" && id !== "overdue" && kinds.includes(page as Kind);
   const requestedProject = projectFromURL(route);
   const canvasViewer = page === "canvas" && !!id;
@@ -232,10 +233,10 @@ export default function App() {
       if (verify) {
         const verifyPath = verificationProject === undefined ? snapshot.path : workspacePath(verificationProject);
         const proof = verifyPath === snapshot.path ? snapshot : await conditionalRead<Workspace>(verifyPath);
-        if (!verify(proof.data)) throw new Error("The latest response does not confirm this change yet. Retry sync.");
+        if (!verify(proof.data)) throw new Error(t("The latest response does not confirm this change yet. Retry sync."));
       }
       if (!current()) {
-        if (strict) throw new Error("A newer operation changed the workspace. Retry sync.");
+        if (strict) throw new Error(t("A newer operation changed the workspace. Retry sync."));
         return;
       }
       const commit = () => {
@@ -321,10 +322,10 @@ export default function App() {
     if (handledInvalidRoute.current === route) return;
     handledInvalidRoute.current = route;
     setRouteMessage(invalidProject
-      ? "That project is no longer available. Choose another project."
+      ? t("That project is no longer available. Choose another project.")
       : recordRoute
-        ? "That record is no longer available. Choose a project to continue."
-        : "Choose a project before opening its workspace.");
+        ? t("That record is no longer available. Choose a project to continue.")
+        : t("Choose a project before opening its workspace."));
     if (!window.dispatchEvent(new Event("agentboard:before-navigate", { cancelable: true }))) return;
     openedRoute.current = "";
     setEditor(null);
@@ -340,7 +341,7 @@ export default function App() {
     const nextScope = workspaceLevel ? "" : selectedProjectId;
     if (!workspaceLevel && !nextScope) {
       go("projects", "", "", skipGuard);
-      setRouteMessage("Choose a project before opening its workspace.");
+      setRouteMessage(t("Choose a project before opening its workspace."));
       return;
     }
     if (!skipGuard && !window.dispatchEvent(new Event("agentboard:before-navigate", { cancelable: true }))) return;
@@ -400,15 +401,10 @@ export default function App() {
         : page;
   const newRecord = () => setEditor({ kind: createKind });
   const monitoring = page === "runs" || page === "activity";
-  const section = monitoring ? "Runs & activity" : names[page];
+  const section = t(monitoring ? "Runs & activity" : names[page]);
   const navPage = monitoring ? "runs" : page === "design" ? "canvas" : page;
   const projectTickets = scoped(db?.tickets || [], selectedProjectId, "tickets");
   const blockedTickets = projectTickets.filter(ticket => ticket.status === "Blocked").length;
-  const dashboardSubtitle = [
-    activeProject?.description,
-    projectTickets.length ? `${done(projectTickets)} of ${projectTickets.length} tickets done` : "Progress pending",
-    blockedTickets ? `${blockedTickets} blocked` : "",
-  ].filter(Boolean).join(" · ");
   function closeGuide() {
     showGuide(false);
     const narrow = window.matchMedia("(max-width: 900px)").matches;
@@ -434,21 +430,21 @@ export default function App() {
       ({ k, r }) => !selectedProjectId || (k === "projects" ? r.id : r.project) === selectedProjectId,
     ) || [];
   if (canvasViewer) {
-    if (!db && !error) return <div className="canvas-viewer-message">Loading canvas…</div>;
+    if (!db && !error) return <div className="canvas-viewer-message">{t("Loading canvas…")}</div>;
     const version = routeParts(route)[requestedProject ? 4 : 2] || "";
     return db && viewerProfile ? <DesignCanvas key={id + "/" + version} db={db} document={viewerProfile} viewer version={version} /> :
-      <div className="canvas-viewer-message"><p>{error || "This canvas is unavailable."}</p>
-        <a href={requestedProject ? `#project/${encodeURIComponent(requestedProject)}/canvas` : "#projects"}>Back to {requestedProject ? "canvases" : "projects"}</a></div>;
+      <div className="canvas-viewer-message"><p>{error || t("This canvas is unavailable.")}</p>
+        <a href={requestedProject ? `#project/${encodeURIComponent(requestedProject)}/canvas` : "#projects"}>{t(requestedProject ? "Back to canvases" : "Back to projects")}</a></div>;
   }
   return (
     <div className="shell">
-      <a className="skip-content" href="#main-content" onClick={event => { event.preventDefault(); document.getElementById("main-content")?.focus(); }}>Skip to content</a>
+      <a className="skip-content" href="#main-content" onClick={event => { event.preventDefault(); document.getElementById("main-content")?.focus(); }}>{t("Skip to content")}</a>
       <div className="mobilebar" aria-hidden={isNarrow && mobileOpen}>
         <button
           ref={mobileMenuButton}
           type="button"
           className="mobile-menu"
-          aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"}
+          aria-label={mobileOpen ? t("Close navigation menu") : t("Open navigation menu")}
           aria-expanded={mobileOpen}
           aria-controls="workspace-navigation"
           onClick={() => setMobileOpen((open) => !open)}
@@ -460,7 +456,7 @@ export default function App() {
           <span>{section}</span>
         </span>
       </div>
-      {mobileOpen && <button type="button" className="sidebar-scrim" aria-label="Close navigation menu" onClick={() => setMobileOpen(false)} />}
+      {mobileOpen && <button type="button" className="sidebar-scrim" aria-label={t("Close navigation menu")} onClick={() => setMobileOpen(false)} />}
       <aside
         id="workspace-navigation"
         ref={sidebarRef}
@@ -468,49 +464,60 @@ export default function App() {
         aria-hidden={isNarrow && !mobileOpen}
         role={isNarrow && mobileOpen ? "dialog" : undefined}
         aria-modal={isNarrow && mobileOpen ? true : undefined}
-        aria-label={isNarrow && mobileOpen ? "Workspace navigation" : undefined}
+        aria-label={isNarrow && mobileOpen ? t("Workspace navigation") : undefined}
       >
         <div className="brand">
           <span className="brand-fold" aria-hidden="true"><i /><i /><i /></span>AgentBoard V2
-          <button className="sidebar-close" type="button" aria-label="Close navigation menu" onClick={() => setMobileOpen(false)}>
+          <button className="sidebar-close" type="button" aria-label={t("Close navigation menu")} onClick={() => setMobileOpen(false)}>
             <span aria-hidden="true">×</span>
           </button>
         </div>
         {activeProject && <>
           <button type="button" className="project-switch" onClick={() => go("projects")}
-            aria-label={`Current project ${activeProject.name}. Switch project`}>
-            <span className="overline">Current project</span>
+            aria-label={t("Current project {name}. Switch project", { name: activeProject.name })}>
+            <span className="overline">{t("Current project")}</span>
             <b className="project-switch__name" title={activeProject.name}>{activeProject.name}</b>
-            {blockedTickets > 0 && <span className="project-switch__warn">◆ {blockedTickets} blocked</span>}
+            {blockedTickets > 0 && <span className="project-switch__warn">◆ {blockedTickets} {t("blocked")}</span>}
             <span className="project-switch__chev" aria-hidden="true">⌄</span>
           </button>
           <button type="button" className="quick-jump" onClick={() => { setMobileOpen(false); openQuick(); }} aria-keyshortcuts="Meta+K Control+K">
-            <Icon page="search" /><span>Jump to…</span><kbd>{shortcutLabel()}</kbd>
+            <Icon page="search" /><span>{t("Jump to…")}</span><kbd>{shortcutLabel()}</kbd>
           </button>
         </>}
-        <nav aria-label="Workspace">
+        <nav aria-label={t("Workspace")}>
           {(activeProject ? navigation : workspaceNavigation).map(({ label, pages }) => (
             <Fragment key={label}>
-              {label && <small>{label}</small>}
+              {label && <small>{t(label)}</small>}
               {pages.map((k) => (
                 <NavItem
                   key={k}
                   active={navPage === k}
                   onClick={() => go(k)}
                   icon={<Icon page={k === "qa" ? "Review" : k === "canvas" ? "Design" : k === "portfolio" ? "dashboard" : k} />}
-                  label={k === "runs" ? "Runs & activity" : names[k]}
+                  label={t(k === "runs" ? "Runs & activity" : names[k])}
                 />
               ))}
             </Fragment>
           ))}
-          <small>Help</small>
-          <button ref={guideButton} className={guide ? "active" : ""} aria-current={guide ? "page" : undefined} onClick={() => { setMobileOpen(false); showGuide(true); }}><Icon page="file" />AgentBuild guide</button>
+          <small>{t("Help")}</small>
+          <button ref={guideButton} className={guide ? "active" : ""} aria-current={guide ? "page" : undefined} onClick={() => { setMobileOpen(false); showGuide(true); }}><Icon page="file" />{t("AgentBuild guide")}</button>
+          <label className="language-picker">
+            {t("Language")}
+            <select value={language} onChange={event => {
+              const next = event.currentTarget.value as Locale;
+              setLocale(next);
+              changeLanguage(next);
+            }}>
+              {Object.entries(i18nConfig.supported).map(([code, name]) =>
+                <option key={code} value={code} lang={code}>{name}</option>)}
+            </select>
+          </label>
         </nav>
       </aside>
       <main id="main-content" tabIndex={-1} aria-label={section} aria-hidden={isNarrow && mobileOpen}>
         <header className="topbar">
-          <ol className="breadcrumb" aria-label="Breadcrumb">
-            <li><button onClick={() => go("projects")}>Workspace</button></li>
+          <ol className="breadcrumb" aria-label={t("Breadcrumb")}>
+            <li><button onClick={() => go("projects")}>{t("Workspace")}</button></li>
             {activeProject && <li><span title={activeProject.name}>{activeProject.name}</span></li>}
             <li aria-current="page"><strong>{section}</strong></li>
           </ol>
@@ -518,14 +525,14 @@ export default function App() {
         <div id="page">
           {page !== "qa" && page !== "canvas" && page !== "design" && page !== "projects" && page !== "portfolio" && page !== "dashboard" && page !== "tickets" && <div className="heading">
             <div>
-              <h1>{monitoring ? <>Runs <em>&amp;</em> activity</> : section}</h1>
+              <h1>{section}</h1>
               <p>
                 {db
                     ? page === "activity"
-                      ? (db.activity_count ?? db.activity.length) + " changes"
+                      ? t("{n} changes", {n: db.activity_count ?? db.activity.length})
                       : page === "runs"
-                        ? scoped(db.runs, selectedProjectId, "runs").length + " runs / " + scoped(db.runs, selectedProjectId, "runs").filter((run) => run.status === "Running").length + " running"
-                        : scoped(db[page as Kind], selectedProjectId, page as Kind).length + " " + names[page].toLowerCase() + " · " + (selectedProjectId ? nameOf(db, "projects", selectedProjectId) : "All projects")
+                        ? t("{total} runs / {active} running", {total: scoped(db.runs, selectedProjectId, "runs").length, active: scoped(db.runs, selectedProjectId, "runs").filter((run) => run.status === "Running").length})
+                        : scoped(db[page as Kind], selectedProjectId, page as Kind).length + " " + t(names[page]).toLowerCase() + " · " + (selectedProjectId ? nameOf(db, "projects", selectedProjectId) : t("All projects"))
                     : ""}
               </p>
             </div>
@@ -541,34 +548,34 @@ export default function App() {
                     setTrash(true);
                   }}
                 >
-                  Deleted records
+                  {t("Deleted records")}
                 </Button>
               ) : (
                 <Button size="sm" className="mast-action" leftSection={<Icon page="plus" />} onClick={newRecord}>
                   {page === "runs"
-                    ? "Report run"
-                    : "New " + single[createKind]}
+                    ? t("Report run")
+                    : t("New {kind}", { kind: t(single[createKind]) })}
                 </Button>
               ))}
           </div>}
           {routeMessage && <Alert color="yellow" role="status" mb="md">{routeMessage}</Alert>}
           {db && recordRoute && !routeTarget && <Alert color="yellow" role="alert">
-            {targetMismatch ? "This record does not belong to the selected project." : "This record is unavailable. It may have been deleted or this link may be out of date."}{" "}
-            <button className="link" onClick={() => go(page, "", "", true)}>Return to {section.toLowerCase()}</button>
+            {targetMismatch ? t("This record does not belong to the selected project.") : t("This record is unavailable. It may have been deleted or this link may be out of date.")}{" "}
+            <button className="link" onClick={() => go(page, "", "", true)}>{t("Return to {page}", {page: section.toLowerCase()})}</button>
           </Alert>}
           {!editor && <OperationFeedback />}
           {error && (
             <Alert color="red" role="alert" mb="md">
-              {db ? "Refresh failed. Showing previously loaded data. " : "Workspace load failed. "}{error}{" "}
+              {db ? t("Refresh failed. Showing previously loaded data. ") : t("Workspace load failed. ")}{error}{" "}
               <button className="link" onClick={refresh}>
-                Retry
+                {t("Retry")}
               </button>
             </Alert>
           )}
           {!db && !error && (
             <Group>
               <Loader size="sm" />
-              <span>Loading workspace…</span>
+              <span>{t("Loading workspace…")}</span>
             </Group>
           )}
           {db && ((!recordRoute || routeTarget) || page === "projects" || page === "portfolio") &&
@@ -622,8 +629,8 @@ export default function App() {
       <Drawer
         opened={!!entry}
         onClose={() => setEntry(null)}
-        title="Change details"
-        closeButtonProps={{ "aria-label": "Close change details" }}
+        title={t("Change details")}
+        closeButtonProps={{ "aria-label": t("Close change details") }}
         position="right"
         size="min(490px,95vw)"
       >
@@ -637,8 +644,8 @@ export default function App() {
       <Drawer
         opened={trash}
         onClose={() => setTrash(false)}
-        title="Deleted records"
-        closeButtonProps={{ "aria-label": "Close deleted records" }}
+        title={t("Deleted records")}
+        closeButtonProps={{ "aria-label": t("Close deleted records") }}
         position="right"
         size="min(490px,95vw)"
       >
@@ -651,7 +658,7 @@ export default function App() {
         {trashList.map(({ k, r }) => (
           <div className="log spread" key={r.id}>
             <div>
-              {r.name} <small>· {single[k]}</small>
+              {r.name} <small>· {t(single[k])}</small>
             </div>
             <Button
               variant="light"
@@ -660,11 +667,11 @@ export default function App() {
               disabled={!!busy || operations.locked(["project:" + (r.project || r.id)])}
               onClick={() => restore(k, r.id, r.revision)}
             >
-              Restore
+              {t("Restore")}
             </Button>
           </div>
         ))}
-        {!trashList.length && <Empty>No deleted records.</Empty>}
+        {!trashList.length && <Empty>{t("No deleted records.")}</Empty>}
       </Drawer>
     </div>
   );

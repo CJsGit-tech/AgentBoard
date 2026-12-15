@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { copyText } from "../../copy-text";
 import { stamp } from "../../model";
@@ -135,7 +136,7 @@ export function CanvasBoard({ design, toolbar, status, initialScreen }: {
   const currentLayers = selectedScreen ? layers[JSON.stringify([selectedScreen.id, states[selectedScreen.id] || selectedScreen.states[0]])] : undefined;
   const active = currentLayers?.find(l => instance ? l.key === instance : l.component === part);
   const main = selectedComponent && layers[selectedComponent.id]?.find(l => l.component === selectedComponent.id);
-  return <div className="cb" role="region" aria-label="Canvas">
+  return <div className="cb" role="region" aria-label={t("Canvas")}>
     <div className={"cb-area" + (tab === "screens" ? " is-screens" : "")} ref={area}
       onMouseDown={e => {
         if (tab !== "screens" || (e.target as HTMLElement).closest(".cb-board")) return;
@@ -144,31 +145,31 @@ export function CanvasBoard({ design, toolbar, status, initialScreen }: {
       }}
       onClick={e => { if (tab === "screens" && !(e.target as HTMLElement).closest(".cb-board")) { setSel(null); setPart(null); } }}>
       {tab === "screens" ? <div className="cb-world" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.z})` }}>
-        {plan.sections.map(s => <div key={s.title} hidden={!!selectedScreen} className="cb-section" style={{ top: s.y }}>{s.title}<small>{s.sub}</small></div>)}
+        {plan.sections.map(s => <div key={s.title} hidden={!!selectedScreen} className="cb-section" style={{ top: s.y }}>{t(s.title)}<small>{t(s.sub)}</small></div>)}
         {plan.boards.map(({ screen: s, x, y }) => {
           const chosen = selectedScreen?.id === s.id;
           const state = states[s.id] || s.states[0];
           return <div key={s.id} className={"cb-board" + (chosen ? " is-selected" : "")} style={{ left: x, top: y, width: s.width }}>
             <div className="cb-label">
-              <b>{s.name}</b><span className="cb-kind">{s.kind}</span>
-              <span>{s.version ? `v${s.version}` : "new"}{s.changed ? " · changed in Draft" : ""}</span>
+              <b>{s.name}</b><span className="cb-kind">{t(s.kind)}</span>
+              <span>{s.version ? `v${s.version}` : t("new")}{s.changed ? t(" · changed in Draft") : ""}</span>
               {s.states.length > 1 && <span className="cb-states">{s.states.map(st =>
                 <button key={st} className={st === state ? "on" : ""} onClick={e => { e.stopPropagation(); setStates(m => ({ ...m, [s.id]: st })); }}>
                   {st.replace(/-/g, " ")}</button>)}</span>}
             </div>
             <div className="cb-frame" style={{ width: s.width, height: s.height }}>
-              <RendererFrame url={renderer.url} title={`${s.name} screen`} mode="screen" screen={s.id} state={state}
+              <RendererFrame url={renderer.url} title={t("{name} screen", { name: s.name })} mode="screen" screen={s.id} state={state}
                 edits={preview} onLayers={list => recordLayers(JSON.stringify([s.id, state]), list)}
                 activeLayer={chosen && !hover ? active?.key : undefined} highlight={chosen ? hover || part : null} style={{ width: s.width, height: s.height }}
                 onSelect={(id, key) => { if (s.uses.includes(id)) selectScreen(s.id, id, key); }} />
-              {!chosen && <button className="cb-cover" aria-label={`Inspect ${s.name}`} onClick={e => { e.stopPropagation(); selectScreen(s.id); focus(s.id); }} />}
+              {!chosen && <button className="cb-cover" aria-label={t("Inspect {name}", { name: s.name })} onClick={e => { e.stopPropagation(); selectScreen(s.id); focus(s.id); }} />}
             </div>
           </div>;
         })}
       </div> : <div className="cb-gallery">
         <div className="cb-gtools">
-          <input className="cb-search" placeholder="Search components…" value={query} onChange={e => setQuery(e.currentTarget.value)} aria-label="Search components" />
-          {categories.map(c => <button key={c} className={"cb-chip" + (c === category ? " on" : "")} onClick={() => setCategory(c)}>{c}</button>)}
+          <input className="cb-search" placeholder={t("Search components…")} value={query} onChange={e => setQuery(e.currentTarget.value)} aria-label={t("Search components")} />
+          {categories.map(c => <button key={c} className={"cb-chip" + (c === category ? " on" : "")} onClick={() => setCategory(c)}>{c === "All" ? t("All") : c}</button>)}
         </div>
         <div className="cb-masonry">
           {tiles.map(c => <article key={c.id} className={"cb-tile" + (selectedComponent?.id === c.id ? " is-selected" : "")}
@@ -181,13 +182,13 @@ export function CanvasBoard({ design, toolbar, status, initialScreen }: {
             }}
             onClick={() => setSel({ type: "component", id: c.id })}>
             <div className="cb-tile-stage">
-              <RendererFrame url={renderer.url} title={`${c.name} preview`} mode="preview" component={c.id} eager edits={preview} onLayers={list => recordLayers(c.id, list)} style={{ height: 170 }} />
+              <RendererFrame url={renderer.url} title={t("{name} preview", { name: c.name })} mode="preview" component={c.id} eager edits={preview} onLayers={list => recordLayers(c.id, list)} style={{ height: 170 }} />
               <span className="cb-tile-cover" />
             </div>
-            <div className="cb-tile-meta"><b>{c.name}{c.changed && <i className="design-dot" aria-label="Changed in the Draft" />}</b>
-              <span>{c.category} · v{c.version || "new"} · {c.used_by.length} {c.used_by.length === 1 ? "screen" : "screens"}</span></div>
+            <div className="cb-tile-meta"><b>{c.name}{c.changed && <i className="design-dot" aria-label={t("Changed in the Draft")} />}</b>
+              <span>{c.category} · v{c.version || t("new")} · {t(c.used_by.length === 1 ? "{count} screen" : "{count} screens", { count: c.used_by.length })}</span></div>
           </article>)}
-          {!tiles.length && <p className="cb-none">No component matches.</p>}
+          {!tiles.length && <p className="cb-none">{t("No component matches.")}</p>}
         </div>
       </div>}
     </div>
@@ -197,44 +198,44 @@ export function CanvasBoard({ design, toolbar, status, initialScreen }: {
       <span className="cb-sep" />
       <div className="cb-tabs" role="tablist">
         <button role="tab" aria-selected={tab === "screens"} className={tab === "screens" ? "on" : ""} onClick={() => { setTab("screens"); setSel(null); }}>
-          Screens {design.screens.length}</button>
+          {t("Screens")} {design.screens.length}</button>
         <button role="tab" aria-selected={tab === "components"} className={tab === "components" ? "on" : ""} onClick={() => { setTab("components"); setSel(null); }}>
-          Components {design.components.length}</button>
+          {t("Components")} {design.components.length}</button>
       </div>
       {tab === "screens" && <>
         <span className="cb-sep" />
-        <button className="cb-tb" aria-label="Zoom out" onClick={() => zoomAt(1 / 1.2, (area.current?.clientWidth || 0) / 2, (area.current?.clientHeight || 0) / 2)}>−</button>
+        <button className="cb-tb" aria-label={t("Zoom out")} onClick={() => zoomAt(1 / 1.2, (area.current?.clientWidth || 0) / 2, (area.current?.clientHeight || 0) / 2)}>−</button>
         <span className="cb-zoom">{Math.round(view.z * 100)}%</span>
-        <button className="cb-tb" aria-label="Zoom in" onClick={() => zoomAt(1.2, (area.current?.clientWidth || 0) / 2, (area.current?.clientHeight || 0) / 2)}>+</button>
-        <button className="cb-tb" onClick={fit}>Fit</button>
+        <button className="cb-tb" aria-label={t("Zoom in")} onClick={() => zoomAt(1.2, (area.current?.clientWidth || 0) / 2, (area.current?.clientHeight || 0) / 2)}>+</button>
+        <button className="cb-tb" onClick={fit}>{t("Fit")}</button>
       </>}
     </div>
 
     {Object.keys(edits).length ? <PreviewBar design={design} edits={edits} original={original}
       toggle={() => setOriginal(!original)} reset={() => setEdits({})} /> : status && <div className="cb-status">{status}</div>}
 
-    {selectedScreen && <aside className="cb-inspector" aria-label={`${selectedScreen.name} details`}>
+    {selectedScreen && <aside className="cb-inspector" aria-label={t("{name} details", { name: selectedScreen.name })}>
       <ScreenPanel screen={selectedScreen} design={design} part={part} onHover={setHover} onOpen={openComponent} onClose={() => setSel(null)}>
         {currentLayers && currentLayers.length > 0 ? <>
-          <section><h4>Layers</h4>
+          <section><h4>{t("Layers")}</h4>
             <div className="ce-tree">{currentLayers.map(layer => {
               const item = design.components.find(c => c.id === layer.component);
               return item && <button key={layer.key} aria-pressed={active?.key === layer.key}
                 style={{ paddingLeft: 10 + Math.min(8, layer.depth) * 14 }}
                 onClick={() => selectScreen(selectedScreen.id, item.id, layer.key)}>
-                  <span>◇ {item.name} · {layer.occurrence}</span>{edits[layer.key] && <small>Override</small>}
+                  <span>◇ {item.name} · {layer.occurrence}</span>{edits[layer.key] && <small>{t("Override")}</small>}
                 </button>;
             })}</div>
           </section>
           {active && <LayerEditor key={active.key} design={design} layer={active} edits={edits} setEdits={setEdits} />}
-        </> : <p className="cb-note">Layer editing requires tagged elements in a V2 renderer.</p>}
+        </> : <p className="cb-note">{t("Layer editing requires tagged elements in a V2 renderer.")}</p>}
       </ScreenPanel>
     </aside>}
-    {selectedComponent && <aside className="cb-inspector" aria-label={`${selectedComponent.name} details`}>
+    {selectedComponent && <aside className="cb-inspector" aria-label={t("{name} details", { name: selectedComponent.name })}>
       <ComponentPanel component={selectedComponent} design={design} onClose={() => setSel(null)} screenName={screenName}
         onShow={screen => showOnScreen(screen, selectedComponent.id)} preview={preview}>
         {main ? <LayerEditor key={main.key} shared design={design} layer={main} edits={edits} setEdits={setEdits} />
-          : <p className="cb-note">Direct editing requires a tagged V2 component preview.</p>}
+          : <p className="cb-note">{t("Direct editing requires a tagged V2 component preview.")}</p>}
       </ComponentPanel>
     </aside>}
   </div>;
@@ -246,22 +247,22 @@ function ScreenPanel({ screen: s, design, part, onHover, onOpen, onClose, childr
 }) {
   const used = design.components.filter(c => s.uses.includes(c.id));
   return <>
-    <header className="cb-ihead"><div className="cb-over">{s.kind} · {s.version ? `v${s.version}` : "new"}<button className="cb-x" aria-label="Close" onClick={onClose}>×</button></div>
+    <header className="cb-ihead"><div className="cb-over">{t(s.kind)} · {s.version ? `v${s.version}` : t("new")}<button className="cb-x" aria-label={t("Close")} onClick={onClose}>×</button></div>
       <h3>{s.name}</h3><CopyId id={s.id} text={targetLine(design, "Screen", s.id, s.name)} /></header>
     <div className="cb-ibody">
       {children}
       <dl className="cb-kv">
-        <dt>Stories</dt><dd>{s.stories.join(", ") || "—"}</dd>
-        <dt>Size</dt><dd>{s.width} × {s.height}</dd>
-        <dt>States</dt><dd>{s.states.map(x => x.replace(/-/g, " ")).join(" · ")}</dd>
-        <dt>Last change</dt><dd>{s.changed ? "Changed in the Draft" : s.history[0]?.change_note || "—"}</dd>
+        <dt>{t("Stories")}</dt><dd>{s.stories.join(", ") || "—"}</dd>
+        <dt>{t("Size")}</dt><dd>{s.width} × {s.height}</dd>
+        <dt>{t("States")}</dt><dd>{s.states.map(x => x.replace(/-/g, " ")).join(" · ")}</dd>
+        <dt>{t("Last change")}</dt><dd>{s.changed ? t("Changed in the Draft") : s.history[0]?.change_note || "—"}</dd>
       </dl>
-      <section><h4>Built from {used.length} components</h4>
+      <section><h4>{t("Built from {count} components", { count: used.length })}</h4>
         <div className="cb-pills">{used.map(c => <button key={c.id} className={"cb-pill" + (part === c.id ? " on" : "")}
           onMouseEnter={() => onHover(c.id)} onMouseLeave={() => onHover(null)} onClick={() => onOpen(c.id)}>
           {c.name}{c.changed && <i className="design-dot" />}</button>)}</div>
-        <p className="cb-note">Hover to outline it on the screen. Click a part on the screen, or a name here, to open it.</p></section>
-      {s.history.length > 0 && <section><h4>History</h4>{s.history.slice(0, 6).map(h =>
+        <p className="cb-note">{t("Hover to outline it on the screen. Click a part on the screen, or a name here, to open it.")}</p></section>
+      {s.history.length > 0 && <section><h4>{t("History")}</h4>{s.history.slice(0, 6).map(h =>
         <p key={h.version} className="cb-hist"><b>v{h.version}</b> · {h.change_note} <small>· {stamp(h.published_at)}</small></p>)}</section>}
     </div>
   </>;
@@ -279,8 +280,8 @@ function CopyId({ id, text }: { id: string; text: string }) {
   async function copy() {
     if (await copyText(text)) { setCopied(true); window.setTimeout(() => setCopied(false), 1500); }
   }
-  return <button className="cb-copyid" onClick={() => void copy()} title={`Copies: ${text.trim()}`}>
-    <code>{id}</code><span>{copied ? "Copied" : "Copy ID"}</span></button>;
+  return <button className="cb-copyid" onClick={() => void copy()} title={t("Copies: {text}", { text: text.trim() })}>
+    <code>{id}</code><span>{copied ? t("Copied") : t("Copy ID")}</span></button>;
 }
 
 function ComponentPanel({ component: c, design, onClose, onShow, screenName, preview, children }: {
@@ -289,17 +290,17 @@ function ComponentPanel({ component: c, design, onClose, onShow, screenName, pre
   onShow: (screen: string) => void; screenName: (id: string) => string;
 }) {
   return <>
-    <header className="cb-ihead"><div className="cb-over">{c.category} · {c.version ? `v${c.version}` : "new"}<button className="cb-x" aria-label="Close" onClick={onClose}>×</button></div>
+    <header className="cb-ihead"><div className="cb-over">{c.category} · {c.version ? `v${c.version}` : t("new")}<button className="cb-x" aria-label={t("Close")} onClick={onClose}>×</button></div>
       <h3>{c.name}</h3><CopyId id={c.id} text={targetLine(design, "Component", c.id, c.name)} /></header>
     <div className="cb-ibody">
-      <RendererFrame url={design.renderer!.url} title={`${c.name} states`} mode="preview" component={c.id} eager edits={preview} className="cb-ipreview" />
+      <RendererFrame url={design.renderer!.url} title={t("{name} states", { name: c.name })} mode="preview" component={c.id} eager edits={preview} className="cb-ipreview" />
       {children}
       <p className="cb-note">{c.job}</p>
-      {c.changed && <p className="design-info warn">Changed in the Draft.</p>}
-      <p className="cb-note">To change it, click Copy ID, paste into Claude or Codex and add what you want, e.g. “…{c.id} / {c.name}: make it taller.” Every screen that uses it updates.</p>
-      <section><h4>Used on {c.used_by.length} {c.used_by.length === 1 ? "screen" : "screens"}</h4>
+      {c.changed && <p className="design-info warn">{t("Changed in the Draft.")}</p>}
+      <p className="cb-note">{t("To change it, click Copy ID, paste into Claude or Codex and add what you want, e.g. “…{id} / {name}: make it taller.” Every screen that uses it updates.", { id: c.id, name: c.name })}</p>
+      <section><h4>{t(c.used_by.length === 1 ? "Used on {count} screen" : "Used on {count} screens", { count: c.used_by.length })}</h4>
         <div className="cb-pills">{c.used_by.map(id => <button key={id} className="cb-pill" onClick={() => onShow(id)}>{screenName(id)} →</button>)}</div></section>
-      {c.history.length > 0 && <section><h4>History</h4>{c.history.slice(0, 6).map(h =>
+      {c.history.length > 0 && <section><h4>{t("History")}</h4>{c.history.slice(0, 6).map(h =>
         <p key={h.version} className="cb-hist"><b>v{h.version}</b> · {h.change_note}</p>)}</section>}
     </div>
   </>;

@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { useMemo, useState } from "react";
 import { Button, SegmentedControl, TextInput } from "@mantine/core";
 import "./features/library/cards.css";
@@ -43,34 +44,34 @@ export function Projects({ db, openProject, editProject }: Props) {
     <>
       <header className="heading">
         <div>
-          <div className="with-info"><h1>Projects</h1><InfoHelp label="projects">Choose a project to open its workspace.</InfoHelp></div>
+          <div className="with-info"><h1>{t("Projects")}</h1><InfoHelp label={t("projects")}>{t("Choose a project to open its workspace.")}</InfoHelp></div>
           <p aria-live="polite">
-            <b>{completed}</b> of {total} tickets done across {matches.length} {matches.length === 1 ? "project" : "projects"}
-            {blockerProjects ? <> · <b className="warn">{blockerProjects}</b> with blockers</> : null}
-            {idle ? <> · <b>{idle.name}</b> has {totalTickets(idle.summary)} planned tickets and none started</> : null}
+            <b>{completed}</b> {t("of {total} tickets done across {count} {unit}", { total, count: matches.length, unit: matches.length === 1 ? "project" : "projects" })}
+            {blockerProjects ? <> · <b className="warn">{blockerProjects}</b> {t("with blockers")}</> : null}
+            {idle ? <> · <b>{idle.name}</b> {t("has {count} planned tickets and none started", { count: totalTickets(idle.summary) })}</> : null}
           </p>
         </div>
         <Button className="mast-action" leftSection={<Icon page="plus" />} onClick={() => editProject()}>
-          New project
+          {t("New project")}
         </Button>
       </header>
 
       <div className="folder-tools">
         <TextInput
           type="search"
-          aria-label="Search projects"
-          placeholder="Search projects…"
+          aria-label={t("Search projects")}
+          placeholder={t("Search projects…")}
           leftSection={<Icon page="search" />}
           value={query}
           onChange={(event) => setQuery(event.currentTarget.value)}
         />
         <SegmentedControl className="folder-sort" size="xs" radius="xl" value={sort} onChange={(value) => setSort(value as Sort)}
-          data={["Recent", "Name", "Progress"]} aria-label="Sort projects" />
+          data={["Recent", "Name", "Progress"].map(value => ({ value, label: t(value) }))} aria-label={t("Sort projects")} />
       </div>
 
       {matches.length ? (
         <>
-          <div className="folders" aria-label="Projects">
+          <div className="folders" aria-label={t("Projects")}>
             {matches.map((project) => (
               <ProjectFolder
                 key={project.id}
@@ -84,11 +85,11 @@ export function Projects({ db, openProject, editProject }: Props) {
         </>
       ) : (
         <div className="folder-empty">
-          <h2>{db.projects.length ? "No matching projects" : "No projects yet"}</h2>
+          <h2>{db.projects.length ? t("No matching projects") : t("No projects yet")}</h2>
           {db.projects.length ? (
-            <button className="link" onClick={() => setQuery("")}>Clear search</button>
+            <button className="link" onClick={() => setQuery("")}>{t("Clear search")}</button>
           ) : (
-            <p>Create a project to begin.</p>
+            <p>{t("Create a project to begin.")}</p>
           )}
         </div>
       )}
@@ -116,13 +117,13 @@ function ProjectFolder({ project, open, edit }: {
     <article className="folder v5-project" data-health={!total ? "pending" : blocked ? "blocked" : "clear"}>
       <div className="folder-body">
         <div className="v5-project__top">
-          <span className="overline"><Icon page="milestones" /> {milestones} {milestones === 1 ? "milestone" : "milestones"}</span>
-          {blocked ? <span className="v5-chip" data-tone="amber"><span aria-hidden="true">◆</span> {blocked} blocked</span> : null}
+          <span className="overline"><Icon page="milestones" /> {t(milestones === 1 ? "{count} milestone" : "{count} milestones", { count: milestones })}</span>
+          {blocked ? <span className="v5-chip" data-tone="amber"><span aria-hidden="true">◆</span> {t("{count} blocked", { count: blocked })}</span> : null}
           <button
             type="button"
             className="folder-settings"
-            title="Project settings"
-            aria-label={`${project.name} project settings`}
+            title={t("Project settings")}
+            aria-label={t("{name} project settings", { name: project.name })}
             onClick={edit}
           >
             <Icon page="edit" />
@@ -135,18 +136,18 @@ function ProjectFolder({ project, open, edit }: {
         </h2>
         {project.description
           ? <p className="folder-description">{project.description}</p>
-          : <button type="button" className="link v5-project__add" onClick={edit}>Add description</button>}
+          : <button type="button" className="link v5-project__add" onClick={edit}>{t("Add description")}</button>}
         <div className="v5-project__progress">
           <div className="v5-project__figure">
             <b>{total ? `${Math.round(100 * completed / total)}%` : "—"}</b>
-            <span>{total ? `${completed} of ${total} done · ${counts.Planned || 0} planned` : "Progress pending"}</span>
+            <span>{total ? t("{completed} of {total} done · {planned} planned", { completed, total, planned: counts.Planned || 0 }) : t("Progress pending")}</span>
           </div>
-          <StatusBar counts={counts} label={`${project.name} ticket status`} />
+          <StatusBar counts={counts} label={t("{name} ticket status", { name: project.name })} />
         </div>
         <footer className="v5-project__foot">
           <span className="v5-project__spark">
-            <SparkColumns values={days} label={`${project.name} tickets done per day, last 7 days`} />
-            <span><b>{week}</b> done this week</span>
+            <SparkColumns values={days} label={t("{name} tickets done per day, last 7 days", { name: project.name })} />
+            <span><b>{week}</b> {t("done this week")}</span>
           </span>
           <span>{ago(project.summary?.last_activity)}</span>
         </footer>

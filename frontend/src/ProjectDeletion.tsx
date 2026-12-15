@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { mutateRecord } from "./features/operations/record-mutation";
 import type { Row, WorkspaceRefresh } from "./model";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -86,17 +87,17 @@ export function ProjectDeletion({ id, row, refresh, busy, setBusy, cancel, delet
   return <form className="project-deletion" onSubmit={submit} aria-busy={busy}>
     <Stack gap="md">
       {preview ? <>
-        <Alert color="red" title="This action is permanent">
-          <strong>{preview.name}</strong> and all its data will be deleted from AgentBoard, including activity history and records in Trash.
+        <Alert color="red" title={t("This action is permanent")}>
+          <strong>{preview.name}</strong> {t("and all its data will be deleted from AgentBoard, including activity history and records in Trash.")}
         </Alert>
-        <dl className="deletion-counts" aria-label="Records to delete">
+        <dl className="deletion-counts" aria-label={t("Records to delete")}>
           {recordLabels.map(([kind, label]) => <div key={kind}>
-            <dt>{label}</dt><dd>{preview.counts[kind] ?? 0}</dd>
+            <dt>{t(label)}</dt><dd>{preview.counts[kind] ?? 0}</dd>
           </div>)}
-          <div><dt>Attached previews</dt><dd>{preview.previews}</dd></div>
+          <div><dt>{t("Attached previews")}</dt><dd>{preview.previews}</dd></div>
         </dl>
         <TextInput
-          label="Type the exact project name to confirm"
+          label={t("Type the exact project name to confirm")}
           description={preview.name}
           value={confirmation}
           onChange={event => setConfirmation(event.currentTarget.value)}
@@ -105,14 +106,14 @@ export function ProjectDeletion({ id, row, refresh, busy, setBusy, cancel, delet
           autoCapitalize="none"
           spellCheck={false}
         />
-      </> : !error && <Group><Loader size="sm" /> Loading project contents…</Group>}
+      </> : !error && <Group><Loader size="sm" /> {t("Loading project contents…")}</Group>}
       {error && <Alert role="alert" color="red">{error}</Alert>}
       <Group justify="flex-end">
-        <Button type="button" variant="default" autoFocus disabled={busy} onClick={cancel}>Cancel</Button>
+        <Button type="button" variant="default" autoFocus disabled={busy} onClick={cancel}>{t("Cancel")}</Button>
         {reload
-          ? <Button type="button" variant="light" onClick={reviewLatest}>Review latest contents</Button>
+          ? <Button type="button" variant="light" onClick={reviewLatest}>{t("Review latest contents")}</Button>
           : <Button type="submit" color="red" loading={busy} disabled={!preview || confirmation !== preview.name}>
-              Permanently delete project
+              {t("Permanently delete project")}
             </Button>}
       </Group>
     </Stack>

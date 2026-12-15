@@ -1,3 +1,4 @@
+import { locale, t } from "../../i18n";
 import { Alert, Button, Loader, Menu } from "@mantine/core";
 import { useCallback, useEffect, useState } from "react";
 import { errorText, stamp } from "../../model";
@@ -88,28 +89,28 @@ export function DesignPage({ project }: { project: string }) {
     }
   }
 
-  if (error && !design) return <Alert color="red" role="alert">Could not load the canvas. {error} <button className="link" onClick={load}>Retry</button></Alert>;
-  if (!design) return <div className="design-loading"><Loader size="sm" /> Loading canvas…</div>;
+  if (error && !design) return <Alert color="red" role="alert">{t("Could not load the canvas.")} {error} <button className="link" onClick={load}>{t("Retry")}</button></Alert>;
+  if (!design) return <div className="design-loading"><Loader size="sm" /> {t("Loading canvas…")}</div>;
 
   const draft = design.draft;
   const live = design.live_version;
   const heading = <div className="heading design-heading">
     <div>
-      <h1>Canvas</h1>
-      <p>{design.screens.length} screens · {design.components.length} shared components
-        {live ? ` · v${live} is live` : " · nothing saved yet"}</p>
+      <h1>{t("Canvas")}</h1>
+      <p>{t("{screens} screens · {components} shared components", { screens: design.screens.length, components: design.components.length })}
+        {live ? t(" · v{version} is live", { version: live }) : t(" · nothing saved yet")}</p>
     </div>
     <div className="design-version-tools">
       <Menu position="bottom-end" withinPortal>
-        <Menu.Target><Button size="sm" variant="default" disabled={busy}>New version</Button></Menu.Target>
+        <Menu.Target><Button size="sm" variant="default" disabled={busy}>{t("New version")}</Button></Menu.Target>
         <Menu.Dropdown>
-          {draft?.dirty ? <Menu.Label>Save or discard the Draft first</Menu.Label> : <>
-            <Menu.Label>Minor changes: start from</Menu.Label>
+          {draft?.dirty ? <Menu.Label>{t("Save or discard the Draft first")}</Menu.Label> : <>
+            <Menu.Label>{t("Minor changes: start from")}</Menu.Label>
             {design.versions.slice(0, 6).map(v => <Menu.Item key={v.version} onClick={() => void act(() => startDraft(project, { from_version: v.version }), "draft")}>
-              v{v.version} · {v.name}{v.version === live ? " (live)" : ""}</Menu.Item>)}
-            {!design.versions.length && <Menu.Item disabled>No saved version yet</Menu.Item>}
+              v{v.version} · {v.name}{v.version === live ? t(" (live)") : ""}</Menu.Item>)}
+            {!design.versions.length && <Menu.Item disabled>{t("No saved version yet")}</Menu.Item>}
             <Menu.Divider />
-            <Menu.Item onClick={() => void act(() => startDraft(project, { fresh: true }), "draft")}>Start fresh · full rebuild</Menu.Item>
+            <Menu.Item onClick={() => void act(() => startDraft(project, { fresh: true }), "draft")}>{t("Start fresh · full rebuild")}</Menu.Item>
           </>}
         </Menu.Dropdown>
       </Menu>
@@ -125,31 +126,30 @@ export function DesignPage({ project }: { project: string }) {
 
   // Save / Discard appear only while the Draft has unsaved changes.
   const status = design.viewing === "draft" && draft?.dirty ? <div className="cb-card is-dirty">
-    <div><b>Draft</b> · {draft.changes.length} {draft.changes.length === 1 ? "change" : "changes"} not saved</div>
+    <div><b>{t("Draft")}</b> · {t(draft.changes.length === 1 ? "{count} change not saved" : "{count} changes not saved", { count: draft.changes.length })}</div>
     {!saving && <div className="design-actions">
-      <Button size="xs" onClick={() => setSaving(true)} disabled={busy}>Save as v{(live || 0) + 1}</Button>
-      <Button size="xs" variant="default" disabled={busy} onClick={() => void act(() => discardDraft(project))}>Discard</Button>
+      <Button size="xs" onClick={() => setSaving(true)} disabled={busy}>{t("Save as v")}{(live || 0) + 1}</Button>
+      <Button size="xs" variant="default" disabled={busy} onClick={() => void act(() => discardDraft(project))}>{t("Discard")}</Button>
     </div>}
     {saving && <SaveForm next={(live || 0) + 1} busy={busy} onCancel={() => setSaving(false)}
       onSave={async (name, note) => { if (await act(() => saveVersion(project, name, note), "live")) setSaving(false); }} />}
   </div> : null;
 
-  const back = <button className="cb-tb" onClick={() => chooseVersion(null, true)}>← Versions</button>;
+  const back = <button className="cb-tb" onClick={() => chooseVersion(null, true)}>{t("← Versions")}</button>;
 
   if (!design.renderer || !design.screens.length) return <>
     {heading}
     {problem && <Alert color="red" role="alert" mb="md">{problem}</Alert>}
     {status}
     <div className="design-empty">
-      <h2>{draft?.kind === "rebuild" ? "Rebuild in progress" : "No screens yet"}</h2>
-      <p>Run <b>Create Visuals</b> with your agent. It proposes shared components first, lays out screens from them,
-        and puts them in the Draft here. Review the Draft, then save it as a version for builders to use.</p>
+      <h2>{draft?.kind === "rebuild" ? t("Rebuild in progress") : t("No screens yet")}</h2>
+      <p><b>{t("Run Create Visuals")}</b> {t("with your agent. It proposes shared components first, lays out screens from them, and puts them in the Draft here. Review the Draft, then save it as a version for builders to use.")}</p>
     </div>
   </>;
 
   return <>
     {(error || problem) && <div className="cb-alert">{problem && <Alert color="red" role="alert">{problem}</Alert>}
-      {error && <Alert color="yellow" role="status">Refresh failed; showing the last loaded board. {error}</Alert>}</div>}
+      {error && <Alert color="yellow" role="status">{t("Refresh failed; showing the last loaded board.")} {error}</Alert>}</div>}
     <CanvasBoard key={JSON.stringify([design.project, design.viewing, design.renderer.digest])} design={design}
       initialScreen={screenId || undefined} status={status} toolbar={back} />
   </>;
@@ -186,7 +186,8 @@ function VersionCard({ overline, chip, title, note, figure, figureText, bar, foo
   </article>;
 }
 
-const since = (verb: string, time: string) => ago(time).replace(/^Active/, verb);
+const since = (verb: "Changed" | "Saved" | "Published", time: string) =>
+  locale() === "zh-TW" ? t(verb + " at {time}", { time: stamp(time) }) : ago(time).replace(/^Active/, verb);
 
 function VersionList({ design, boardURL, openBoard }: {
   design: Design; boardURL: (v: Viewing) => string; openBoard: (v: Viewing) => (e: React.MouseEvent) => void;
@@ -196,36 +197,36 @@ function VersionList({ design, boardURL, openBoard }: {
   const components = draft?.component_count || 0;
   const changedNow = draft?.changed_components || 0;
   return <div className="design-versions">
-    <div className="folders" aria-label="Canvas versions">
+    <div className="folders" aria-label={t("Canvas versions")}>
       {draft && (draft.dirty || !live) && <VersionCard tone="draft"
-        overline={draft.kind === "rebuild" ? "Draft · full rebuild" : draft.base_version ? `Draft · from v${draft.base_version}` : "Draft"}
-        chip={{ text: draft.dirty ? `${draft.changes.length} unsaved` : "Not saved yet", tone: "amber" }}
-        title="Work in progress"
-        note={draft.dirty ? draft.changes.join(" · ") : "Review the Draft, then save it as the first version."}
-        figure={String(draft.changes.length)} figureText={`unsaved ${draft.changes.length === 1 ? "change" : "changes"} · builders don't see these yet`}
-        bar={{ part: changedNow, whole: Math.max(components, 1), label: `${changedNow} of ${components} components changed in the Draft` }}
-        footLeft={draft.updated_by ? `Last change by ${draft.updated_by}` : "Draft"} footRight={since("Changed", draft.updated_at)}
+        overline={draft.kind === "rebuild" ? t("Draft · full rebuild") : draft.base_version ? t("Draft · from v{version}", { version: draft.base_version }) : t("Draft")}
+        chip={{ text: draft.dirty ? t("{count} unsaved", { count: draft.changes.length }) : t("Not saved yet"), tone: "amber" }}
+        title={t("Work in progress")}
+        note={draft.dirty ? draft.changes.join(" · ") : t("Review the Draft, then save it as the first version.")}
+        figure={String(draft.changes.length)} figureText={t(draft.changes.length === 1 ? "unsaved change · builders don't see these yet" : "unsaved changes · builders don't see these yet")}
+        bar={{ part: changedNow, whole: Math.max(components, 1), label: t("{count} of {total} components changed in the Draft", { count: changedNow, total: components }) }}
+        footLeft={draft.updated_by ? t("Last change by {name}", { name: draft.updated_by }) : t("Draft")} footRight={since("Changed", draft.updated_at)}
         href={boardURL("draft")} onOpen={openBoard("draft")} />}
       {design.versions.map(v => <VersionCard key={v.version}
-        overline={`Version ${v.version}${v.kind === "rebuild" ? " · Rebuild" : ""}`}
-        chip={v.version === live ? { text: "Live", tone: "green" } : undefined}
+        overline={`${t("Version")} ${v.version}${v.kind === "rebuild" ? t(" · Rebuild") : ""}`}
+        chip={v.version === live ? { text: t("Live"), tone: "green" } : undefined}
         title={v.name} note={v.note}
-        figure={String(v.screen_count)} figureText={`screens · ${v.component_count} components · ${v.changed_components} changed`}
+        figure={String(v.screen_count)} figureText={t("screens · {count} components · {changed} changed", { count: v.component_count, changed: v.changed_components })}
         bar={{ part: v.changed_components, whole: Math.max(v.component_count, 1),
-          label: `${v.changed_components} of ${v.component_count} components new or changed in v${v.version}` }}
+          label: t("{count} of {total} components new or changed in v{version}", { count: v.changed_components, total: v.component_count, version: v.version }) }}
         footLeft={`${stamp(v.saved_at)} · ${v.publisher}`} footRight={since("Saved", v.saved_at)}
         href={boardURL(v.version)} onOpen={openBoard(v.version)} />)}
       {design.legacy.map(l => <VersionCard key={l.document_id + l.version} external
-        overline={`Legacy canvas · v${l.version}`} chip={{ text: "Old viewer", tone: "grey" }}
-        title={l.document_name} note={l.change_note || "Published before board versions."}
-        figure={l.screen_count ? String(l.screen_count) : "—"} figureText={l.screen_count ? "screens · one HTML bundle" : "one HTML bundle"}
+        overline={t("Legacy canvas · v{version}", { version: l.version })} chip={{ text: t("Old viewer"), tone: "grey" }}
+        title={l.document_name} note={l.change_note || t("Published before board versions.")}
+        figure={l.screen_count ? String(l.screen_count) : "—"} figureText={l.screen_count ? t("screens · one HTML bundle") : t("one HTML bundle")}
         footLeft={stamp(l.published_at)} footRight={since("Published", l.published_at)}
         href={`#canvas/${encodeURIComponent(l.document_id)}/${l.version}`} />)}
     </div>
     {!draft && !design.versions.length && !design.legacy.length && <div className="folder-empty">
-      <h2>No screens yet</h2>
-      <p>Run <b>Create Visuals</b> with your agent. Its screens appear here as a Draft to review and save.</p>
+      <h2>{t("No screens yet")}</h2>
+      <p><b>{t("Run Create Visuals")}</b> {t("with your agent. Its screens appear here as a Draft to review and save.")}</p>
     </div>}
-    <p className="design-legend"><i className="design-seg-changed" /> New or changed components <i className="design-seg-same" /> Unchanged</p>
+    <p className="design-legend"><i className="design-seg-changed" /> {t("New or changed components")} <i className="design-seg-same" /> {t("Unchanged")}</p>
   </div>;
 }

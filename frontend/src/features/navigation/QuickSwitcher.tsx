@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 // ⌘K quick switcher (Design Profile V5, decision A). Navigation only: it reads records and never writes.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Modal } from "@mantine/core";
@@ -72,15 +73,15 @@ export function QuickSwitcher({ opened, onClose, db, scope, openProject }: {
   const kinds = (Object.keys(label) as Kind[]).filter(kind => items.some(item => item.kind === kind));
   return (
     <Modal opened={opened} onClose={onClose} withCloseButton={false} centered={false} yOffset="12vh" size={560} radius="lg"
-      padding={0} classNames={{ content: "qs" }} aria-label="Quick switcher" returnFocus>
+      padding={0} classNames={{ content: "qs" }} aria-label={t("Quick switcher")} returnFocus>
       <div className="qs-search">
         <Icon page="search" />
         <input
           data-autofocus
           type="text" role="combobox" aria-expanded="true" aria-controls="qs-results" aria-autocomplete="list"
           aria-activedescendant={items[active] ? `qs-item-${active}` : undefined}
-          aria-label={scope ? "Jump to a project, document or ticket" : "Jump to a project"}
-          placeholder={scope ? "Jump to a project, document or ticket…" : "Jump to a project…"}
+          aria-label={scope ? t("Jump to a project, document or ticket") : t("Jump to a project")}
+          placeholder={scope ? t("Jump to a project, document or ticket") + "…" : t("Jump to a project") + "…"}
           value={query}
           onChange={event => setQuery(event.currentTarget.value)}
           onKeyDown={event => {
@@ -92,11 +93,11 @@ export function QuickSwitcher({ opened, onClose, db, scope, openProject }: {
         />
         <kbd>Esc</kbd>
       </div>
-      <ul id="qs-results" ref={list} role="listbox" aria-label="Results" className="qs-results">
+      <ul id="qs-results" ref={list} role="listbox" aria-label={t("Results")} className="qs-results">
         {kinds.map(kind => (
           <li key={kind} role="presentation">
-            <div className="overline qs-group" role="presentation">{label[kind]}</div>
-            <ul role="group" aria-label={label[kind]}>
+            <div className="overline qs-group" role="presentation">{t(label[kind])}</div>
+            <ul role="group" aria-label={t(label[kind])}>
               {items.filter(item => item.kind === kind).map(item => {
                 index++;
                 const i = index;
@@ -105,7 +106,7 @@ export function QuickSwitcher({ opened, onClose, db, scope, openProject }: {
                     className="qs-item" onMouseMove={() => setActive(i)} onClick={() => choose(item)}>
                     <span className="qs-item__icon"><Icon page={icon[item.kind]} /></span>
                     <span className="qs-item__name">{item.name}</span>
-                    <span className="qs-item__meta">{[item.meta, item.projectName].filter(Boolean).join(" · ")}</span>
+                    <span className="qs-item__meta">{[item.meta && t(item.meta), item.projectName].filter(Boolean).join(" · ")}</span>
                   </li>
                 );
               })}
@@ -113,8 +114,8 @@ export function QuickSwitcher({ opened, onClose, db, scope, openProject }: {
           </li>
         ))}
       </ul>
-      {!items.length && <p className="qs-empty" role="status">No matches for “{query.trim()}”. Try a shorter name.</p>}
-      <footer className="qs-foot"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span>{!scope && <span className="qs-note">Open a project to search its documents and tickets.</span>}</footer>
+      {!items.length && <p className="qs-empty" role="status">{t("No matches for “{query}”. Try a shorter name.", {query: query.trim()})}</p>}
+      <footer className="qs-foot"><span><kbd>↑</kbd><kbd>↓</kbd> {t("move")}</span><span><kbd>Enter</kbd> {t("open")}</span><span><kbd>Esc</kbd> {t("close")}</span>{!scope && <span className="qs-note">{t("Open a project to search its documents and tickets.")}</span>}</footer>
     </Modal>
   );
 }

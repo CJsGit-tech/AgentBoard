@@ -1,3 +1,4 @@
+import { locale, t as tr } from "../../i18n";
 // One lane per agent, one dot per run on a shared time axis, colored by run status.
 import { useLayoutEffect, useRef, useState } from "react";
 import type { Row } from "../../model";
@@ -41,7 +42,7 @@ export function RunSwimlane({ runs, selected, onPick }: { runs: Row[]; selected?
       <svg width={width} height={height} role="group" aria-label={`Runs by agent over time: ${agents.map(a => `${a} ${timed.filter(r => (r.agent || "Not recorded") === a).length}`).join(", ")}`}>
         {ticks.map(t => <g key={t}>
           <line x1={x(t)} x2={x(t)} y1={P.t} y2={height - P.b} className="cv-grid" />
-          <text x={x(t)} y={height - 8} textAnchor="middle" className="cv-tick">{new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</text>
+          <text x={x(t)} y={height - 8} textAnchor="middle" className="cv-tick">{new Date(t).toLocaleDateString(locale(), { month: "short", day: "numeric" })}</text>
         </g>)}
         {agents.map((agent, i) => {
           const y = P.t + i * lane + lane / 2;
@@ -54,15 +55,15 @@ export function RunSwimlane({ runs, selected, onPick }: { runs: Row[]; selected?
               const active = run.id === selected;
               return <circle key={run.id} cx={x(Date.parse(run.updated!))} cy={y} r={active ? 7 : 5} className={"cv-swim__dot" + (active ? " is-active" : "")}
                 style={{ fill: runFill[run.status || ""] || "var(--c-other)" }} tabIndex={0} role="button"
-                aria-label={`${run.name}. ${run.status}. ${agent}. ${new Date(run.updated!).toLocaleString()}`}
+                aria-label={`${run.name}. ${tr(run.status || "")}. ${agent}. ${new Date(run.updated!).toLocaleString(locale())}`}
                 onClick={() => onPick(run)} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onPick(run); } }}>
-                <title>{`${run.name}\n${run.status} · ${new Date(run.updated!).toLocaleString()}`}</title>
+                <title>{`${run.name}\n${tr(run.status || "")} · ${new Date(run.updated!).toLocaleString(locale())}`}</title>
               </circle>;
             })}
           </g>;
         })}
       </svg>
-      <figcaption><Legend items={present.map(status => ({ label: status, color: runFill[status], shape: runShape[status] }))} /></figcaption>
+      <figcaption><Legend items={present.map(status => ({ label: tr(status), color: runFill[status], shape: runShape[status] }))} /></figcaption>
     </figure>
   );
 }

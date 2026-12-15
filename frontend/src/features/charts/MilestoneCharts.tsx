@@ -1,3 +1,4 @@
+import { locale, t as tr } from "../../i18n";
 // Milestones page charts (Design Profile V5, Frame 6): timeline and time-to-last-update bead plot.
 import { useLayoutEffect, useRef, useState } from "react";
 import { beadGroups, logPosition, medianOf } from "./chart-math";
@@ -13,7 +14,7 @@ function useWidth<T extends HTMLElement>() {
   return [ref, width] as const;
 }
 const hours = (h: number) => (h < 1 ? `${Math.round(h * 60)} min` : `${h.toFixed(h < 10 ? 1 : 0)} h`);
-const stamp = (t: number) => new Date(t).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+const stamp = (t: number) => new Date(t).toLocaleString(locale(), { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
 export type MilestoneSpan = { id: string; name: string; start: number; end: number; done: number; total: number; median: number | null };
 
@@ -21,7 +22,7 @@ export type MilestoneSpan = { id: string; name: string; start: number; end: numb
 export function MilestoneTimeline({ spans, onOpen }: { spans: MilestoneSpan[]; onOpen?: (id: string) => void }) {
   const [ref, W] = useWidth<HTMLDivElement>();
   const rows = spans.filter(s => s.total && Number.isFinite(s.start) && Number.isFinite(s.end));
-  if (!rows.length) return <p className="cv-empty">No milestone has tickets yet.</p>;
+  if (!rows.length) return <p className="cv-empty">{tr("No milestone has tickets yet.")}</p>;
   const narrow = W < 560;
   const t0 = Math.min(...rows.map(r => r.start)), t1 = Math.max(...rows.map(r => r.end), t0 + 3600e3);
   const P = { l: narrow ? 8 : 230, r: 64, t: 6, b: 26 }, lane = narrow ? 46 : 32;
@@ -32,9 +33,9 @@ export function MilestoneTimeline({ spans, onOpen }: { spans: MilestoneSpan[]; o
   const shown = ticks.filter((_, i) => ticks.length <= (narrow ? 4 : 8) || i % Math.ceil(ticks.length / (narrow ? 4 : 8)) === 0);
   return (
     <div ref={ref} className="cv-plot">
-      <svg width={W} height={height} role="list" aria-label="Milestone timeline">
+      <svg width={W} height={height} role="list" aria-label={tr("Milestone timeline")}>
         {shown.map(t => <g key={t}><line x1={x(t)} x2={x(t)} y1={P.t} y2={height - P.b} className="cv-grid" />
-          <text x={x(t)} y={height - 8} textAnchor="middle" className="cv-tick">{new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</text></g>)}
+          <text x={x(t)} y={height - 8} textAnchor="middle" className="cv-tick">{new Date(t).toLocaleDateString(locale(), { month: "short", day: "numeric" })}</text></g>)}
         {rows.map((r, i) => {
           const y = P.t + i * lane + (narrow ? 22 : 8), w = Math.max(4, x(r.end) - x(r.start)), share = r.done / r.total;
           const label = `${r.name}: ${stamp(r.start)} to ${stamp(r.end)}, ${r.done} of ${r.total} done${r.median !== null ? `, median ${hours(r.median)}` : ""}`;
@@ -56,7 +57,7 @@ export function MilestoneTimeline({ spans, onOpen }: { spans: MilestoneSpan[]; o
 export function LeadBeads({ rows }: { rows: { name: string; hours: number[] }[] }) {
   const [ref, W] = useWidth<HTMLDivElement>();
   const usable = rows.filter(r => r.hours.length);
-  if (!usable.length) return <p className="cv-empty">No done tickets yet.</p>;
+  if (!usable.length) return <p className="cv-empty">{tr("No done tickets yet.")}</p>;
   const narrow = W < 560;
   const MIN = 1 / 12, MAX = Math.max(16, ...usable.flatMap(r => r.hours));
   const P = { l: narrow ? 8 : 230, r: narrow ? 56 : 90, t: 8, b: 26 }, lane = narrow ? 50 : 36;
@@ -65,7 +66,7 @@ export function LeadBeads({ rows }: { rows: { name: string; hours: number[] }[] 
   const ticks = [5 / 60, 0.25, 1, 4, 16, 64, 256].filter(t => t <= MAX * 1.01);
   return (
     <div ref={ref} className="cv-plot">
-      <svg width={W} height={height} role="list" aria-label="Time from filing to last update by milestone, log scale">
+      <svg width={W} height={height} role="list" aria-label={tr("Time from filing to last update by milestone, log scale")}>
         {ticks.map(t => <g key={t}><line x1={x(t)} x2={x(t)} y1={P.t} y2={height - P.b} className="cv-grid" /><text x={x(t)} y={height - 8} textAnchor="middle" className="cv-tick">{hours(t)}</text></g>)}
         {usable.map((r, i) => {
           const y = P.t + i * lane + (narrow ? 30 : 18), beads = beadGroups(r.hours), med = medianOf(r.hours)!;

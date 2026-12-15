@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import { type ReactNode } from "react";
 import { MermaidGraph } from "./MermaidGraph";
 import { isMermaidBlock } from "./mermaid-graph";
@@ -86,7 +87,7 @@ export function Markdown({text, blocks = splitReaderText(text), prefix, resolveR
     if (b.type === "code" && graphs && isMermaidBlock(b.info)) {
       return <MermaidGraph key={b.line} source={b.value} line={b.line} info={b.info} context={headings.filter(h=>h.line < b.line).at(-1)?.value}/>;
     }
-    if (b.type === "code") return <pre key={b.line} data-md-line={b.line} data-md-info={b.info} tabIndex={0} aria-label="Code example"><code>{b.value}</code></pre>;
+    if (b.type === "code") return <pre key={b.line} data-md-line={b.line} data-md-info={b.info} tabIndex={0} aria-label={t("Code example")}><code>{b.value}</code></pre>;
     if (b.type === "quote") return <blockquote key={b.line} data-md-line={b.line}>{readerInline(b.value,resolveRecord)}</blockquote>;
     if (b.type === "list") {
       const List = b.ordered ? "ol" : "ul";
@@ -94,7 +95,7 @@ export function Markdown({text, blocks = splitReaderText(text), prefix, resolveR
     }
     if (b.type === "table") {
       const context = headings.filter(h=>h.line < b.line).at(-1)?.value;
-      return <div key={b.line} data-md-line={b.line} className="cp-evidence" role="region" aria-label={context ? context+" table" : "Document table"} tabIndex={0}>
+      return <div key={b.line} data-md-line={b.line} className="cp-evidence" role="region" aria-label={context ? t("{context} table", { context }) : t("Document table")} tabIndex={0}>
         <table><thead><tr>{b.columns.map((c,n)=><th scope="col" key={n}>{readerInline(c,resolveRecord)}</th>)}</tr></thead>
           <tbody>{b.rows.map((row,r)=><tr key={r}>{b.columns.map((_,n)=>n===0 ? <th key={n} scope="row">{readerInline(row[n]||"",resolveRecord)}</th> : <td key={n}>{readerInline(row[n]||"",resolveRecord)}</td>)}</tr>)}</tbody></table>
       </div>;

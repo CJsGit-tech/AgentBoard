@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { useEffect, useState } from "react";
 import { request, errorText } from "../model";
 import "./quality.css";
@@ -53,8 +54,10 @@ const blank = (): Spec => ({
 });
 const passed = (i: Check) =>
   i.ready && [i.agent, i.human].every((v) => v === "Pass" || v === "N/A");
+const templateName = (name: string) =>
+  name === "Core checks" ? t(name) : name;
 const title = (r: Run) =>
-  r.kind + " · " + r.version + " · " + r.name + " · " + r.time;
+  t(r.kind) + " · " + r.version + " · " + templateName(r.name) + " · " + r.time;
 
 export function Quality({
   project,
@@ -121,21 +124,23 @@ export function Quality({
     <section className="qa">
       <header>
         <div>
-          <h1>QA &amp; releases</h1>
-          <p>Check the build, review feedback and confirm readiness.</p>
+          <h1>{t("QA & releases")}</h1>
+          <p>{t("Check the build, review feedback and confirm readiness.")}</p>
         </div>
         <div className="qa-actions">
           <button disabled={busy} onClick={refresh}>
-            Refresh
+            {t("Refresh")}
           </button>
           {board &&
             (view ? (
-              <button onClick={() => show("")}>Cancel</button>
+              <button onClick={() => show("")}>{t("Cancel")}</button>
             ) : (
               <>
-                <button onClick={() => show("template")}>New template</button>
+                <button onClick={() => show("template")}>
+                  {t("New template")}
+                </button>
                 <button className="primary" onClick={() => show("start")}>
-                  New checklist
+                  {t("New checklist")}
                 </button>
               </>
             ))}
@@ -143,11 +148,11 @@ export function Quality({
       </header>
       {err && (
         <p className="qa-error" role="alert">
-          {err}
+          {t(err)}
         </p>
       )}
-      {message && <p role="status">{message}</p>}
-      {!board && !err && <p>Loading checks…</p>}
+      {message && <p role="status">{t(message)}</p>}
+      {!board && !err && <p>{t("Loading checks…")}</p>}
       {board && (
         <fieldset disabled={busy}>
           {view === "template" ? (
@@ -162,14 +167,14 @@ export function Quality({
                 });
               }}
             >
-              <h2>New template</h2>
+              <h2>{t("New template")}</h2>
               <div className="qa-fields">
                 <label>
-                  Template name
+                  {t("Template name")}
                   <input name="name" required maxLength={240} />
                 </label>
                 <label>
-                  Start from
+                  {t("Start from")}
                   <select
                     defaultValue=""
                     onChange={(e) =>
@@ -180,10 +185,10 @@ export function Quality({
                       )
                     }
                   >
-                    <option value="">Blank</option>
+                    <option value="">{t("Blank")}</option>
                     {board.templates.map((t) => (
                       <option key={t.id} value={t.id}>
-                        {t.name}
+                        {templateName(t.name)}
                       </option>
                     ))}
                   </select>
@@ -191,7 +196,7 @@ export function Quality({
               </div>
               {draft.map((item, n) => (
                 <div className="qa-spec" key={n}>
-                  <strong>Check {n + 1}</strong>
+                  <strong>{t("Check {n}", { n: n + 1 })}</strong>
                   <div className="qa-fields">
                     {(
                       [
@@ -212,11 +217,11 @@ export function Quality({
                         <label key={key}>
                           {
                             [
-                              "Feature",
-                              "Action",
-                              "Expected result",
-                              "Preparation and how to check it",
-                              "Verify by",
+                              t("Feature"),
+                              t("Action"),
+                              t("Expected result"),
+                              t("Preparation and how to check it"),
+                              t("Verify by"),
                             ][k]
                           }
                           {key === "mode" ? (
@@ -224,9 +229,9 @@ export function Quality({
                               value={item.mode}
                               onChange={(e) => change(e.target.value)}
                             >
-                              <option>Both</option>
-                              <option>Agent</option>
-                              <option>Human</option>
+                              <option value="Both">{t("Both")}</option>
+                              <option value="Agent">{t("Agent")}</option>
+                              <option value="Human">{t("Human")}</option>
                             </select>
                           ) : (
                             <input
@@ -245,7 +250,7 @@ export function Quality({
                       type="button"
                       onClick={() => edit(draft.filter((_, j) => j !== n))}
                     >
-                      Remove check
+                      {t("Remove check")}
                     </button>
                   )}
                 </div>
@@ -260,9 +265,9 @@ export function Quality({
                     ])
                   }
                 >
-                  + Add check
+                  {t("+ Add check")}
                 </button>
-                <button className="primary">Save template</button>
+                <button className="primary">{t("Save template")}</button>
               </div>
             </form>
           ) : view === "start" ? (
@@ -282,33 +287,33 @@ export function Quality({
                 });
               }}
             >
-              <h2>New checklist</h2>
+              <h2>{t("New checklist")}</h2>
               <div className="qa-fields">
                 <label>
-                  Type
+                  {t("Type")}
                   <select
                     value={kind}
                     onChange={(e) => setKind(e.target.value)}
                   >
-                    <option>Feature</option>
-                    <option>Release</option>
+                    <option value="Feature">{t("Feature")}</option>
+                    <option value="Release">{t("Release")}</option>
                   </select>
                 </label>
                 <label>
-                  Template
+                  {t("Template")}
                   <select
                     name="template"
                     defaultValue={board.templates.at(-1)?.id}
                   >
                     {board.templates.map((t) => (
                       <option key={t.id} value={t.id}>
-                        {t.name}
+                        {templateName(t.name)}
                       </option>
                     ))}
                   </select>
                 </label>
                 <label>
-                  Version / build
+                  {t("Version / build")}
                   <input
                     required
                     placeholder="1.2.0 (103)"
@@ -317,15 +322,17 @@ export function Quality({
                   />
                 </label>
                 <label>
-                  Date &amp; time
+                  {t("Date & time")}
                   <input name="time" type="datetime-local" required />
                 </label>
               </div>
               {kind === "Release" && (
                 <>
-                  <h3>Include feature results</h3>
+                  <h3>{t("Include feature results")}</h3>
                   <p>
-                    Select feature checklists with the same version and build.
+                    {t(
+                      "Select feature checklists with the same version and build.",
+                    )}
                   </p>
                   {board.runs
                     .filter(
@@ -340,20 +347,21 @@ export function Quality({
                     ))}
                 </>
               )}
-              <button className="primary">Start checklist</button>
+              <button className="primary">{t("Start checklist")}</button>
             </form>
           ) : !r ? (
             <div className="qa-box">
-              <h2>Start with a feature</h2>
+              <h2>{t("Start with a feature")}</h2>
               <p>
-                Use Core checks or create a template. Each run keeps its own
-                version and results.
+                {t(
+                  "Use Core checks or create a template. Each run keeps its own version and results.",
+                )}
               </p>
             </div>
           ) : (
             <>
               <label>
-                Checklist history
+                {t("Checklist history")}
                 <select
                   value={r.id}
                   onChange={(e) => {
@@ -400,6 +408,16 @@ function Sheet({
   bug: (n: string, d: string) => void;
   send: (a: Action) => void;
 }) {
+  // Only localize the built-in checklist and the fixed release comparison.
+  const field = (i: Check, text: string, run = r) =>
+    run.name === "Core checks" ||
+    (run.kind === "Release" && run.items.at(-1) === i)
+      ? t(text)
+      : text;
+  function itemName(id?: string) {
+    const item = r.items.find((i) => i.id === id);
+    return item && field(item, item.name);
+  }
   const locked =
     !!r.approved ||
     board.runs.some((f) => f.approved && f.links.includes(r.id));
@@ -438,9 +456,9 @@ function Sheet({
       <div className="qa-sum">
         <div>
           <small>
-            {r.kind} · {r.version}
+            {t(r.kind)} · {r.version}
           </small>
-          <h2>{r.name}</h2>
+          <h2>{templateName(r.name)}</h2>
           <p>{r.time.replace("T", " ")}</p>
         </div>
         <div>
@@ -449,12 +467,12 @@ function Sheet({
           </strong>
           <p>
             {locked
-              ? "Locked after approval"
+              ? t("Locked after approval")
               : pending
-                ? "Review impact"
+                ? t("Review impact")
                 : left
-                  ? left + " checks outstanding"
-                  : "All checks passed"}
+                  ? t("{n} checks outstanding", { n: left })
+                  : t("All checks passed")}
           </p>
         </div>
         {release && !locked && (
@@ -463,31 +481,32 @@ function Sheet({
             disabled={!!left || pending}
             onClick={() => send({ type: "approve" })}
           >
-            Approve release
+            {t("Approve release")}
           </button>
         )}
       </div>
       {release && (
         <section className="qa-box">
-          <h2>Feature results</h2>
+          <h2>{t("Feature results")}</h2>
           {features.map((f) => (
             <div key={f.id} className="qa-spec">
               <button onClick={() => go(f.id)}>
-                {f.name} · {f.items.filter(passed).length}/{f.items.length} →
+                {templateName(f.name)} · {f.items.filter(passed).length}/
+                {f.items.length} →
               </button>{" "}
-              {f.impact && "Impact review pending"}
+              {f.impact && t("Impact review pending")}
               {f.items
                 .filter((i) => !passed(i))
                 .map((i) => (
                   <p key={i.id}>
-                    {i.name} · Agent {i.agent} · Human {i.human}{" "}
-                    {i.humanNote || i.agentNote}
+                    {field(i, i.name, f)} · Agent {t(i.agent)} · {t("Human")}{" "}
+                    {t(i.human)} {i.humanNote || i.agentNote}
                   </p>
                 ))}
             </div>
           ))}
           <details>
-            <summary>Rollback plan</summary>
+            <summary>{t("Rollback plan")}</summary>
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -498,8 +517,9 @@ function Sheet({
               }}
             >
               <label>
-                Stable build, artifact location, recovery steps, limits and
-                checks
+                {t(
+                  "Stable build, artifact location, recovery steps, limits and checks",
+                )}
                 <textarea
                   key={r.rollback}
                   name="note"
@@ -507,7 +527,7 @@ function Sheet({
                   readOnly={locked}
                 />
               </label>
-              {!locked && <button>Save plan</button>}
+              {!locked && <button>{t("Save plan")}</button>}
             </form>
           </details>
         </section>
@@ -523,7 +543,7 @@ function Sheet({
             });
           }}
         >
-          <h2>Confirm impact</h2>
+          <h2>{t("Confirm impact")}</h2>
           <p>{r.impact.note}</p>
           {r.items.map((i) => (
             <label key={i.id}>
@@ -533,10 +553,10 @@ function Sheet({
                 defaultChecked={r.impact?.items.includes(i.id)}
                 value={i.id}
               />
-              {i.name}
+              {field(i, i.name)}
             </label>
           ))}
-          <button>Confirm rechecks</button>
+          <button>{t("Confirm rechecks")}</button>
         </form>
       )}
       {(pre.length > 0 || skipped) && (
@@ -554,9 +574,11 @@ function Sheet({
             });
           }}
         >
-          <h2>Prerequisites</h2>
+          <h2>{t("Prerequisites")}</h2>
           <p>
-            Check what is ready. Missing requirements skip the affected checks.
+            {t(
+              "Check what is ready. Missing requirements skip the affected checks.",
+            )}
           </p>
           {pre.map((p) => (
             <label key={p}>
@@ -569,17 +591,19 @@ function Sheet({
                   (i) => i.prerequisite === p && i.ready,
                 )}
               />
-              {p}
+              {field(r.items.find((i) => i.prerequisite === p)!, p)}
             </label>
           ))}
-          {!locked && <button value="preflight">Check prerequisites</button>}
+          {!locked && (
+            <button value="preflight">{t("Check prerequisites")}</button>
+          )}
           {!locked && skipped && (
-            <button value="retry">Run Skipped Tests</button>
+            <button value="retry">{t("Run Skipped Tests")}</button>
           )}
         </form>
       )}
       <div className="qa-line">
-        <h2>End-to-end checks</h2>
+        <h2>{t("End-to-end checks")}</h2>
         {!locked && !retryCommand && (
           <button
             onClick={() =>
@@ -592,13 +616,13 @@ function Sheet({
               )
             }
           >
-            Get agent command
+            {t("Get agent command")}
           </button>
         )}
       </div>
       {(retryCommand || command) && (
         <label>
-          Copy into Codex, then refresh after the agent reports results
+          {t("Copy into Codex, then refresh after the agent reports results")}
           <input
             readOnly
             onFocus={(e) => e.target.select()}
@@ -608,23 +632,23 @@ function Sheet({
       )}
       {[...new Set(r.items.map((i) => i.feature))].map((group) => (
         <section key={group} className="qa-box">
-          <h3>{group}</h3>
+          <h3>{field(r.items.find((i) => i.feature === group)!, group)}</h3>
           {r.items
             .filter((i) => i.feature === group)
             .map((i) => (
               <div className="qa-spec" key={i.id}>
                 <div className="qa-row">
                   <div>
-                    <strong>{i.name}</strong>
-                    <p>{i.expect}</p>
+                    <strong>{field(i, i.name)}</strong>
+                    <p>{field(i, i.expect)}</p>
                   </div>
                   <div>
-                    <small>Agent Check</small>
-                    <b data-result={i.agent}>{i.agent}</b>
+                    <small>{t("Agent Check")}</small>
+                    <b data-result={i.agent}>{t(i.agent)}</b>
                   </div>
                   <div>
-                    <small>Human Check</small>
-                    <b data-result={i.human}>{i.human}</b>
+                    <small>{t("Human Check")}</small>
+                    <b data-result={i.human}>{t(i.human)}</b>
                   </div>
                   {!locked &&
                     i.ready &&
@@ -636,15 +660,31 @@ function Sheet({
                             send({ type: "check", item: i.id, status: "Pass" });
                           }}
                         >
-                          Pass
+                          {t("Pass")}
                         </button>
-                        <button onClick={() => select(i.id)}>Fail</button>
+                        <button onClick={() => select(i.id)}>
+                          {t("Fail")}
+                        </button>
                       </div>
                     )}
                 </div>
-                {!i.ready && <p>{i.prerequisite}</p>}
-                {i.agentNote && <p>Agent · {i.agentNote}</p>}
-                {i.humanNote && <p>Human · {i.humanNote}</p>}
+                {!i.ready && <p>{field(i, i.prerequisite)}</p>}
+                {i.agentNote && (
+                  <p>
+                    Agent ·{" "}
+                    {i.agentNote === i.prerequisite
+                      ? field(i, i.agentNote)
+                      : i.agentNote}
+                  </p>
+                )}
+                {i.humanNote && (
+                  <p>
+                    {t("Human")} ·{" "}
+                    {i.humanNote === i.prerequisite
+                      ? field(i, i.humanNote)
+                      : i.humanNote}
+                  </p>
+                )}
                 {feedback === i.id && (
                   <form
                     onSubmit={(e) => {
@@ -659,10 +699,10 @@ function Sheet({
                     }}
                   >
                     <label>
-                      Feedback
+                      {t("Feedback")}
                       <textarea name="feedback" required maxLength={4000} />
                     </label>
-                    <button>Save feedback</button>
+                    <button>{t("Save feedback")}</button>
                   </form>
                 )}
                 {i.human === "Fail" && (
@@ -682,7 +722,7 @@ function Sheet({
                       )
                     }
                   >
-                    Create bug ticket
+                    {t("Create bug ticket")}
                   </button>
                 )}
               </div>
@@ -690,15 +730,18 @@ function Sheet({
         </section>
       ))}
       <details className="qa-box">
-        <summary>Verification history · {r.history.length}</summary>
+        <summary>
+          {t("Verification history")} · {r.history.length}
+        </summary>
         {r.history
           .slice()
           .reverse()
           .map((e, n) => (
             <p key={n}>
               {e.at.slice(0, 16).replace("T", " ")} UTC · {e.actor} ·{" "}
-              {r.items.find((i) => i.id === e.item)?.name || e.type} {e.status}{" "}
-              {e.note}
+              {itemName(e.item) ||
+                t(e.type === "check" ? "Verification" : e.type)}{" "}
+              {e.status && t(e.status)} {e.note}
             </p>
           ))}
       </details>

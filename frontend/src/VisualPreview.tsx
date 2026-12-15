@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { useEffect, useRef, useState } from "react";
 
 type PreviewProps = { document: string; filename: string; digest: string; thumbnail?: boolean };
@@ -19,7 +20,7 @@ export function VisualPreview({ document, filename, digest, thumbnail = false }:
         const response = await fetch(`${path}${thumbnail ? "/thumbnail" : ""}?v=${digest}`, {
           headers: { "X-AgentBoard-UI": "1" }, signal: controller.signal,
         });
-        if (!response.ok) throw new Error(`Preview unavailable (${response.status})`);
+        if (!response.ok) throw new Error(t("Preview unavailable ({status})", { status: response.status }));
         const blob = await response.blob();
         if (!controller.signal.aborted) {
           objectUrl = URL.createObjectURL(blob);
@@ -50,10 +51,10 @@ export function VisualPreview({ document, filename, digest, thumbnail = false }:
   }, [document, filename, digest, thumbnail]);
 
   return <figure className="visual-preview" ref={figure}>
-    {thumbnail ? <a className="screenshot-thumbnail" href={originalHref} aria-label={`Open original ${filename}`}>
-      {url ? <img src={url} alt={filename} /> : <small>{error ? `${error} · Open original` : "Open original"}</small>}
+    {thumbnail ? <a className="screenshot-thumbnail" href={originalHref} aria-label={t("Open original {filename}", { filename })}>
+      {url ? <img src={url} alt={filename} /> : <small>{error ? error + " · " + t("Open original") : t("Open original")}</small>}
     </a> : url ? <a href={url} target="_blank" rel="noreferrer"><img src={url} alt={filename} /></a>
-      : <small>{error || "Loading preview…"}</small>}
+      : <small>{error || t("Loading preview…")}</small>}
     <figcaption>{filename}</figcaption>
   </figure>;
 }

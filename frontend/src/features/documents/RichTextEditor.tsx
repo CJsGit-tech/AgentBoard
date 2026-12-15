@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ClipboardEvent, type ReactNode } from "react";
 import "./RichTextEditor.css";
 import { InfoHelp } from "../help/InfoHelp";
@@ -331,33 +332,33 @@ export default function RichTextEditor({disabled=false,value,onChange,render,inv
     setPasteDraft(null);setNotice("");emit();
   },[pasteDraft]);
   const activeStates=[marks.bold,marks.italic,marks.bullets,marks.numbers];
-  return <section className="rte" aria-label="Document content editor">
-    <div className="rte-heading"><span className="with-info"><strong>Content</strong><InfoHelp label="supported formatting" id={helpId}>Use headings, paragraphs, bold, italic, lists, quotations, fenced code, HTTP links and pipe tables. Use Markdown to create links or tables and to edit nested lists or other syntax. Paste carries text and Markdown. File drops and pasted HTML are excluded.</InfoHelp></span>
-      <div role="group" aria-label="Content editing mode" className="rte-modes">
-        {(["Rich text","Markdown"] as const).map(item=><button key={item} type="button" aria-pressed={mode===item} aria-controls={tabs} onClick={()=>switchMode(item)}>{item}</button>)}
+  return <section className="rte" aria-label={t("Document content editor")}>
+    <div className="rte-heading"><span className="with-info"><strong>{t("Content")}</strong><InfoHelp label={t("supported formatting")} id={helpId}>{t("Use headings, paragraphs, bold, italic, lists, quotations, fenced code, HTTP links and pipe tables. Use Markdown to create links or tables and to edit nested lists or other syntax. Paste carries text and Markdown. File drops and pasted HTML are excluded.")}</InfoHelp></span>
+      <div role="group" aria-label={t("Content editing mode")} className="rte-modes">
+        {(["Rich text","Markdown"] as const).map(item=><button key={item} type="button" aria-pressed={mode===item} aria-controls={tabs} onClick={()=>switchMode(item)}>{t(item)}</button>)}
       </div>
     </div>
     <div hidden aria-hidden="true" ref={stage}>{render(projection)}</div>
     {pasteDraft&&<div hidden aria-hidden="true" ref={pasteStage}>{render(pasteDraft.text)}</div>}
     <div id={tabs} className="rte-surface" data-invalid={invalid||undefined}>
       {mode==="Rich text"?<>
-        <div ref={toolbar} className="rte-tools" role="toolbar" aria-label="Text formatting" {...{focusgroup:"toolbar wrap"}} aria-controls={tabs+"-content"}>
-          <label><span className="sr-only">Block type</span><select aria-label="Block type" value={marks.block} aria-disabled={marks.structured} onChange={e=>format("formatBlock",e.target.value)}>
-            <option value="p">Paragraph</option>{[1,2,3,4,5,6].map(n=><option key={n} value={"h"+n}>Heading {n}</option>)}<option value="blockquote">Quote</option>
+        <div ref={toolbar} className="rte-tools" role="toolbar" aria-label={t("Text formatting")} {...{focusgroup:"toolbar wrap"}} aria-controls={tabs+"-content"}>
+          <label><span className="sr-only">{t("Block type")}</span><select aria-label={t("Block type")} value={marks.block} aria-disabled={marks.structured} onChange={e=>format("formatBlock",e.target.value)}>
+            <option value="p">{t("Paragraph")}</option>{[1,2,3,4,5,6].map(n=><option key={n} value={"h"+n}>{t("Heading")} {n}</option>)}<option value="blockquote">{t("Quote")}</option>
           </select></label>
-          {formatActions.map(([command,title,label],i)=><button key={command} type="button" aria-label={title} title={title} aria-pressed={activeStates[i]}
-            aria-disabled={marks.structured} onMouseDown={e=>e.preventDefault()} onClick={()=>format(command)}>{label}</button>)}
+          {formatActions.map(([command,title,label],i)=><button key={command} type="button" aria-label={t(title)} title={t(title)} aria-pressed={activeStates[i]}
+            aria-disabled={marks.structured} onMouseDown={e=>e.preventDefault()} onClick={()=>format(command)}>{t(label)}</button>)}
         </div>
-        <div id={tabs+"-content"} className="rte-editable" ref={root} role="textbox" contentEditable={!disabled} aria-disabled={disabled} suppressContentEditableWarning aria-label="Content" aria-multiline="true" aria-required="true"
+        <div id={tabs+"-content"} className="rte-editable" ref={root} role="textbox" contentEditable={!disabled} aria-disabled={disabled} suppressContentEditableWarning aria-label={t("Content")} aria-multiline="true" aria-required="true"
           aria-invalid={invalid||undefined} aria-describedby={[invalid&&errorId,helpId].filter(Boolean).join(" ")} spellCheck onInput={emit} onPaste={paste}
           onDrop={event=>{event.preventDefault();setNotice("Use paste to insert plain text or Markdown.");}}
           onBeforeInput={event=>{
             const input=event.nativeEvent as InputEvent;
             if(input.inputType==="insertFromDrop") event.preventDefault();
           }}/>
-      </>:<textarea ref={sourceArea} className="rte-source" aria-label="Content" aria-required="true" aria-invalid={invalid||undefined}
+      </>:<textarea ref={sourceArea} className="rte-source" aria-label={t("Content")} aria-required="true" aria-invalid={invalid||undefined}
         aria-describedby={[invalid&&errorId,helpId].filter(Boolean).join(" ")} rows={12} value={value} spellCheck={false} onChange={e=>{setNotice("");onChange(e.target.value);}}/>}
     </div>
-    <p role="status" className="rte-message">{notice}</p>
+    <p role="status" className="rte-message">{t(notice)}</p>
   </section>;
 }

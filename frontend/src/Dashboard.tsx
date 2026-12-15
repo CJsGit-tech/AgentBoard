@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { useState, type ReactNode } from "react";
 import { Button, RingProgress } from "@mantine/core";
 import { deliveryHistory, deliveryChartX, stepPath } from "./features/dashboard/metrics";
@@ -52,12 +53,12 @@ function counts(tickets: Row[]) {
 export function Meter({ tickets, label }: { tickets: Row[]; label?: string }) {
   const parts = counts(tickets);
   if (!tickets.length) {
-    return <div className="meter is-empty" role="img" aria-label="Progress pending" />;
+    return <div className="meter is-empty" role="img" aria-label={t("Progress pending")} />;
   }
 
-  const summary = label || `${done(tickets)} of ${tickets.length} tickets complete` +
+  const summary = label || t("{done} of {total} tickets complete", {done:done(tickets), total:tickets.length}) +
     parts.filter((part) => part.status !== "Done" && part.count)
-      .map((part) => ` · ${part.count} ${part.status.toLowerCase()}`).join("");
+      .map((part) => ` · ${part.count} ${t(part.status).toLowerCase()}`).join("");
   const dense = tickets.length > 36;
   return (
     <div
@@ -78,11 +79,11 @@ export function Meter({ tickets, label }: { tickets: Row[]; label?: string }) {
 }
 
 export function CompletionDial({ tickets, compact = false }: { tickets: Row[]; compact?: boolean }) {
-  if (!tickets.length) return <Empty>No tickets yet.</Empty>;
+  if (!tickets.length) return <Empty>{t("No tickets yet.")}</Empty>;
   const progress = percent(tickets);
   return (
     <figure className={compact ? "completion-dial compact-dial" : "completion-dial"}>
-      <div className="dial-face" role="img" aria-label={`${progress}% of tickets complete`}>
+      <div className="dial-face" role="img" aria-label={t("{progress}% of tickets complete", {progress})}>
         <RingProgress
           aria-hidden="true"
           size={compact ? 108 : 170}
@@ -93,7 +94,7 @@ export function CompletionDial({ tickets, compact = false }: { tickets: Row[]; c
           label={<span className="dial-number">{progress}<small>%</small></span>}
         />
       </div>
-      <figcaption>{done(tickets)} of {tickets.length} complete</figcaption>
+      <figcaption>{t("{done} of {total} complete", {done:done(tickets), total:tickets.length})}</figcaption>
     </figure>
   );
 }
@@ -113,7 +114,7 @@ function DecisionCard({ tone, title, count, href, note, children }: {
           <Icon page={tone === "red" ? "calendar" : "warning"} />{title}
         </span>
         <strong>{count}</strong>
-        <span className="decision-go">View tickets <Icon page="arrow" /></span>
+        <span className="decision-go">{t("View tickets")} <Icon page="arrow" /></span>
       </a>
       <p className="decision-note">{note}</p>
       {children}
@@ -149,7 +150,7 @@ export function Dashboard({ db, scope, go, milestone, guide }: {
 function MilestoneProgress({ record, work, open }: { record: Row; work: Row[]; open: (id: string) => void }) {
   return <article>
     <h3><button className="plain" onClick={() => open(record.id)}>{record.name}</button></h3>
-    <div className="bi-meter-label"><strong>{work.length ? `${percent(work)}%` : "Progress pending"}</strong>{work.length > 0 && <span>{done(work)} of {work.length} tickets done</span>}</div>
+    <div className="bi-meter-label"><strong>{work.length ? `${percent(work)}%` : t("Progress pending")}</strong>{work.length > 0 && <span>{t("{done} of {total} tickets done", {done:done(work), total:work.length})}</span>}</div>
     <Meter tickets={work}/>
   </article>;
 }
@@ -164,13 +165,13 @@ export function AwaitingData({ db, scope, guide }: {
     <div className="dash">
       <section className="awaiting" aria-labelledby="awaiting-title">
         <div className="awaiting-copy">
-          <p className="eyebrow">Report not started</p>
-          <div className="with-info"><h2 id="awaiting-title">Waiting for project work</h2><InfoHelp label="project progress">Progress will appear when tickets and milestones are added. Until then, nothing here is late or behind; there is simply nothing to measure yet.</InfoHelp></div>
+          <p className="eyebrow">{t("Report not started")}</p>
+          <div className="with-info"><h2 id="awaiting-title">{t("Waiting for project work")}</h2><InfoHelp label={t("project progress")}>{t("Progress will appear when tickets and milestones are added. Until then, nothing here is late or behind; there is simply nothing to measure yet.")}</InfoHelp></div>
           {guide && <div className="awaiting-actions">
-            <Button onClick={guide} leftSection={<Icon page="file" />}>Open AgentBuild Guide</Button>
+            <Button onClick={guide} leftSection={<Icon page="file" />}>{t("Open AgentBuild Guide")}</Button>
           </div>}
         </div>
-        <ol className="awaiting-steps" aria-label="What fills this report">
+        <ol className="awaiting-steps" aria-label={t("What fills this report")}>
           {[
             ["Tickets", "Create scoped work from project requirements."],
             ["Milestones", "Group tickets into delivery stages."],
@@ -178,15 +179,15 @@ export function AwaitingData({ db, scope, guide }: {
           ].map(([name, description], index) => (
             <li key={name}>
               <span className="step-no" aria-hidden="true">{index + 1}</span>
-              <div><b>{name}</b><small>{description}</small></div>
-              <span className="step-value" aria-label={`${name}: no data yet`}>—</span>
+              <div><b>{t(name)}</b><small>{t(description)}</small></div>
+              <span className="step-value" aria-label={t("{name}: no data yet", {name:t(name)})}>—</span>
             </li>
           ))}
         </ol>
       </section>
       <div className="ghost-row" aria-hidden="true">
         {["Needs attention", "Overdue", "Overall progress"].map((name) => (
-          <div key={name} className="ghost"><span>{name}</span><b>—</b><i /></div>
+          <div key={name} className="ghost"><span>{t(name)}</span><b>—</b><i /></div>
         ))}
       </div>
 

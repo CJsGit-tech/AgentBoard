@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import { useState } from "react";
 import { Empty, Icon, Tag } from "../../Common";
 import { currentReview, nameOf, ticketType, type DesignReference, type LastRun, type Row, type TicketCriterion, type Workspace } from "../../model";
@@ -18,13 +19,13 @@ export function TicketReader({ db, ticket, openRun, saveCheck, checksDisabled, v
   const outputs = documents.filter(doc => ticket.output_documents?.includes(doc.id));
   const runs = db.runs.filter(run => inProject(run) && run.ticket === ticket.id);
 
-  if (view === "Context") return <DocList docs={inputs} empty="No context documents linked." note="Approved requirements and designs this ticket is built against." />;
-  if (view === "Outputs") return <DocList docs={outputs} empty="No output documents linked." note="Evidence and documents produced by this work." />;
+  if (view === "Context") return <DocList docs={inputs} empty={t("No context documents linked.")} note={t("Approved requirements and designs this ticket is built against.")} />;
+  if (view === "Outputs") return <DocList docs={outputs} empty={t("No output documents linked.")} note={t("Evidence and documents produced by this work.")} />;
   if (view === "Runs") return <div className="ticket-reader">
     {runs.length ? <ul className="ticket-list">{runs.map(run => <li key={run.id}>
       <button type="button" className="link" onClick={() => openRun(run)}>{run.name}</button>
       <span className="ticket-list__meta">{run.status && <Tag value={run.status} />}{run.agent && <small>{run.agent}{run.mode ? ` · ${run.mode}` : ""}</small>}</span>
-    </li>)}</ul> : <Empty>No runs linked.</Empty>}
+    </li>)}</ul> : <Empty>{t("No runs linked.")}</Empty>}
   </div>;
 
   const scopeReviewer = currentReview(db, ticket.id)?.reviewer;
@@ -53,45 +54,45 @@ export function TicketReader({ db, ticket, openRun, saveCheck, checksDisabled, v
   const sharedSetup = Object.entries(ticket.spec?.env || {});
 
   const type = ticketType(ticket);
-  const owner = ticket.role ? nameOf(db, "roles", ticket.role) : ticket.execution_role || "No owner set";
+  const owner = ticket.role ? nameOf(db, "roles", ticket.role) : ticket.execution_role || t("No owner set");
   const hasSpec = Boolean(ticket.outcome || ticket.check?.length || ticket.run || ticket.spec);
 
   return <div className="ticket-reader">
     {hasSpec && <TicketPeopleView ticket={ticket} owner={owner} />}
     <dl className="ticket-props">
-      {!hasSpec && <div><dt>Status</dt><dd><Tag value={ticket.status || "Unspecified"} /></dd></div>}
-      <div><dt>Milestone</dt><dd className={ticket.milestone ? undefined : "is-muted"}>{ticket.milestone ? nameOf(db, "milestones", ticket.milestone) : "No milestone yet"}</dd></div>
-      {!hasSpec && <div><dt>Type</dt><dd><Icon page={type.icon} /> {type.label}</dd></div>}
-      {!hasSpec && <div><dt>Role</dt><dd>{ticket.role ? nameOf(db, "roles", ticket.role) : "No role set"}</dd></div>}
-      {!hasVerificationChecks && <div><dt>Assigned to</dt><dd className="is-muted">Not recorded</dd></div>}
-      {scopeReviewer && <div><dt>Scope checked by</dt><dd>{scopeReviewer}</dd></div>}
+      {!hasSpec && <div><dt>{t("Status")}</dt><dd><Tag value={ticket.status || "Unspecified"} /></dd></div>}
+      <div><dt>{t("Milestone")}</dt><dd className={ticket.milestone ? undefined : "is-muted"}>{ticket.milestone ? nameOf(db, "milestones", ticket.milestone) : t("No milestone yet")}</dd></div>
+      {!hasSpec && <div><dt>{t("Type")}</dt><dd><Icon page={type.icon} /> {t(type.label)}</dd></div>}
+      {!hasSpec && <div><dt>{t("Role")}</dt><dd>{ticket.role ? nameOf(db, "roles", ticket.role) : t("No role set")}</dd></div>}
+      {!hasVerificationChecks && <div><dt>{t("Assigned to")}</dt><dd className="is-muted">{t("Not recorded")}</dd></div>}
+      {scopeReviewer && <div><dt>{t("Scope checked by")}</dt><dd>{scopeReviewer}</dd></div>}
     </dl>
     {[...designs].map(([href, design]) => <a key={href} className="ticket-design-card" href={href}>
       <span className="ticket-design-card__icon"><Icon page="browse" /></span>
-      <span><b>{nameOf(db, "documents", design.document_id)}</b><small>Pinned design · Canvas version {design.version}</small></span>
+      <span><b>{nameOf(db, "documents", design.document_id)}</b><small>{t("Pinned design · Canvas version")} {design.version}</small></span>
       <span aria-hidden="true">↗</span>
     </a>)}
-    {prerequisites.length > 0 && <section><h3>Prerequisites</h3><ul>{prerequisites.map(row => <li key={row.id}><a href={`#tickets/${row.id}`}>{row.name}</a></li>)}</ul></section>}
-    {(text || !hasSpec) && <section><h3>Work</h3>{text ? <Markdown text={text} resolveRecord={recordHref} /> : <Empty>No description recorded.</Empty>}</section>}
-    {hasVerificationChecks && sharedSetup.length > 0 && <section className="ticket-check__setup" aria-label="Shared setup">
-      <h3>Shared setup</h3>
+    {prerequisites.length > 0 && <section><h3>{t("Prerequisites")}</h3><ul>{prerequisites.map(row => <li key={row.id}><a href={`#tickets/${row.id}`}>{row.name}</a></li>)}</ul></section>}
+    {(text || !hasSpec) && <section><h3>{t("Work")}</h3>{text ? <Markdown text={text} resolveRecord={recordHref} /> : <Empty>{t("No description recorded.")}</Empty>}</section>}
+    {hasVerificationChecks && sharedSetup.length > 0 && <section className="ticket-check__setup" aria-label={t("Shared setup")}>
+      <h3>{t("Shared setup")}</h3>
       <dl>{sharedSetup.map(([label, value]) =>
         <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
       )}</dl>
     </section>}
     {criteria.length > 0 && <section>
-      <div className="ticket-criteria-head"><h3>Acceptance criteria</h3><small>{hasVerificationChecks ? `${passedCount} of ${verificationChecks.length} checks passed` : `${verifiedCount} of ${criteria.length} verified`}</small></div>
+      <div className="ticket-criteria-head"><h3>{t("Acceptance criteria")}</h3><small>{hasVerificationChecks ? t("{count} of {total} checks passed", {count:passedCount, total:verificationChecks.length}) : t("{count} of {total} verified", {count:verifiedCount, total:criteria.length})}</small></div>
       <ol className="ticket-checklist" data-checklist={verificationChecks.length === criteria.length || undefined}>{criteria.map(({ criterion, proofs, verified }) => {
         const proofLinks = <>
-          {verified[0] ? <a href={proofHref(verified[0].proof)}>Open proof</a> : criterion.evidence_required ? <small>Evidence required</small> : null}
+          {verified[0] ? <a href={proofHref(verified[0].proof)}>{t("Open proof")}</a> : criterion.evidence_required ? <small>{t("Evidence required")}</small> : null}
           {proofs.length > 0 && (proofs.length > 1 || !verified.length) && <details>
-            <summary>{proofs.length === 1 ? "Recorded proof" : `${proofs.length} proofs`}</summary>
+            <summary>{proofs.length === 1 ? t("Recorded proof") : t("{count} proofs", {count:proofs.length})}</summary>
             <ul>{proofs.map(({ proof, doc }, index) => <li key={`${proofHref(proof)}:${index}`}>
-              {doc ? <a href={proofHref(proof)}>{proof.kind === "screenshot" ? proof.filename : doc.name}</a> : "Recorded proof unavailable"}
-              {proof.status === "superseded" ? " · Superseded" : proof.status === "unverified" ? " · Unverified" : ""}
+              {doc ? <a href={proofHref(proof)}>{proof.kind === "screenshot" ? proof.filename : doc.name}</a> : t("Recorded proof unavailable")}
+              {proof.status === "superseded" ? " · " + t("Superseded") : proof.status === "unverified" ? " · " + t("Unverified") : ""}
             </li>)}</ul>
           </details>}
-          {criterion.design && <a href={designHref(criterion.design)}>Design v{criterion.design.version}</a>}
+          {criterion.design && <a href={designHref(criterion.design)}>{t("Design v")}{criterion.design.version}</a>}
         </>;
         if (criterion.verification_method) return <li className="ticket-check__row" key={criterion.id}>
           <CheckDetails criterion={criterion} links={proofLinks} saveCheck={saveCheck} disabled={checksDisabled} />
@@ -102,8 +103,8 @@ export function TicketReader({ db, ticket, openRun, saveCheck, checksDisabled, v
           <div>
             <p>{criterion.text}</p>
             <div className="ticket-check__meta">
-              <span className="sr-only">{verified.length ? "Verified." : criterion.evidence_required ? "Unverified, evidence required." : "Unverified."}</span>
-              {!verified.length && !criterion.evidence_required && <small>No proof linked</small>}
+              <span className="sr-only">{verified.length ? t("Verified.") : criterion.evidence_required ? t("Unverified, evidence required.") : t("Unverified.")}</span>
+              {!verified.length && !criterion.evidence_required && <small>{t("No proof linked")}</small>}
               {proofLinks}
             </div>
           </div>
@@ -131,12 +132,12 @@ function CheckDetails({ criterion, links, saveCheck, disabled }: {
           else saveCheck(criterion.id, null);
         }} />
       <span>
-        <code className="ticket-check__method">{criterion.verification_method}</code>{" "}
+        <code className="ticket-check__method">{t(criterion.verification_method || "")}</code>{" "}
         <strong>{criterion.id} · {criterion.text}</strong>
       </span>
     </label>
     <ul className="ticket-check__sections">
-      <li>Reproduce
+      <li>{t("Reproduce")}
         <ul><li>
           {start.map(([label, value]) => <span key={label}>
             {label}: {typeof value === "string" ? value : JSON.stringify(value)}.{" "}
@@ -144,24 +145,24 @@ function CheckDetails({ criterion, links, saveCheck, disabled }: {
           {criterion.steps?.map(({ action, then }, index) =>
             <span key={index}>{action}{then && <> → {then}</>}{" "}</span>
           )}
-          {criterion.expect && <><strong>Pass if:</strong> {criterion.expect}</>}
+          {criterion.expect && <><strong>{t("Pass if:")}</strong> {criterion.expect}</>}
           {criterion.test && !result?.message?.includes(criterion.test) && <> <code>{criterion.test}</code></>}
         </li></ul>
       </li>
-      <li>Check Result:
+      <li>{t("Check Result:")}
         <ul><li>
-          {result && status !== "passed" && <><strong>{statusLabel}.</strong>{" "}</>}
-          {result?.message || (result ? "No observation recorded." : "Not run.")}
+          {result && status !== "passed" && <><strong>{t(statusLabel)}.</strong>{" "}</>}
+          {result?.message || (result ? t("No observation recorded.") : t("Not run."))}
           {observation !== null && <div className="ticket-check__record">
             <label>
-              {criterion.verification_method === "Script" ? "Test script name and observed output" : "Verifier and observed result"}
+              {criterion.verification_method === "Script" ? t("Test script name and observed output") : t("Verifier and observed result")}
               <textarea autoFocus maxLength={1000} rows={2} value={observation} disabled={disabled}
                 onChange={event => setObservation(event.currentTarget.value)} />
             </label>
             <button className="primary" type="button" disabled={disabled || !observation.trim()} onClick={() =>
               saveCheck(criterion.id, { status: "passed", at: new Date().toISOString(), message: observation.trim(), commit: "" }, () => setObservation(null))
-            }>Save pass</button>
-            <button className="link" type="button" disabled={disabled} onClick={() => setObservation(null)}>Cancel</button>
+            }>{t("Save pass")}</button>
+            <button className="link" type="button" disabled={disabled} onClick={() => setObservation(null)}>{t("Cancel")}</button>
           </div>}
           <div className="ticket-check__meta">{links}</div>
         </li></ul>
@@ -174,7 +175,7 @@ function DocList({ docs, empty, note }: { docs: Row[]; empty: string; note: stri
   return <div className="ticket-reader">
     <p className="ticket-note">{note}</p>
     {docs.length ? <ul className="ticket-list">{docs.map(doc => <li key={doc.id}>
-      <a href={`#documents/${doc.id}`}>{doc.name}</a><small>{doc.document_type || "Document"} · revision {doc.revision}</small>
+      <a href={`#documents/${doc.id}`}>{doc.name}</a><small>{t(doc.document_type || "Document")} · {t("revision")} {doc.revision}</small>
     </li>)}</ul> : <Empty>{empty}</Empty>}
   </div>;
 }

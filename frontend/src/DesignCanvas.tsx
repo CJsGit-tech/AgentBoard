@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { Button, Drawer, NativeSelect, TextInput } from "@mantine/core";
 import "./features/library/cards.css";
 import "./features/library/canvas-viewer.css";
@@ -23,11 +24,11 @@ function PublicationDelivery({ db, document, version }: { db: Workspace; documen
 
   return <div className="canvas-delivery">
     {tickets.length > 0 ? <details>
-      <summary>Implementation tickets ({tickets.length})</summary>
+      <summary>{t("Implementation tickets (")}{tickets.length})</summary>
       <ul>{tickets.map(ticket => <li key={ticket.id}><a href={`#tickets/${encodeURIComponent(ticket.id)}`}>{ticket.name}</a></li>)}</ul>
-    </details> : <p>No implementation tickets linked to this version.</p>}
-    {latest ? <p><a className="link" href={proofHref(latest.proof)}>{latest.time ? "Latest recorded verification" : "Verified evidence"}: {latest.source.name}</a></p>
-      : tickets.length > 0 && <p>No verified criterion evidence linked to this version.</p>}
+    </details> : <p>{t("No implementation tickets linked to this version.")}</p>}
+    {latest ? <p><a className="link" href={proofHref(latest.proof)}>{latest.time ? t("Latest recorded verification") : t("Verified evidence")}: {latest.source.name}</a></p>
+      : tickets.length > 0 && <p>{t("No verified criterion evidence linked to this version.")}</p>}
   </div>;
 }
 
@@ -36,17 +37,17 @@ function PublicationHistory({ db, document, selected, choose }: {
 }) {
   return <>{(document.canvas_versions || []).map((version, index) =>
     <section className="canvas-history-entry" key={version.version}>
-      <h3>Version {version.version}{index === 0 ? " · Latest" : ""}</h3>
-      <p>{version.change_note || "Published before change notes were recorded."}</p>
+      <h3>{t("Version")} {version.version}{index === 0 ? t(" · Latest") : ""}</h3>
+      <p>{version.change_note || t("Published before change notes were recorded.")}</p>
       <p className="canvas-publication-byline">{stamp(version.published_at)}{version.publisher && " · " + version.publisher}</p>
-      <h4>Source documents</h4>
+      <h4>{t("Source documents")}</h4>
       {version.sources.length ? <ul>{version.sources.map(source =>
-        <li key={source.document_id}>{source.name} · Revision {source.revision}</li>,
-      )}</ul> : <p>Source revisions were not recorded for this publication.</p>}
-      <p>Screens: {verifiedScreenCount(version.screen_count)}</p>
+        <li key={source.document_id}>{source.name} {t("· Revision")} {source.revision}</li>,
+      )}</ul> : <p>{t("Source revisions were not recorded for this publication.")}</p>}
+      <p>{t("Screens:")} {t(verifiedScreenCount(version.screen_count))}</p>
       {db && <PublicationDelivery db={db} document={document} version={version.version} />}
-      {selected === version.version ? <small>Selected publication</small> :
-        <Button size="xs" variant="default" onClick={() => choose(version.version)}>View version {version.version}</Button>}
+      {selected === version.version ? <small>{t("Selected publication")}</small> :
+        <Button size="xs" variant="default" onClick={() => choose(version.version)}>{t("View version")} {version.version}</Button>}
     </section>,
   )}</>;
 }
@@ -114,10 +115,10 @@ function CanvasPreview({ asset, title, fit, active }: { asset: string; title: st
 
   const geometry = canvasPreviewGeometry(size.width, size.height, fit);
   return <div className="canvas-preview-stage" hidden={!active} ref={stage} aria-busy={state === "checking" || state === "loading"}>
-    {(state === "checking" || state === "loading") && <p className="canvas-preview-message" role="status">Loading preview…</p>}
+    {(state === "checking" || state === "loading") && <p className="canvas-preview-message" role="status">{t("Loading preview…")}</p>}
     {state === "failed" && <div className="canvas-preview-message" role="alert">
-      <p>The published preview could not be loaded.</p>
-      <Button size="xs" variant="default" onClick={() => { setState("checking"); setAttempt(value => value + 1); }}>Retry preview</Button>
+      <p>{t("The published preview could not be loaded.")}</p>
+      <Button size="xs" variant="default" onClick={() => { setState("checking"); setAttempt(value => value + 1); }}>{t("Retry preview")}</Button>
     </div>}
     {mounted && <iframe title={title} src={frameURL} hidden={!active || state === "checking"}
       className="canvas-preview-frame" style={{ width: geometry.width, height: geometry.height, transform: `translateX(-50%) scale(${geometry.scale})` }}
@@ -135,7 +136,7 @@ export function DesignCanvas({ db, document, viewer = false, version = "" }: { d
   const [history, showHistory] = useState(false);
   const [fit, setFit] = useState(true);
   const selected = selection ? versions.find(item => String(item.version) === selection) : versions[0];
-  if (!selected) return <div className="canvas-viewer-message"><p>This canvas version is unavailable.</p><a href={`#project/${encodeURIComponent(document.project || "")}/canvas`}>Back to canvases</a></div>;
+  if (!selected) return <div className="canvas-viewer-message"><p>{t("This canvas version is unavailable.")}</p><a href={`#project/${encodeURIComponent(document.project || "")}/canvas`}>{t("Back to canvases")}</a></div>;
 
   function choose(version: number) {
     if (viewer && selected && selected.version !== version) setPrevious(selected.asset_key);
@@ -147,25 +148,25 @@ export function DesignCanvas({ db, document, viewer = false, version = "" }: { d
   return <div className={viewer ? "canvas-viewer" : "canvas-profile"}>
     <div className="canvas-workspace-bar">
       {viewer ? <div className="canvas-viewer-name"><a href={"#documents/" + document.id}>{document.name}</a>
-        {db && <small>{nameOf(db, "projects", document.project)}</small>}</div> : <h3>Design Canvas</h3>}
+        {db && <small>{nameOf(db, "projects", document.project)}</small>}</div> : <h3>{t("Design Canvas")}</h3>}
       <div className="canvas-reader-actions">
-        {!viewer && <a className="canvas-open" href={canvasURL(document, selected.version)} target="_blank" rel="noreferrer">Open canvas <Icon page="arrow" /></a>}
-        <NativeSelect aria-label="Canvas version" value={String(selected.version)}
+        {!viewer && <a className="canvas-open" href={canvasURL(document, selected.version)} target="_blank" rel="noreferrer">{t("Open canvas")} <Icon page="arrow" /></a>}
+        <NativeSelect aria-label={t("Canvas version")} value={String(selected.version)}
           onChange={event => choose(Number(event.currentTarget.value))}
-          data={versions.map(item => ({ value: String(item.version), label: "Version " + item.version }))} />
-        <Button size="xs" variant="default" onClick={() => showHistory(true)}>Version history</Button>
-        {viewer && <Button size="xs" variant={fit ? "light" : "default"} aria-pressed={fit} onClick={() => setFit(value => !value)}>Fit to viewport</Button>}
+          data={versions.map(item => ({ value: String(item.version), label: t("Version") + " " + item.version }))} />
+        <Button size="xs" variant="default" onClick={() => showHistory(true)}>{t("Version history")}</Button>
+        {viewer && <Button size="xs" variant={fit ? "light" : "default"} aria-pressed={fit} onClick={() => setFit(value => !value)}>{t("Fit to viewport")}</Button>}
       </div>
     </div>
     {viewer && <>
-      <div className="canvas-viewer-delivery"><span>Screens: {verifiedScreenCount(selected.screen_count)}</span>
+      <div className="canvas-viewer-delivery"><span>{t("Screens:")} {t(verifiedScreenCount(selected.screen_count))}</span>
         {db && <PublicationDelivery db={db} document={document} version={selected.version} />}</div>
       {/* Keep the two most recent frames in publication order. Moving a live iframe reloads it. */}
       {versions.filter(item => item.asset_key === selected.asset_key || item.asset_key === previous).map(item =>
         <CanvasPreview key={item.asset_key} asset={item.asset_key} active={item.asset_key === selected.asset_key}
-          title={document.name + " canvas"} fit={fit} />)}
+          title={t("{name} canvas", { name: document.name })} fit={fit} />)}
     </>}
-    <Drawer opened={history} onClose={() => showHistory(false)} title="Canvas version history" closeButtonProps={{ "aria-label": "Close version history" }} position="right" size="md">
+    <Drawer opened={history} onClose={() => showHistory(false)} title={t("Canvas version history")} closeButtonProps={{ "aria-label": t("Close version history") }} position="right" size="md">
       <PublicationHistory db={db} document={document} selected={selected.version} choose={choose} />
     </Drawer>
   </div>;
@@ -178,16 +179,16 @@ export function CanvasWorkspace({ db, scope }: { db: Workspace; scope: string })
   const publications = documents.flatMap(document => document.canvas_versions!.map(version => ({ document, version })));
   const term = query.trim().toLowerCase();
   const matches = publications.filter(({ document, version }) =>
-    [document.name, nameOf(db, "projects", document.project), "Version " + version.version, version.publisher || ""]
+    [document.name, nameOf(db, "projects", document.project), t("Version") + " " + version.version, version.publisher || ""]
       .join(" ").toLowerCase().includes(term),
   );
 
   return <>
-    <div className="heading"><div><div className="with-info"><h1>Canvas</h1><InfoHelp label="canvas publication">Reviewed local drafts appear here after publication on Design Profile.</InfoHelp></div><p>{publications.length} published {publications.length === 1 ? "version" : "versions"} · {scope ? nameOf(db, "projects", scope) : "All projects"}</p></div></div>
+    <div className="heading"><div><div className="with-info"><h1>{t("Canvas")}</h1><InfoHelp label={t("canvas publication")}>{t("Reviewed local drafts appear here after publication on Design Profile.")}</InfoHelp></div><p>{t(publications.length === 1 ? "{count} published version" : "{count} published versions", { count: publications.length })} · {scope ? nameOf(db, "projects", scope) : t("All projects")}</p></div></div>
     <div className="folder-tools">
-      <TextInput type="search" aria-label="Search canvases" placeholder="Search canvases…" leftSection={<Icon page="search" />}
+      <TextInput type="search" aria-label={t("Search canvases")} placeholder={t("Search canvases…")} leftSection={<Icon page="search" />}
         value={query} onChange={event => setQuery(event.currentTarget.value)} />
-      <p className="folder-summary"><b>{matches.length}</b> {matches.length === 1 ? "version" : "versions"}</p>
+      <p className="folder-summary"><b>{matches.length}</b> {t(matches.length === 1 ? "version" : "versions")}</p>
     </div>
     {documents.map(document => {
       const versions = matches.filter(item => item.document.id === document.id).map(item => item.version);
@@ -195,34 +196,34 @@ export function CanvasWorkspace({ db, scope }: { db: Workspace; scope: string })
       const [latest, ...earlier] = versions;
       const isLatest = document.canvas_versions![0].version === latest.version;
       const screens = latest.screen_count;
-      return <section className="canvas-group" key={document.id} aria-label={document.name + " canvas versions"}>
+      return <section className="canvas-group" key={document.id} aria-label={t("{name} canvas versions", { name: document.name })}>
         <article className="canvas-feature">
           <a className="canvas-feature__thumb" href={canvasURL(document, latest.version)} target="_blank" rel="noreferrer" aria-hidden="true" tabIndex={-1}>
             <span className="canvas-feature__frames">{Array.from({ length: 6 }, (_, i) => <i key={i} />)}</span>
             <b>v{latest.version}</b>
           </a>
           <div className="canvas-feature__body">
-            <span className="overline">{isLatest ? "Latest version" : "Best match"} · Version {latest.version}</span>
-            <h2>{document.name} canvas</h2>
+            <span className="overline">{isLatest ? t("Latest version") : t("Best match")} {t("· Version")} {latest.version}</span>
+            <h2>{t("{name} canvas", { name: document.name })}</h2>
             <p className="canvas-feature__meta">
-              {[stamp(latest.published_at), latest.publisher, screens ? `${screens} screens` : "", !scope ? nameOf(db, "projects", document.project) : ""].filter(Boolean).join(" · ")}
+              {[stamp(latest.published_at), latest.publisher, screens ? t("{count} screens", { count: screens }) : "", !scope ? nameOf(db, "projects", document.project) : ""].filter(Boolean).join(" · ")}
             </p>
             {latest.change_note && <p className="canvas-feature__note">{latest.change_note}</p>}
             <PublicationDelivery db={db} document={document} version={latest.version} />
             <div className="canvas-feature__actions">
-              <a className="mantine-focus-auto canvas-open" href={canvasURL(document, latest.version)} target="_blank" rel="noreferrer">Open canvas <span aria-hidden="true">↗</span></a>
-              <a className="ghost-link" href={"#documents/" + document.id}>Design Profile</a>
-              <button className="link ghost-link" onClick={() => showHistory({ document, version: latest.version })}>Version history</button>
+              <a className="mantine-focus-auto canvas-open" href={canvasURL(document, latest.version)} target="_blank" rel="noreferrer">{t("Open canvas")} <span aria-hidden="true">↗</span></a>
+              <a className="ghost-link" href={"#documents/" + document.id}>{t("Design Profile")}</a>
+              <button className="link ghost-link" onClick={() => showHistory({ document, version: latest.version })}>{t("Version history")}</button>
             </div>
           </div>
         </article>
         {earlier.length > 0 && <div className="canvas-earlier">
-          <h3 className="overline">Earlier versions</h3>
+          <h3 className="overline">{t("Earlier versions")}</h3>
           <ul>{earlier.map(version => <li key={version.version}>
-            <a href={canvasURL(document, version.version)} target="_blank" rel="noreferrer" aria-label={`${document.name} canvas · Version ${version.version}`}>
-              <b>Version {version.version}</b>
+            <a href={canvasURL(document, version.version)} target="_blank" rel="noreferrer" aria-label={t("{name} canvas · Version {version}", { name: document.name, version: version.version })}>
+              <b>{t("Version")} {version.version}</b>
               <span className="canvas-earlier__note">{version.change_note || ""}</span>
-              <small>{[stamp(version.published_at), version.publisher, version.screen_count ? `${version.screen_count} screens` : ""].filter(Boolean).join(" · ")}</small>
+              <small>{[stamp(version.published_at), version.publisher, version.screen_count ? t("{count} screens", { count: version.screen_count }) : ""].filter(Boolean).join(" · ")}</small>
               <span aria-hidden="true">↗</span>
             </a>
           </li>)}</ul>
@@ -230,10 +231,10 @@ export function CanvasWorkspace({ db, scope }: { db: Workspace; scope: string })
       </section>;
     })}
     {!matches.length && <div className="folder-empty">
-      <h2>{publications.length ? "No matching canvases" : "No published canvases yet"}</h2>
-      {publications.length > 0 && <button className="link" onClick={() => setQuery("")}>Clear search</button>}
+      <h2>{publications.length ? t("No matching canvases") : t("No published canvases yet")}</h2>
+      {publications.length > 0 && <button className="link" onClick={() => setQuery("")}>{t("Clear search")}</button>}
     </div>}
-    <Drawer opened={!!history} onClose={() => showHistory(null)} title="Canvas version history" closeButtonProps={{ "aria-label": "Close version history" }} position="right" size="md">
+    <Drawer opened={!!history} onClose={() => showHistory(null)} title={t("Canvas version history")} closeButtonProps={{ "aria-label": t("Close version history") }} position="right" size="md">
       {history && <PublicationHistory db={db} document={history.document} selected={history.version} choose={version => {
         window.open(canvasURL(history.document, version), "_blank", "noopener,noreferrer");
         showHistory(null);

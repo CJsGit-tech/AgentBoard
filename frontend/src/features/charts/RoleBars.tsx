@@ -1,3 +1,4 @@
+import { t as tr } from "../../i18n";
 // Ranked horizontal bars of linked tickets per role, split Build / Bug, with a Table view.
 import { useState } from "react";
 import { SegmentedControl } from "@mantine/core";
@@ -14,13 +15,13 @@ export function RoleBars({ rows, title, insight }: { rows: RoleLoad[]; title: st
       <header className="cv-card__head">
         <div><h2 className="cv-card__title">{title}</h2><p className="cv-card__insight">{insight}</p></div>
         <div className="cv-card__tools">
-          <Legend items={[{ label: "Build", color: "var(--c-s1)" }, { label: "Bug", color: "var(--c-s2)" }, ...(ranked.some(r => r.other) ? [{ label: "Unclassified", color: "var(--c-other)" }] : [])]} />
-          <SegmentedControl size="xs" radius="xl" value={mode} onChange={setMode} data={["Chart", "Table"]} aria-label={title + " view"} />
+          <Legend items={[{ label: tr("Build"), color: "var(--c-s1)" }, { label: tr("Bug"), color: "var(--c-s2)" }, ...(ranked.some(r => r.other) ? [{ label: tr("Unclassified"), color: "var(--c-other)" }] : [])]} />
+          <SegmentedControl size="xs" radius="xl" value={mode} onChange={setMode} data={["Chart", "Table"].map(value => ({value, label:tr(value)}))} aria-label={title + " view"} />
         </div>
       </header>
       {mode === "Table" ? (
         <div className="cv-table-wrap"><table className="cv-table">
-          <thead><tr><th>Role</th><th>Build</th><th>Bug</th><th>Unclassified</th><th>Total</th></tr></thead>
+          <thead><tr><th>{tr("Role")}</th><th>{tr("Build")}</th><th>{tr("Bug")}</th><th>{tr("Unclassified")}</th><th>{tr("Total")}</th></tr></thead>
           <tbody>{ranked.map(r => <tr key={r.role}><td>{r.role}</td><td>{r.build}</td><td>{r.bug}</td><td>{r.other}</td><td>{total(r)}</td></tr>)}</tbody>
         </table></div>
       ) : (

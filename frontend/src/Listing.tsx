@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { ticketType, workspacePath } from "./model";
 import { useOperations } from "./features/operations/Operations";
 import { operations, projectResource } from "./features/operations/operation-store";
@@ -36,7 +37,7 @@ type Choice = { value: string; label: string };
 type Filter = { label: string; value: string; change: (value: string) => void; data: (string | Choice)[] };
 const all = (label: string) => ({ value: "", label });
 const workType = (row: Row) => ticketType(row).label;
-const dateLabel = (row: Row) => isOverdue(row) ? "Overdue" : row.due === localDate() ? "Due today" : "Due " + shortDate(row.due);
+const dateLabel = (row: Row) => isOverdue(row) ? t("Overdue") : row.due === localDate() ? t("Due today") : t("Due {date}", {date:shortDate(row.due)});
 const evidenceStates = ["Verified proof", "Missing required proof", "Linked outputs", "No evidence linked"] as const;
 
 function evidenceForTicket(db: Workspace, ticket: Row) {
@@ -66,9 +67,9 @@ function TicketEvidence({ evidence }: { evidence?: ReturnType<typeof evidenceFor
   if (!evidence || evidence.state === "No evidence linked") return null;
   const links = [...evidence.links];
   return <div className="ticket-evidence" onClick={event => event.stopPropagation()}>
-    <span>{evidence.state}</span>
+    <span>{t(evidence.state)}</span>
     {links.length === 1 && <a href={links[0][0]}>{links[0][1]}</a>}
-    {links.length > 1 && <details><summary>View {links.length} links</summary><ul>
+    {links.length > 1 && <details><summary>{t("View {count} links", {count:links.length})}</summary><ul>
       {links.map(([href, name]) => <li key={href}><a href={href}>{name}</a></li>)}
     </ul></details>}
   </div>;
@@ -80,7 +81,7 @@ function RecordTable({ headers, groups, makeCells, onOpen, collapse, toggle }: {
   collapse?: Set<string>; toggle?: (key: string) => void;
 }) {
   return <div className="tablebox"><table className="record-table">
-    <thead><tr>{headers.map((header) => <th scope="col" key={header}>{header}</th>)}</tr></thead>
+    <thead><tr>{headers.map((header) => <th scope="col" key={header}>{t(header)}</th>)}</tr></thead>
     {groups.map((group) => <tbody key={group.key}>
       {group.label && <tr><th scope="rowgroup" colSpan={headers.length} className="row-group">
         {toggle ? <button className="row-group-label" aria-expanded={!collapse?.has(group.key)} onClick={() => toggle(group.key)}>
@@ -88,7 +89,7 @@ function RecordTable({ headers, groups, makeCells, onOpen, collapse, toggle }: {
         </button> : <span className="row-group-label">{group.label}{group.summary}</span>}
       </th></tr>}
       {!collapse?.has(group.key) && group.rows.map((row) => <tr className="row" key={row.id} onClick={() => onOpen(row)}>
-        {makeCells(row).map((cell, i) => <td key={i} data-label={headers[i]}>{cell}</td>)}
+        {makeCells(row).map((cell, i) => <td key={i} data-label={t(headers[i])}>{cell}</td>)}
       </tr>)}
     </tbody>)}
   </table></div>;
@@ -119,7 +120,7 @@ export function Listing({ documentId, db, page: k, scope, milestoneFilter: mil, 
     if (movementPending.current || operations.locked([projectResource(row.project || scope)]) || row.status===nextStatus) return;
     movementPending.current=true; setMoving(row.id); failMove(null);
     try {
-      if (retry) { const workspace=await request<Workspace>(workspacePath(row.project || scope)); const latest=workspace.tickets.find(t=>t.id===row.id); if(!latest || latest.revision!==row.revision) { await refresh?.(); throw new Error("This ticket changed. Review its latest status before moving it again."); } }
+      if (retry) { const workspace=await request<Workspace>(workspacePath(row.project || scope)); const latest=workspace.tickets.find(t=>t.id===row.id); if(!latest || latest.revision!==row.revision) { await refresh?.(); throw new Error(t("This ticket changed. Review its latest status before moving it again.")); } }
       await mutateRecord({kind:"tickets",project:row.project||scope,row,fields:{status:nextStatus},action:"save",refresh:refresh||(async()=>{}),
         write:async()=>{
           const saved=await request<Row>("tickets/"+encodeURIComponent(row.id),"PATCH",{revision:row.revision,changes:{status:nextStatus}});
@@ -128,10 +129,10 @@ export function Listing({ documentId, db, page: k, scope, milestoneFilter: mil, 
         settled:()=>{
           if(status && status!==nextStatus)setStatus("");
           if(due && nextStatus==="Done")setDue("");
-          setCollapsed(new Set());announce(`${row.name}: ${row.status} to ${nextStatus}.`);
+          setCollapsed(new Set());announce(t("{name}: {before} to {after}.", {name:row.name, before:t(row.status || "Unspecified"), after:t(nextStatus)}));
           requestAnimationFrame(()=>{ const target=document.querySelector<HTMLElement>(`[data-ticket="${CSS.escape(row.id)}"] .ticket-name`); target?.scrollIntoView({block:"nearest"});target?.focus(); });
         }});
-    } catch(error) { failMove({row,status:nextStatus,message:errorText(error)}); announce("Ticket move failed. Previous position retained."); }
+    } catch(error) { failMove({row,status:nextStatus,message:errorText(error)}); announce(t("Ticket move failed. Previous position retained.")); }
     finally { movementPending.current=false;setMoving("");setDropTarget(""); }
   }
   const [ticketGroup, setTicketGroup] = useLocalStorage<TicketGrouping>({ key: "agentboard.ui.tickets.group", defaultValue: "Milestone" });
@@ -200,6 +201,15 @@ export function Listing({ documentId, db, page: k, scope, milestoneFilter: mil, 
         { value: "0", label: "Today" }, { value: "-6", label: "Last 7 days" }, { value: "-29", label: "Last 30 days" }] },
     );
   }
+  // Localize only fixed UI choices. Project records, tag IDs and actor names stay verbatim.
+  for (const filter of filters) {
+    const userValues = ["Milestone", "Role", "Tag", "Actor"].includes(filter.label);
+    filter.data = filter.data.map(choice => {
+      const option = typeof choice === "string" ? {value:choice, label:choice} : choice;
+      return userValues && option.value ? option : {...option, label:t(option.label)};
+    });
+    filter.label = t(filter.label);
+  }
   const grouping = k === "documents" ? documentGroup : k === "runs" ? runGroup : board ? boardGroup : ticketGroup;
   const groupingChoices = k === "documents" ? ["Family", "Type", "Project", "None"] :
     k === "runs" ? ["Day", "Agent", "Status", "None"] : board ? ["Status", "Milestone", "Type"] : ["Milestone", "Status", "Type", "None"];
@@ -222,7 +232,7 @@ export function Listing({ documentId, db, page: k, scope, milestoneFilter: mil, 
     if (board && grouping === "Status") statuses.forEach((label) => ticketGroups.set(label, { key: label, label, rows: [] }));
     for (const row of rows) {
       const key = grouping === "Milestone" ? row.milestone || "" : grouping === "Status" ? row.status || "" : grouping === "Type" ? workType(row) : "";
-      const label = grouping === "Milestone" ? (row.milestone ? nameOf(db, "milestones", row.milestone) : "No milestone") : grouping === "None" ? undefined : key;
+      const label = grouping === "Milestone" ? (row.milestone ? nameOf(db, "milestones", row.milestone) : t("No milestone")) : grouping === "None" ? undefined : key;
       const group = ticketGroups.get(key) || { key, label, rows: [] };
       group.rows.push(row);
       ticketGroups.set(key, group);
@@ -237,24 +247,24 @@ export function Listing({ documentId, db, page: k, scope, milestoneFilter: mil, 
     if (k === "roles" || k === "milestones") return <Directory kind={k} db={db} rows={rows} edit={edit} milestone={milestone} refresh={refresh}/>;
     if (planning) return <PlanningBoard db={db} tickets={rows} milestones={milestones} open={open} refresh={refresh}
       onSaved={saved => saveMoves(old => ({ ...old, [saved.id]: saved }))} />;
-    if (!rows.length && !board) return <Empty>No matching records.</Empty>;
+    if (!rows.length && !board) return <Empty>{t("No matching records.")}</Empty>;
     if (k === "tickets") {
-      const groups = [...ticketGroups.values()].map((group) => ({ ...group, key: layout + ":" + grouping + ":" + group.key }));
+      const groups = [...ticketGroups.values()].map((group) => ({ ...group, status:group.label, label:grouping === "Milestone" || !group.label ? group.label : t(group.label), key: layout + ":" + grouping + ":" + group.key }));
       if (board) {
         const occupied = groups.filter(group => group.rows.length);
         const empty = groups.filter(group => !group.rows.length);
         const statusLanes = grouping === "Status" && !mil;
         const renderLane = (group: typeof groups[number]) => {
-          const isDone = statusLanes && group.label === "Done";
+          const isDone = statusLanes && group.status === "Done";
           const laneRows = isDone ? [...group.rows].sort((a, b) => (b.updated_at || "").localeCompare(a.updated_at || "")) : group.rows;
           const shown = isDone && !doneAll ? laneRows.slice(0, DONE_LIMIT) : laneRows;
           const collapsedEmpty = statusLanes && !group.rows.length;
-          return <section className={"lane" + (collapsedEmpty ? " is-empty" : "")} key={group.key} data-drop={dropTarget===group.label || undefined}
-          aria-label={collapsedEmpty ? `${group.label}: no tickets. Drop a ticket here to move it to ${group.label}.` : undefined}
-          onDragOver={event=>{if(grouping!=="Status"||!dragging.current)return;event.preventDefault();event.dataTransfer.dropEffect="move";setDropTarget(group.label||"");}}
+          return <section className={"lane" + (collapsedEmpty ? " is-empty" : "")} key={group.key} data-drop={dropTarget===group.status || undefined}
+          aria-label={collapsedEmpty ? t("{status}: no tickets. Drop a ticket here to move it to {status}.", {status:group.label || ""}) : undefined}
+          onDragOver={event=>{if(grouping!=="Status"||!dragging.current)return;event.preventDefault();event.dataTransfer.dropEffect="move";setDropTarget(group.status||"");}}
           onDragLeave={event=>{if(!event.currentTarget.contains(event.relatedTarget as Node))setDropTarget("");}}
-          onDrop={event=>{event.preventDefault();const ticket=tickets.find(t=>t.id===dragging.current);if(ticket&&grouping==="Status"&&group.label)void moveTicket(ticket,group.label);dragging.current="";setDropTarget("");}}>
-          {collapsedEmpty ? <><h2><span className="row-group-label">{group.label}<small>0</small></span></h2><div className="empty-lane-drop" aria-hidden="true">Drop here</div></> : mil && !group.rows.length ? <h2 className="empty-lane-title">{group.label}<small>0 tickets</small></h2> : <>
+          onDrop={event=>{event.preventDefault();const ticket=tickets.find(t=>t.id===dragging.current);if(ticket&&grouping==="Status"&&group.status)void moveTicket(ticket,group.status);dragging.current="";setDropTarget("");}}>
+          {collapsedEmpty ? <><h2><span className="row-group-label">{group.label}<small>0</small></span></h2><div className="empty-lane-drop" aria-hidden="true">{t("Drop here")}</div></> : mil && !group.rows.length ? <h2 className="empty-lane-title">{group.label}<small>{t("0 tickets")}</small></h2> : <>
           <h2><button className="row-group-label" aria-expanded={!collapsed.has(group.key)} onClick={()=>toggleGroup(group.key)}>{group.label}<small>{group.rows.length}</small></button></h2>
           {!collapsed.has(group.key)&&group.rows.length>0&&<div className="lane-tickets">{shown.map(row=><article className="tile" data-ticket={row.id} key={row.id} draggable={!moving && !operations.locked([projectResource(row.project || scope)])}
             onDragStart={event=>{const target=event.target as HTMLElement;if(target.closest("select,input,a,button:not([data-drag-title])")){event.preventDefault();return;}dragging.current=row.id;event.dataTransfer.setData("text/plain",row.id);event.dataTransfer.effectAllowed="move";}}
@@ -263,9 +273,9 @@ export function Listing({ documentId, db, page: k, scope, milestoneFilter: mil, 
             <TicketEvidence evidence={evidenceByTicket.get(row.id)} />
             <TicketMenu row={row} moving={moving===row.id} locked={!!moving || operations.locked([projectResource(row.project || scope)])} onMove={next=>void moveTicket(row,next)} onOpen={()=>open(row)} />
           </article>)}
-          {isDone && laneRows.length > DONE_LIMIT && <button type="button" className="lane-more" aria-expanded={doneAll} onClick={()=>setDoneAll(v=>!v)}>{doneAll ? "Show recent 6" : `Show all ${laneRows.length}`}</button>}
+          {isDone && laneRows.length > DONE_LIMIT && <button type="button" className="lane-more" aria-expanded={doneAll} onClick={()=>setDoneAll(v=>!v)}>{doneAll ? t("Show recent 6") : t("Show all {count}", {count: laneRows.length})}</button>}
           </div>}
-          {!collapsed.has(group.key)&&!group.rows.length&&<Empty>No tickets.</Empty>}
+          {!collapsed.has(group.key)&&!group.rows.length&&<Empty>{t("No tickets.")}</Empty>}
           </>}
         </section>;
         };
@@ -274,23 +284,23 @@ export function Listing({ documentId, db, page: k, scope, milestoneFilter: mil, 
           <div className={"board" + (statusLanes ? " status-board" : "")} style={statusLanes ? { gridTemplateColumns: `repeat(${groups.length}, minmax(0, 1fr))` } : undefined}>{groups.map(renderLane)}</div>
         </>;
         return <>
-          {occupied.length ? <div className="board milestone-board" data-lanes={occupied.length}>{occupied.map(renderLane)}</div> : <Empty>No matching tickets.</Empty>}
-          {!!empty.length && <div className="board milestone-empty-lanes" aria-label="Empty status lanes">{empty.map(renderLane)}</div>}
+          {occupied.length ? <div className="board milestone-board" data-lanes={occupied.length}>{occupied.map(renderLane)}</div> : <Empty>{t("No matching tickets.")}</Empty>}
+          {!!empty.length && <div className="board milestone-empty-lanes" aria-label={t("Empty status lanes")}>{empty.map(renderLane)}</div>}
         </>;
       }
       return <RecordTable headers={["Ticket", "Status", ...(grouping === "Milestone" ? [] : ["Milestone"]), "Role", "Due date", ...(audit ? ["Created", "Last edit"] : [])]}
         groups={groups.map((group) => ({ ...group, summary: group.label && <small className="group-progress">
-          <span className="group-meter" aria-hidden="true"><i style={{width: percent(group.rows) + "%"}} /></span>{done(group.rows)}/{group.rows.length} done
+          <span className="group-meter" aria-hidden="true"><i style={{width: percent(group.rows) + "%"}} /></span>{done(group.rows)}/{group.rows.length} {t("done")}
         </small> }))}
         collapse={collapsed} toggle={toggleGroup} onOpen={open} makeCells={(row) => [
           <><TicketSummary db={db} ticket={row} open={open} metadata="none"/><TicketEvidence evidence={evidenceByTicket.get(row.id)} /></>,
           <><Tag value={row.status || "Unspecified"} />{needsAttention && attention.get(row.id) !== row.status && <small><Tag value={attention.get(row.id) || "Unspecified"} /></small>}</>,
-          ...(grouping === "Milestone" ? [] : [row.milestone ? nameOf(db, "milestones", row.milestone) : "No milestone"]),
+          ...(grouping === "Milestone" ? [] : [row.milestone ? nameOf(db, "milestones", row.milestone) : t("No milestone")]),
           nameOf(db, "roles", row.role), dueSoon(row) ? <Tag value={dateLabel(row)} /> : shortDate(row.due),
           ...(audit ? [stamp(row.created_at), <>{stamp(row.updated_at)}<small>{latestEditor(row)}</small></>] : []),
         ]} />;
     }
-    return <RecordTable headers={["Project","Milestones","Tickets","Completion"]} groups={[{key:"",rows}]} onOpen={open} makeCells={row=>{const related=db.tickets.filter(t=>t.project===row.id);return [name(row),db.milestones.filter(m=>m.project===row.id).length,related.length,related.length?percent(related)+"%":"Progress pending"];}}/>;
+    return <RecordTable headers={["Project","Milestones","Tickets","Completion"]} groups={[{key:"",rows}]} onOpen={open} makeCells={row=>{const related=db.tickets.filter(t=>t.project===row.id);return [name(row),db.milestones.filter(m=>m.project===row.id).length,related.length,related.length?percent(related)+"%":t("Progress pending")];}}/>;
   }
   const activeFilters = filters.filter(({value}) => value);
   const showMargin = k === "tickets" && (!mil || !!selectedMilestone) && !board && !needsAttention && due !== "Overdue";
@@ -298,48 +308,48 @@ export function Listing({ documentId, db, page: k, scope, milestoneFilter: mil, 
   return <>
     {k === "tickets" && <header className="heading">
       <div>
-        <h1>{selectedMilestone?.name || "Tickets"}</h1>
+        <h1>{selectedMilestone?.name || t("Tickets")}</h1>
         <p role="status">
-          {rows.length === ticketCohort.length ? `${rows.length} ${rows.length === 1 ? "ticket" : "tickets"}` : `${rows.length} of ${ticketCohort.length} tickets shown`}
-          {selectedMilestone ? ` · ${done(ticketCohort)} done in this milestone` : ` · ${scope ? nameOf(db, "projects", scope) : "All projects"}`}
+          {rows.length === ticketCohort.length ? (rows.length === 1 ? t("1 ticket") : t("{count} tickets", {count:rows.length})) : t("{count} of {total} tickets shown", {count:rows.length,total:ticketCohort.length})}
+          {selectedMilestone ? " · " + t("{count} done in this milestone", {count:done(ticketCohort)}) : ` · ${scope ? nameOf(db, "projects", scope) : t("All projects")}`}
         </p>
       </div>
       {scope && !milestones.length ?
-        <Button size="sm" className="mast-action" leftSection={<Icon page="plus" />} onClick={() => edit({ kind: "milestones" })}>New milestone</Button> :
-        <Button size="sm" className="mast-action" leftSection={<Icon page="plus" />} onClick={onNewTicket}>New ticket</Button>}
+        <Button size="sm" className="mast-action" leftSection={<Icon page="plus" />} onClick={() => edit({ kind: "milestones" })}>{t("New milestone")}</Button> :
+        <Button size="sm" className="mast-action" leftSection={<Icon page="plus" />} onClick={onNewTicket}>{t("New ticket")}</Button>}
     </header>}
-    {k === "tickets" && mil && !selectedMilestone && <Alert color="yellow" role="status" mb="md">This milestone is not available in the selected project. <button className="link" onClick={() => onMilestoneFilter("")}>View all project tickets</button></Alert>}
+    {k === "tickets" && mil && !selectedMilestone && <Alert color="yellow" role="status" mb="md">{t("This milestone is not available in the selected project.")} <button className="link" onClick={() => onMilestoneFilter("")}>{t("View all project tickets")}</button></Alert>}
     <p className="sr-only" role="status" aria-live="polite">{announcement}</p>
-    {moveFailure && <Alert color="red" role="alert" mb="md">Move failed: {moveFailure.message} <button className="link" onClick={()=>void moveTicket(moveFailure.row,moveFailure.status,true)}>Retry move</button> <button className="link" onClick={()=>void refresh?.()}>Reload records</button></Alert>}
+    {moveFailure && <Alert color="red" role="alert" mb="md">{t("Move failed:")} {moveFailure.message} <button className="link" onClick={()=>void moveTicket(moveFailure.row,moveFailure.status,true)}>{t("Retry move")}</button> <button className="link" onClick={()=>void refresh?.()}>{t("Reload records")}</button></Alert>}
     <div className="work-tools">
-      <div className="work-modes" role="group" aria-label={monitoring ? "Record views" : "Layout"}>
-        {monitoring && (["runs", "activity"] as const).map((page) => <button key={page} className="work-mode" aria-pressed={k === page} onClick={() => showMonitoring(page)}><Icon page={page} />{page === "runs" ? "Agent runs" : "Activity log"}</button>)}
+      <div className="work-modes" role="group" aria-label={monitoring ? t("Record views") : t("Layout")}>
+        {monitoring && (["runs", "activity"] as const).map((page) => <button key={page} className="work-mode" aria-pressed={k === page} onClick={() => showMonitoring(page)}><Icon page={page} />{page === "runs" ? t("Agent runs") : t("Activity log")}</button>)}
         {k === "tickets" && ["Board", "List"].map((mode) => <button key={mode} className="work-mode" aria-pressed={layout === mode && !planning} onClick={() => {
           if (mode === "Board" && canPlan && boardGroup === "Milestone") setBoardGroup("Status");
           setLayout(mode);
-        }}><Icon page={mode === "List" ? "list" : "board"} />{mode}</button>)}
+        }}><Icon page={mode === "List" ? "list" : "board"} />{t(mode)}</button>)}
         {k === "tickets" && canPlan && <button className="work-mode" aria-pressed={planning} onClick={() => {
           setBoardGroup("Milestone");
           setLayout("Board");
-        }}><Icon page="milestones" />Plan</button>}
+        }}><Icon page="milestones" />{t("Plan")}</button>}
       </div>
       <div className="work-utilities">
-        <TextInput type="search" variant="unstyled" size="sm" aria-label={"Search " + (k === "activity" ? "changes" : names[k].toLowerCase())}
-          placeholder={"Search " + (k === "activity" ? "changes" : names[k].toLowerCase()) + "…"} value={query} onChange={(event) => search(event.currentTarget.value)}
+        <TextInput type="search" variant="unstyled" size="sm" aria-label={t("Search {kind}", {kind:t(k === "activity" ? "changes" : names[k].toLowerCase())})}
+          placeholder={t("Search {kind}", {kind:t(k === "activity" ? "changes" : names[k].toLowerCase())}) + "…"} value={query} onChange={(event) => search(event.currentTarget.value)}
           leftSection={<Icon page="search" />} className="record-search" />
         {filters.length > 0 && <Popover position="bottom-end" shadow="sm" withinPortal>
-          <Popover.Target><button className="utility"><Icon page="filters" />Filters</button></Popover.Target>
+          <Popover.Target><button className="utility"><Icon page="filters" />{t("Filters")}</button></Popover.Target>
           <Popover.Dropdown><div className="filter-fields">{filters.map(({label, value, change, data}) =>
             <NativeSelect key={label} size="xs" label={label} value={value} onChange={(event) => change(event.currentTarget.value)} data={data} />,
           )}</div></Popover.Dropdown>
         </Popover>}
         {showDisplay && <Menu position="bottom-end" shadow="sm">
-          <Menu.Target><button className="utility"><Icon page="columns" />Display</button></Menu.Target>
-          <Menu.Dropdown><Menu.Label>Group by</Menu.Label>
-            {groupingChoices.map((choice) => <Menu.Item key={choice} aria-label={choice === grouping ? choice + " (selected)" : choice}
-              leftSection={<span aria-hidden="true">{choice === grouping ? "●" : "○"}</span>} onClick={() => changeGrouping(choice)}>{choice}</Menu.Item>)}
+          <Menu.Target><button className="utility"><Icon page="columns" />{t("Display")}</button></Menu.Target>
+          <Menu.Dropdown><Menu.Label>{t("Group by")}</Menu.Label>
+            {groupingChoices.map((choice) => <Menu.Item key={choice} aria-label={choice === grouping ? t("{choice} (selected)", {choice:t(choice)}) : t(choice)}
+              leftSection={<span aria-hidden="true">{choice === grouping ? "●" : "○"}</span>} onClick={() => changeGrouping(choice)}>{t(choice)}</Menu.Item>)}
             {k !== "runs" && !board && <><Menu.Divider /><Menu.Item onClick={() => showAudit(!audit)}>
-              {audit ? "Hide edit metadata" : "Show edit metadata"}</Menu.Item></>}
+              {audit ? t("Hide edit metadata") : t("Show edit metadata")}</Menu.Item></>}
           </Menu.Dropdown>
         </Menu>}
       </div>
@@ -347,19 +357,19 @@ export function Listing({ documentId, db, page: k, scope, milestoneFilter: mil, 
     {activeFilters.length > 0 && <div className="active-filters">{activeFilters.map(({ label, value, change, data }) => {
       const current = data.find((option) => (typeof option === "string" ? option : option.value) === value);
       const text = typeof current === "object" ? current.label : value;
-      return <button key={label} className="filter-chip" onClick={() => change("")} aria-label={`Clear ${label}: ${text}`}>{label}: {text} ×</button>;
+      return <button key={label} className="filter-chip" onClick={() => change("")} aria-label={t("Clear {label}: {text}", {label,text})}>{label}: {text} ×</button>;
     })}</div>}
     <div className={showMargin ? "tickets-with-margin" : undefined}>
       <div className="work-list">{list()}
-        {alerts.length > 0 && <section className="attention-project-runs"><h2>Project runs needing attention</h2><RunList db={db} rows={alerts} grouping="None" edit={edit} /></section>}
+        {alerts.length > 0 && <section className="attention-project-runs"><h2>{t("Project runs needing attention")}</h2><RunList db={db} rows={alerts} grouping="None" edit={edit} /></section>}
       </div>
-      {showMargin && <section className="work-margin" aria-label={selectedMilestone ? "Milestone summary" : "Project summary"}>
-        <h2>{selectedMilestone ? "Milestone completion" : "Project completion"}</h2><CompletionDial tickets={ticketCohort} compact />
-        <h2>Needs attention</h2>
+      {showMargin && <section className="work-margin" aria-label={selectedMilestone ? t("Milestone summary") : t("Project summary")}>
+        <h2>{selectedMilestone ? t("Milestone completion") : t("Project completion")}</h2><CompletionDial tickets={ticketCohort} compact />
+        <h2>{t("Needs attention")}</h2>
         {scopedAttention.map((row) => <button className="margin-note" key={row.id} onClick={() => open(row)}>
           <Tag value={attention.get(row.id)!} /><strong>{row.name}</strong><Icon page="arrow" />
         </button>)}
-        {!scopedAttention.length && <Empty>Nothing needs attention.</Empty>}
+        {!scopedAttention.length && <Empty>{t("Nothing needs attention.")}</Empty>}
       </section>}
     </div>
   </>;
@@ -374,17 +384,17 @@ function StatusStrip({ counts, active, onPick }: { counts: Record<string, number
   const total = order.reduce((sum, value) => sum + (counts[value] || 0), 0);
   if (!total) return null;
   return (
-    <div className="status-strip" role="group" aria-label="Filter the board by status">
+    <div className="status-strip" role="group" aria-label={t("Filter the board by status")}>
       <div className="status-strip__bar" aria-hidden="true">
         {order.filter(value => counts[value]).map(value => <span key={value} style={{ flexGrow: counts[value], background: statusFill[value as Status] }} data-dim={active && active !== value || undefined} />)}
       </div>
       <div className="status-strip__keys">
         {order.map(value => (
           <button key={value} type="button" aria-pressed={active === value} disabled={!counts[value] && active !== value} onClick={() => onPick(value)}>
-            <span className="cv-key-dot" style={{ background: statusFill[value as Status] }} /><span aria-hidden="true">{statusShape[value as Status]}</span>{value}<b>{counts[value] || 0}</b>
+            <span className="cv-key-dot" style={{ background: statusFill[value as Status] }} /><span aria-hidden="true">{statusShape[value as Status]}</span>{t(value)}<b>{counts[value] || 0}</b>
           </button>
         ))}
-        {active && <button type="button" className="link status-strip__clear" onClick={() => onPick(active)}>Clear filter</button>}
+        {active && <button type="button" className="link status-strip__clear" onClick={() => onPick(active)}>{t("Clear filter")}</button>}
       </div>
     </div>
   );
@@ -396,17 +406,17 @@ function TicketMenu({ row, moving, locked, onMove, onOpen }: { row: Row; moving:
   const link = `${location.origin}${location.pathname}#project/${encodeURIComponent(row.project || "")}/tickets/${encodeURIComponent(row.id)}`;
   return (
     <div className="ticket-actions">
-      {moving && <small role="status">Moving…</small>}
-      {copied && <small role="status">Link copied</small>}
+      {moving && <small role="status">{t("Moving…")}</small>}
+      {copied && <small role="status">{t("Link copied")}</small>}
       <Menu position="bottom-end" shadow="sm" withinPortal>
-        <Menu.Target><button type="button" className="ticket-menu" aria-label={`Actions for ${row.name}`}>⋯</button></Menu.Target>
+        <Menu.Target><button type="button" className="ticket-menu" aria-label={t("Actions for {name}", {name:row.name})}>⋯</button></Menu.Target>
         <Menu.Dropdown>
-          <Menu.Label>Move to</Menu.Label>
+          <Menu.Label>{t("Move to")}</Menu.Label>
           {statuses.filter(value => value !== row.status).map(value => <Menu.Item key={value} disabled={locked} onClick={() => onMove(value)}>
-            <span aria-hidden="true">{statusShape[value as Status]} </span>{value}</Menu.Item>)}
+            <span aria-hidden="true">{statusShape[value as Status]} </span>{t(value)}</Menu.Item>)}
           <Menu.Divider />
-          <Menu.Item onClick={onOpen}>Open</Menu.Item>
-          <Menu.Item onClick={() => { void navigator.clipboard?.writeText(link).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); }); }}>Copy link</Menu.Item>
+          <Menu.Item onClick={onOpen}>{t("Open ticket")}</Menu.Item>
+          <Menu.Item onClick={() => { void navigator.clipboard?.writeText(link).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); }); }}>{t("Copy link")}</Menu.Item>
         </Menu.Dropdown>
       </Menu>
     </div>

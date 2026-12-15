@@ -1,3 +1,4 @@
+import { locale, t } from "./i18n";
 import type { WorkspaceRefresh } from "./model";
 import { Button, Drawer, Menu, NativeSelect, TextInput, Tree, useTree, type TreeNodeData } from "@mantine/core";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -51,13 +52,14 @@ export function DocumentLibrary({initialId,db,rows,grouping,audit,edit,refresh}:
  useLayoutEffect(()=>{const bar=actionsRef.current,root=workspaceRef.current;if(!bar||!root)return;const measure=()=>root.style.setProperty("--reader-actions-height",bar.getBoundingClientRect().height+"px");measure();const observer=new ResizeObserver(measure);observer.observe(bar);return()=>observer.disconnect();},[]);
  const unique=useId().replace(/:/g,"");
  const selected=editing ? db.documents.find(row=>row.id===editing.id)||editing : rows.find(row=>row.id===selectedId)||newest(rows);
- const nodes=useMemo<TreeNodeData[]>(()=>documentBuckets(db,rows,"Family").map(group=>({value:"group:"+group.key,label:group.label,children:group.rows.map(row=>({value:row.id,label:row.name}))})),[db,rows]);
+ const language=locale();
+ const nodes=useMemo<TreeNodeData[]>(()=>documentBuckets(db,rows,"Family").map(group=>({value:"group:"+group.key,label:t(group.label),children:group.rows.map(row=>({value:row.id,label:row.name}))})),[db,rows,language]);
  const tree=useTree({initialExpandedState:Object.fromEntries(nodes.map(node=>[node.value,true]))});
- if(!selected)return <Empty>No matching documents.</Empty>;
+ if(!selected)return <Empty>{t("No matching documents.")}</Empty>;
  const links=db.tickets.filter(ticket=>linkedDocument(ticket,selected.id));
  const matching=links.filter(ticket=>(!status||ticket.status===status)&&(!query||[ticket.name,ticketMilestone(db,ticket)].join(" ").toLocaleLowerCase().includes(query.toLocaleLowerCase())));
  const groups=new Map<string,Row[]>();for(const ticket of matching){const name=ticketMilestone(db,ticket);groups.set(name,[...(groups.get(name)||[]),ticket]);}
- const text=selected.content||selected.description||"No document text yet.",prefix=unique+selected.id;
+ const text=selected.content||selected.description||t("No document text yet."),prefix=unique+selected.id;
  const headings=splitReaderText(text).filter(block=>block.type==="heading");
  const [route, queryString] = hash.split("?", 2);
  const proof = route === `#documents/${encodeURIComponent(selected.id)}` ? new URLSearchParams(queryString) : new URLSearchParams();
@@ -68,38 +70,38 @@ export function DocumentLibrary({initialId,db,rows,grouping,audit,edit,refresh}:
    (section !== null && !headings.some(heading => String(heading.line) === section));
  const groupsOfPreviews = previewGroups(selected.previews || []);
  function read(id:string){if(!window.dispatchEvent(new Event("agentboard:before-navigate",{cancelable:true})))return;setEditing(null);select(id);showBrowse(false);showLinked(false);search("");setStatus("");}
- const libraryTree=<Tree tree={tree} data={nodes} aria-label="Documents" levelOffset={16} onKeyDownCapture={event=>{if(!["Enter"," "].includes(event.key))return;const id=(event.target as HTMLElement).closest<HTMLElement>('[role="treeitem"]')?.dataset.value;if(!id)return;event.preventDefault();event.stopPropagation();if(id.startsWith("group:"))tree.toggleExpanded(id);else read(id);}}
+ const libraryTree=<Tree tree={tree} data={nodes} aria-label={t("Documents")} levelOffset={16} onKeyDownCapture={event=>{if(!["Enter"," "].includes(event.key))return;const id=(event.target as HTMLElement).closest<HTMLElement>('[role="treeitem"]')?.dataset.value;if(!id)return;event.preventDefault();event.stopPropagation();if(id.startsWith("group:"))tree.toggleExpanded(id);else read(id);}}
     renderNode={({node,hasChildren,expanded,elementProps})=><div {...elementProps} className="library-node" data-current={selected.id===node.value||undefined} onClick={event=>{elementProps.onClick(event);if(!hasChildren)read(node.value);}}>{hasChildren&&<span className={expanded?"folder-caret open":"folder-caret"} aria-hidden="true"/>}<Icon page={hasChildren?"folder":"file"}/><span>{node.label}</span>{hasChildren&&<small>{node.children?.length}</small>}</div>}/>;
  return <div className="document-workspace" ref={workspaceRef}>
-   <header className="reader-heading"><div><p className="reader-kicker">{typeOf(selected)} / {nameOf(db,"projects",selected.project)}</p><h2>{selected.name}</h2><p className="reader-byline">Revision {selected.revision} · {stamp(selected.updated_at)} · {latestEditor(selected)}</p></div></header>
+   <header className="reader-heading"><div><p className="reader-kicker">{t(typeOf(selected))} / {nameOf(db,"projects",selected.project)}</p><h2>{selected.name}</h2><p className="reader-byline">{t("Revision")} {selected.revision} · {stamp(selected.updated_at)} · {latestEditor(selected)}</p></div></header>
    <div className="reader-actions" ref={actionsRef}>
-    <Button variant="default" size="xs" className="reader-browse" onClick={()=>showBrowse(true)} leftSection={<Icon page="browse"/>}>Browse documents</Button>
-    <Button variant="default" size="xs" onClick={()=>showLinked(true)}>Linked tickets ({links.length})</Button>
-    <Button variant="default" size="xs" onClick={()=>edit({kind:"documents",row:selected,panel:"History"})}>History</Button>
-    <Menu position="bottom-end"><Menu.Target><Button variant="default" size="xs">More</Button></Menu.Target><Menu.Dropdown><Menu.Item onClick={()=>setEditing(selected)} disabled={!!editing}>Edit document</Menu.Item><Menu.Item onClick={()=>{void navigator.clipboard?.writeText(`${location.origin}${location.pathname}#documents/${selected.id}`);}}>Copy link</Menu.Item><Menu.Item component="a" href={"#documents/"+selected.id}>Record link</Menu.Item></Menu.Dropdown></Menu>
+    <Button variant="default" size="xs" className="reader-browse" onClick={()=>showBrowse(true)} leftSection={<Icon page="browse"/>}>{t("Browse documents")}</Button>
+    <Button variant="default" size="xs" onClick={()=>showLinked(true)}>{t("Linked tickets (")}{links.length})</Button>
+    <Button variant="default" size="xs" onClick={()=>edit({kind:"documents",row:selected,panel:"History"})}>{t("History")}</Button>
+    <Menu position="bottom-end"><Menu.Target><Button variant="default" size="xs">{t("More")}</Button></Menu.Target><Menu.Dropdown><Menu.Item onClick={()=>setEditing(selected)} disabled={!!editing}>{t("Edit document")}</Menu.Item><Menu.Item onClick={()=>{void navigator.clipboard?.writeText(`${location.origin}${location.pathname}#documents/${selected.id}`);}}>{t("Copy link")}</Menu.Item><Menu.Item component="a" href={"#documents/"+selected.id}>{t("Record link")}</Menu.Item></Menu.Dropdown></Menu>
    </div>
    {editing ? <RecordEditor key={editing.id} inline db={db} editor={{kind:"documents",row:editing}} scope={selected.project||""} close={()=>{setEditing(null);requestAnimationFrame(()=>actionsRef.current?.querySelector<HTMLButtonElement>("button")?.focus());}} open={edit} refresh={refresh||(async()=>{})}/> : proofUnavailable ?
-    <section className="document-proof"><h3>Recorded proof unavailable</h3><p>The linked revision, report section, or screenshot no longer matches the saved reference.</p><a href={`#documents/${selected.id}`}>Open the current document</a></section> : preview ?
-    <section className="document-proof"><h3>Recorded screenshot</h3><VisualPreview key={preview.digest+preview.filename} document={selected.id} {...preview}/><a href={`#documents/${selected.id}`}>View full screenshot gallery</a></section> : <div className="document-reader-grid">
-   <aside className="document-library" aria-label="Document library">{libraryTree}</aside>
+    <section className="document-proof"><h3>{t("Recorded proof unavailable")}</h3><p>{t("The linked revision, report section, or screenshot no longer matches the saved reference.")}</p><a href={`#documents/${selected.id}`}>{t("Open the current document")}</a></section> : preview ?
+    <section className="document-proof"><h3>{t("Recorded screenshot")}</h3><VisualPreview key={preview.digest+preview.filename} document={selected.id} {...preview}/><a href={`#documents/${selected.id}`}>{t("View full screenshot gallery")}</a></section> : <div className="document-reader-grid">
+   <aside className="document-library" aria-label={t("Document library")}>{libraryTree}</aside>
    <article className="document-prose-column" aria-label={selected.name}>
-    {!!selected.source_documents?.length&&<p className="source-links"><span className="source-label">Based on</span>{selected.source_documents.map(id=><a className="source-chip" key={id} href={"#documents/"+id}>{nameOf(db,"documents",id)}</a>)}</p>}
+    {!!selected.source_documents?.length&&<p className="source-links"><span className="source-label">{t("Based on")}</span>{selected.source_documents.map(id=><a className="source-chip" key={id} href={"#documents/"+id}>{nameOf(db,"documents",id)}</a>)}</p>}
     {!!selected.canvas_versions?.length&&<DesignCanvas key={selected.id} document={selected}/>}
     <DocumentContent db={db} project={selected.project} text={text} prefix={prefix}/>
     {section !== null && <FocusProofSection key={`${selected.id}:${selected.revision}:${section}`} target={`${prefix}-${section}`} />}
     {!!selected.tags?.length&&<p>{selected.tags.join(" · ")}</p>}
     {[...groupsOfPreviews].map(([name, assets])=><PreviewGroup key={selected.id+name} documentId={selected.id} name={name} assets={assets}/>)}
-    {audit&&<dl className="reader-audit"><div><dt>Created</dt><dd>{stamp(selected.created_at)}</dd></div><div><dt>Updated</dt><dd>{stamp(selected.updated_at)}</dd></div><div><dt>Latest editor</dt><dd>{latestEditor(selected)}</dd></div></dl>}
+    {audit&&<dl className="reader-audit"><div><dt>{t("Created")}</dt><dd>{stamp(selected.created_at)}</dd></div><div><dt>{t("Updated")}</dt><dd>{stamp(selected.updated_at)}</dd></div><div><dt>{t("Latest editor")}</dt><dd>{latestEditor(selected)}</dd></div></dl>}
    </article>
-   <details className="document-page-index" open><summary>On this page</summary><nav aria-label="On this page">{headings.map(heading=><a key={heading.line} href={"#"+prefix+"-"+heading.line} onClick={event=>{event.preventDefault();const target=document.getElementById(prefix+"-"+heading.line);target?.scrollIntoView({block:"start"});target?.focus({preventScroll:true});}}>{heading.value}</a>)}{!headings.length&&<small>No section headings.</small>}</nav></details>
+   <details className="document-page-index" open><summary>{t("On this page")}</summary><nav aria-label={t("On this page")}>{headings.map(heading=><a key={heading.line} href={"#"+prefix+"-"+heading.line} onClick={event=>{event.preventDefault();const target=document.getElementById(prefix+"-"+heading.line);target?.scrollIntoView({block:"start"});target?.focus({preventScroll:true});}}>{heading.value}</a>)}{!headings.length&&<small>{t("No section headings.")}</small>}</nav></details>
    </div>}
-   <Drawer opened={browse} onClose={()=>showBrowse(false)} title="Browse documents" position="left" size="min(360px,95vw)" closeButtonProps={{"aria-label":"Close document browser"}}>
+   <Drawer opened={browse} onClose={()=>showBrowse(false)} title={t("Browse documents")} position="left" size="min(360px,95vw)" closeButtonProps={{"aria-label":t("Close document browser")}}>
     {libraryTree}
    </Drawer>
-   <Drawer opened={linked} onClose={()=>showLinked(false)} title={"Linked tickets · "+selected.name} position="right" size="min(570px,95vw)" closeButtonProps={{"aria-label":"Close linked tickets"}}>
-    <TextInput type="search" label="Search linked tickets" value={query} onChange={e=>search(e.currentTarget.value)}/><NativeSelect label="Ticket status" value={status} onChange={e=>setStatus(e.currentTarget.value)} data={[{value:"",label:"All statuses"},...statuses]}/>
-    {[...groups].map(([name,tickets])=><section className="linked-ticket-group" key={name}><h3>{name}</h3>{tickets.map(ticket=><div key={ticket.id} className="log"><small>{[ticket.documents?.includes(selected.id)?"Context":"",ticket.output_documents?.includes(selected.id)?"Output":""].filter(Boolean).join(" + ")}</small><TicketSummary db={db} ticket={ticket} open={row=>edit({kind:"tickets",row})} status/></div>)}</section>)}
-    {!matching.length&&<Empty>{links.length?"No matching linked tickets.":"No linked tickets."}</Empty>}
+   <Drawer opened={linked} onClose={()=>showLinked(false)} title={t("Linked tickets")+" · "+selected.name} position="right" size="min(570px,95vw)" closeButtonProps={{"aria-label":t("Close linked tickets")}}>
+    <TextInput type="search" label={t("Search linked tickets")} value={query} onChange={e=>search(e.currentTarget.value)}/><NativeSelect label={t("Ticket status")} value={status} onChange={e=>setStatus(e.currentTarget.value)} data={[{value:"",label:t("All statuses")},...statuses.map(value=>({value,label:t(value)}))]}/>
+    {[...groups].map(([name,tickets])=><section className="linked-ticket-group" key={name}><h3>{name}</h3>{tickets.map(ticket=><div key={ticket.id} className="log"><small>{[ticket.documents?.includes(selected.id)?t("Context"):"",ticket.output_documents?.includes(selected.id)?t("Output"):""].filter(Boolean).join(" + ")}</small><TicketSummary db={db} ticket={ticket} open={row=>edit({kind:"tickets",row})} status/></div>)}</section>)}
+    {!matching.length&&<Empty>{links.length?t("No matching linked tickets."):t("No linked tickets.")}</Empty>}
    </Drawer>
  </div>;
 }
@@ -107,15 +109,15 @@ export function DocumentLibrary({initialId,db,rows,grouping,audit,edit,refresh}:
 function PreviewGroup({ documentId, name, assets }: { documentId: string; name: string; assets: NonNullable<Row["previews"]> }) {
  const [showPreviews, setShowPreviews] = useState(false);
  return <section className="evidence-preview-group">
-  <h3>{name} <small>({assets.length})</small></h3>
+  <h3>{t(name)} <small>({assets.length})</small></h3>
   <ul>{assets.map(asset=>{
-   const state=previewState(asset.filename).join(" · ");
+   const state=previewState(asset.filename).map(label=>t(label)).join(" · ");
    return <li key={asset.filename}>
     <a href={`#documents/${documentId}?${new URLSearchParams({preview:asset.filename,digest:asset.digest})}`}>{asset.filename}</a>
     {state && <small> · {state}</small>}
    </li>;
   })}</ul>
-  <details onToggle={event=>setShowPreviews(event.currentTarget.open)}><summary>Show {name.toLowerCase()} previews</summary>
+  <details onToggle={event=>setShowPreviews(event.currentTarget.open)}><summary>{t("Show {name} previews", { name: t(name).toLowerCase() })}</summary>
    {showPreviews && <div className="evidence-preview-grid">{assets.map(asset=><VisualPreview thumbnail key={`${asset.filename}:${asset.digest}`} document={documentId} {...asset}/>)}</div>}
   </details>
  </section>;

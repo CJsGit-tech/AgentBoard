@@ -1,3 +1,4 @@
+import { locale, t as tr } from "../../i18n";
 // Design Profile V5 Portfolio report (decision D): read-only comparison of every project.
 import { useEffect, useState } from "react";
 import { Button, Menu } from "@mantine/core";
@@ -17,7 +18,7 @@ type PortfolioProject = {
 type PortfolioData = { range: { start: string; end: string }; projects: PortfolioProject[]; totals: { total: number; done: number; open: number } };
 const RANGES = [7, 14, 30] as const;
 const localDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-const fmtDay = (day: string) => new Date(day + "T12:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric" });
+const fmtDay = (day: string) => new Date(day + "T12:00:00").toLocaleDateString(locale(), { month: "short", day: "numeric" });
 const FINISHED = ["Completed", "Failed", "Cancelled"];
 
 /** Each project keeps one color for the whole page, in a stable order (creation order). */
@@ -50,6 +51,7 @@ export function Portfolio({ db, openProject }: { db: Workspace; openProject: (id
     row.finished += FINISHED.reduce((s, k) => s + (v.statuses[k] || 0), 0);
     agents.set(agent, row);
   }));
+  const mostRuns = [...agents].sort((a,b)=>b[1].total-a[1].total)[0];
   const runTotal = [...agents.values()].reduce((s, a) => s + a.total, 0);
   const runOk = [...agents.values()].reduce((s, a) => s + a.ok, 0), runFinished = [...agents.values()].reduce((s, a) => s + a.finished, 0);
   const runTarget = 95; // Agreed default; each project can set its own on the Dashboard.
@@ -75,72 +77,72 @@ export function Portfolio({ db, openProject }: { db: Workspace; openProject: (id
   return <div className="v5-dash portfolio">
     <header className="heading">
       <div>
-        <h1>Portfolio report</h1>
-        <p>{data ? <><b>{data.totals.done}</b> of {data.totals.total} tickets done across {projects.length} projects ({percentOf(data.totals.done, data.totals.total) ?? 0}%).
-          {biggest ? <> <b>{biggest.name}</b> holds {percentOf(biggest.open, data.totals.open)}% of open work{idle.some(p => p.id === biggest.id) ? " and hasn't started" : ""}.</> : " No open work."}</>
-          : error ? "The portfolio summary is unavailable right now." : "Loading the portfolio…"}</p>
+        <h1>{tr("Portfolio report")}</h1>
+        <p>{data ? <>{tr("{n} projects, {done} of {total} tickets done", {n:projects.length,done:data.totals.done,total:data.totals.total})} ({percentOf(data.totals.done, data.totals.total) ?? 0}%).
+          {biggest ? <> <b>{biggest.name}</b> {tr("holds")} {percentOf(biggest.open, data.totals.open)}% {tr("of open work")}{idle.some(p => p.id === biggest.id) ? tr(" and hasn't started") : ""}.</> : " " + tr("No open work.")}</>
+          : error ? tr("The portfolio summary is unavailable right now.") : tr("Loading the portfolio…")}</p>
       </div>
-      <Button variant="default" size="sm" className="mast-action" leftSection={<Icon page="file" />} disabled={!data} onClick={exportReport}>Export report</Button>
+      <Button variant="default" size="sm" className="mast-action" leftSection={<Icon page="file" />} disabled={!data} onClick={exportReport}>{tr("Export report")}</Button>
     </header>
 
-    <div className="v5-filters" role="group" aria-label="Report filters">
+    <div className="v5-filters" role="group" aria-label={tr("Report filters")}>
       <Menu position="bottom-start">
-        <Menu.Target><Button variant="default" size="xs" leftSection={<Icon page="calendar" />}>Last {rangeDays} days · {fmtDay(startDay)} – {fmtDay(endDay)} ⌄</Button></Menu.Target>
-        <Menu.Dropdown>{RANGES.map(n => <Menu.Item key={n} onClick={() => setRangeDays(n)}>{n === rangeDays ? "✓ " : ""}Last {n} days</Menu.Item>)}</Menu.Dropdown>
+        <Menu.Target><Button variant="default" size="xs" leftSection={<Icon page="calendar" />}>{tr("Last {days} days",{days:rangeDays})} · {fmtDay(startDay)} – {fmtDay(endDay)} ⌄</Button></Menu.Target>
+        <Menu.Dropdown>{RANGES.map(n => <Menu.Item key={n} onClick={() => setRangeDays(n)}>{n === rangeDays ? "✓ " : ""}{tr("Last {days} days",{days:n})}</Menu.Item>)}</Menu.Dropdown>
       </Menu>
-      <span className="v5-filters__note">Read only · {projects.length} projects</span>
+      <span className="v5-filters__note">{tr("Read only · {n} projects",{n:projects.length})}</span>
     </div>
-    {error && <p className="v5-dash__error" role="alert">{error} <button className="link" onClick={() => setAttempt(n => n + 1)}>Retry</button></p>}
+    {error && <p className="v5-dash__error" role="alert">{error} <button className="link" onClick={() => setAttempt(n => n + 1)}>{tr("Retry")}</button></p>}
 
-    {data && !projects.length ? <p className="cv-empty">No projects yet. Create a project to start the report.</p> : <>
-      <section className="v5-kpis" aria-label="Portfolio scorecard">
+    {data && !projects.length ? <p className="cv-empty">{tr("No projects yet. Create a project to start the report.")}</p> : <>
+      <section className="v5-kpis" aria-label={tr("Portfolio scorecard")}>
         <article className="v5-kpi">
-          <div className="v5-kpi__label">Portfolio completion</div>
-          <Gauge value={data?.totals.done ?? 0} total={data?.totals.total ?? 0} label="Portfolio tickets done" />
-          <div className="v5-kpi__foot"><span><b>{data?.totals.done ?? "–"}</b> of {data?.totals.total ?? "–"} tickets done</span><span>No portfolio target; projects set their own</span></div>
+          <div className="v5-kpi__label">{tr("Portfolio completion")}</div>
+          <Gauge value={data?.totals.done ?? 0} total={data?.totals.total ?? 0} label={tr("Portfolio tickets done")} />
+          <div className="v5-kpi__foot"><span><b>{data?.totals.done ?? "–"}</b> {tr("of")} {data?.totals.total ?? "–"} {tr("tickets done")}</span><span>{tr("No portfolio target; projects set their own")}</span></div>
         </article>
         <article className="v5-kpi">
-          <div className="v5-kpi__label">Run success</div>
-          <Gauge value={runOk} total={runFinished} target={runTarget / 100} label="Finished runs completed" />
-          <div className="v5-kpi__foot"><span><b>{runOk}</b> of {runFinished} finished runs · {runFinished - runOk} not completed</span><VsTarget actual={percentOf(runOk, runFinished)} target={runTarget} /></div>
+          <div className="v5-kpi__label">{tr("Run success")}</div>
+          <Gauge value={runOk} total={runFinished} target={runTarget / 100} label={tr("Finished runs completed")} />
+          <div className="v5-kpi__foot"><span><b>{runOk}</b> {tr("of")} {runFinished} {tr("finished runs")} · {runFinished - runOk} {tr("not completed")}</span><VsTarget actual={percentOf(runOk, runFinished)} target={runTarget} /></div>
         </article>
         <article className="v5-kpi">
-          <div className="v5-kpi__label">Done in the last {rangeDays} days</div>
+          <div className="v5-kpi__label">{tr("Done in the last {days} days",{days:rangeDays})}</div>
           <div className="v5-kpi__figure">{doneInRange.reduce((a, b) => a + b, 0)}<SparkLine values={doneInRange} label={`Tickets done per day: ${doneInRange.join(", ")}`} /></div>
-          <div className="v5-kpi__foot"><span>{activeProjects} of {projects.length} projects delivered</span>{doneInRange.some(Boolean) && <span>Peak {Math.max(...doneInRange)} on {fmtDay(days[doneInRange.indexOf(Math.max(...doneInRange))])}</span>}</div>
+          <div className="v5-kpi__foot"><span>{activeProjects} {tr("of")} {projects.length} {tr("projects delivered")}</span>{doneInRange.some(Boolean) && <span>{tr("Peak")} {Math.max(...doneInRange)} {tr("on")} {fmtDay(days[doneInRange.indexOf(Math.max(...doneInRange))])}</span>}</div>
         </article>
         <article className="v5-kpi">
-          <div className="v5-kpi__label">Open tickets</div>
+          <div className="v5-kpi__label">{tr("Open tickets")}</div>
           <div className="v5-kpi__figure">{data?.totals.open ?? "–"}</div>
           {biggest && <MeterBar value={biggest.open} total={data!.totals.open} tone="neutral" label={`${biggest.name} share of open tickets`} />}
-          <div className="v5-kpi__foot"><span>{biggest ? <><b>{biggest.open}</b> in {biggest.name}</> : "Nothing open"}</span>
-            <span>{projects.reduce((s, p) => s + (p.statuses.Blocked || 0), 0)} blocked · {projects.reduce((s, p) => s + (p.statuses["In progress"] || 0), 0)} in progress</span></div>
+          <div className="v5-kpi__foot"><span>{biggest ? <><b>{biggest.open}</b> {tr("in")} {biggest.name}</> : tr("Nothing open")}</span>
+            <span>{projects.reduce((s, p) => s + (p.statuses.Blocked || 0), 0)} {tr("blocked")} · {projects.reduce((s, p) => s + (p.statuses["In progress"] || 0), 0)} {tr("in progress")}</span></div>
         </article>
       </section>
 
       <div className="v5-row">
-        <ChartCard title="Tickets done, cumulative" insight={leader ? `${leader.name} delivered ${leader.done_per_day.reduce((s, d) => s + d.count, 0)} tickets in this range.${idle.length ? ` ${idle.map(p => p.name).join(", ")} ${idle.length === 1 ? "has" : "have"} not started.` : ""}` : undefined}
-          table={<DataTable head={["Day", ...projects.map(p => p.name)]} rows={days.map((d, i) => [fmtDay(d), ...cumulative.map(c => c.values[i])])} />}>
-          <DailyLines days={days} series={cumulative} label="Cumulative tickets done per project" />
+        <ChartCard title={tr("Tickets done, cumulative")} insight={leader ? tr("{project} delivered {n} tickets in this range.", {project:leader.name,n:leader.done_per_day.reduce((sum,d)=>sum+d.count,0)}) + (idle.length ? " " + tr("Not started") + " · " + idle.map(p=>p.name).join(", ") : "") : undefined}
+          table={<DataTable head={[tr("Day"), ...projects.map(p => p.name)]} rows={days.map((d, i) => [fmtDay(d), ...cumulative.map(c => c.values[i])])} />}>
+          <DailyLines days={days} series={cumulative} label={tr("Cumulative tickets done per project")} />
         </ChartCard>
-        <ChartCard title="Where the open work sits" insight={biggest ? `${biggest.name}: ${biggest.open} of ${data?.totals.open} open tickets.` : "No open work."}
-          table={<DataTable head={["Project", "Open", "Share"]} rows={open.map(p => [p.name, p.open, `${percentOf(p.open, data?.totals.open || 0)}%`])} />}>
-          <Pie parts={open.map(p => ({ name: p.name, value: p.open, color: color.get(p.id)!, sub: p.statuses.Done ? `${p.statuses.Done} of ${p.total} done` : "Not started" }))} label="Open tickets by project" />
+        <ChartCard title={tr("Where the open work sits")} insight={biggest ? tr("{project}: {n} of {total} open tickets.",{project:biggest.name,n:biggest.open,total:data?.totals.open ?? 0}) : tr("No open work.")}
+          table={<DataTable head={["Project", "Outstanding", "Share"].map(key=>tr(key))} rows={open.map(p => [p.name, p.open, `${percentOf(p.open, data?.totals.open || 0)}%`])} />}>
+          <Pie parts={open.map(p => ({ name: p.name, value: p.open, color: color.get(p.id)!, sub: p.statuses.Done ? tr("{n} of {total} done",{n:p.statuses.Done,total:p.total}) : tr("Not started") }))} label={tr("Open tickets by project")} />
         </ChartCard>
       </div>
 
       <div className="v5-row v5-row--even">
-        <ChartCard title="Project completion" insight={`${projects.filter(p => p.total && p.statuses.Done === p.total).length} of ${projects.length} projects are complete.`}
-          table={<DataTable head={["Project", "Done", "Total", "Completion"]} rows={projects.map(p => [p.name, p.statuses.Done, p.total, `${percentOf(p.statuses.Done, p.total) ?? 0}%`])} />}>
+        <ChartCard title={tr("Project completion")} insight={tr("{n} of {total} projects are complete.",{n:projects.filter(p => p.total && p.statuses.Done === p.total).length,total:projects.length})}
+          table={<DataTable head={["Project", "Done", "Total", "Completion"].map(key=>tr(key))} rows={projects.map(p => [p.name, p.statuses.Done, p.total, `${percentOf(p.statuses.Done, p.total) ?? 0}%`])} />}>
           <MeterList rows={[...projects].sort((a, b) => (percentOf(b.statuses.Done, b.total) ?? -1) - (percentOf(a.statuses.Done, a.total) ?? -1)).map(p => ({
             key: p.name, swatch: color.get(p.id), name: <button className="link" onClick={() => openProject(p.id)}>{p.name}</button>,
             value: p.statuses.Done, total: p.total, tone: p.total && p.statuses.Done === p.total ? "good" as const : "violet" as const,
-            figure: p.total ? `${percentOf(p.statuses.Done, p.total)}%` : "–", sub: `${p.statuses.Done} of ${p.total}` }))} />
+            figure: p.total ? `${percentOf(p.statuses.Done, p.total)}%` : "–", sub: tr("{n} of {total}",{n:p.statuses.Done,total:p.total}) }))} />
         </ChartCard>
-        <ChartCard title="Runs by agent" insight={runTotal ? `${[...agents].sort((a, b) => b[1].total - a[1].total)[0][0]} reported ${percentOf([...agents].sort((a, b) => b[1].total - a[1].total)[0][1].total, runTotal)}% of runs.` : "No runs reported yet."}
-          table={<DataTable head={["Agent", "Runs", "Completed", "Finished"]} rows={[...agents].map(([a, v]) => [a, v.total, v.ok, v.finished])} />}>
+        <ChartCard title={tr("Runs by agent")} insight={runTotal ? tr("{agent} reported {n}% of runs.", {agent:mostRuns[0],n:percentOf(mostRuns[1].total,runTotal) ?? 0}) : tr("No runs reported yet.")}
+          table={<DataTable head={["Agent", "Run count", "Completed", "Finished"].map(key=>tr(key))} rows={[...agents].map(([a, v]) => [a, v.total, v.ok, v.finished])} />}>
           <MeterList rows={[...agents].sort((a, b) => b[1].total - a[1].total).map(([agent, v]) => ({
-            key: agent, name: agent, value: v.total, total: runTotal, tone: "violet" as const, figure: v.total, sub: v.finished ? `${percentOf(v.ok, v.finished)}% completed` : "None finished" }))} />
+            key: agent, name: agent, value: v.total, total: runTotal, tone: "violet" as const, figure: v.total, sub: v.finished ? tr("{n}% completed",{n:percentOf(v.ok,v.finished) ?? 0}) : tr("None finished") }))} />
         </ChartCard>
       </div>
     </>}

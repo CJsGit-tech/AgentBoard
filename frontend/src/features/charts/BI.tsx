@@ -1,3 +1,4 @@
+import { locale, t as tr } from "../../i18n";
 // Design Profile V5 business-intelligence charts. Palette and specs: DESIGN.md rev 15.
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { SegmentedControl } from "@mantine/core";
@@ -27,7 +28,7 @@ export function ChartCard({ title, insight, table, tools, children, className = 
     <figure className={"cv-card " + className} aria-label={title}>
       <header className="cv-card__head">
         <div><h2 className="cv-card__title">{title}</h2>{insight ? <p className="cv-card__insight">{insight}</p> : null}</div>
-        <div className="cv-card__tools">{tools}{table ? <SegmentedControl size="xs" radius="xl" value={mode} onChange={setMode} data={["Chart", "Table"]} aria-label={title + " view"} /> : null}</div>
+        <div className="cv-card__tools">{tools}{table ? <SegmentedControl size="xs" radius="xl" value={mode} onChange={setMode} data={["Chart", "Table"].map(value => ({value, label:tr(value)}))} aria-label={title + " view"} /> : null}</div>
       </header>
       {mode === "Table" && table ? <div className="cv-table-wrap">{table}</div> : children}
     </figure>
@@ -55,12 +56,12 @@ const localPoint = (e: PointerEvent<Element>, box: HTMLElement) => {
 /* ---------- target comparison ---------- */
 export function VsTarget({ actual, target, lowerIsBetter, unit = "%" }: { actual: number | null; target: number; lowerIsBetter?: boolean; unit?: string }) {
   const { met, gap } = versusTarget(actual, target, lowerIsBetter);
-  if (met === null || gap === null) return <span className="bi-vs is-none">No data yet<span className="bi-vs__t"> · target {lowerIsBetter ? "≤ " : ""}{target}{unit}</span></span>;
+  if (met === null || gap === null) return <span className="bi-vs is-none">{tr(tr("No data yet"))}<span className="bi-vs__t"> · {tr("target")} {lowerIsBetter ? "≤ " : ""}{target}{unit}</span></span>;
   const size = Math.abs(gap);
-  const words = size < 0.005 ? "On target" : lowerIsBetter ? (met ? "Within target" : `${size}${unit === "%" ? " pts" : " " + unit.trim()} over target`)
+  const words = locale() === "zh-TW" && size >= 0.005 && !(lowerIsBetter && met) ? tr(lowerIsBetter ? "{n} over target" : met ? "{n} above target" : "{n} below target", {n:lowerIsBetter ? size + unit : size}) : size < 0.005 ? tr("On target") : lowerIsBetter ? (met ? tr("Within target") : `${size}${unit === "%" ? " pts" : " " + unit.trim()} over target`)
     : met ? `${size} ${size === 1 ? "pt" : "pts"} above target` : `${size} ${size === 1 ? "pt" : "pts"} below target`;
   return <span className={"bi-vs " + (met ? "is-good" : "is-warn")}><span aria-hidden="true">{met ? "✓" : "◆"}</span> {words}
-    <span className="bi-vs__t"> · target {lowerIsBetter ? "≤ " : ""}{target}{unit}</span></span>;
+    <span className="bi-vs__t"> · {tr("target")} {lowerIsBetter ? "≤ " : ""}{target}{unit}</span></span>;
 }
 
 /* ---------- gauge: one ratio against a target ---------- */
@@ -69,7 +70,7 @@ export function Gauge({ value, total, target, label, size = 148 }: { value: numb
   const fraction = total ? value / total : 0;
   const geo = gaugeGeometry(fraction, size, 12, target);
   const tone = pct === null ? "neutral" : target === undefined ? "violet" : fraction >= target - 1e-9 ? "good" : "warn";
-  const text = pct === null ? "No data yet" : `${pct}%${target !== undefined ? `, target ${Math.round(target * 100)}%` : ""}`;
+  const text = pct === null ? tr("No data yet") : `${pct}%${target !== undefined ? `, target ${Math.round(target * 100)}%` : ""}`;
   return (
     <svg className={"bi-gauge is-" + tone} width={size} height={geo.height} viewBox={`0 0 ${size} ${geo.height}`} role="meter"
       aria-label={label} aria-valuemin={0} aria-valuemax={total || 1} aria-valuenow={value} aria-valuetext={text} tabIndex={0}>
@@ -84,7 +85,7 @@ export function Gauge({ value, total, target, label, size = 148 }: { value: numb
 
 /* ---------- meter list: one ratio per named row ---------- */
 export function MeterList({ rows }: { rows: { key: string; name: ReactNode; value: number; total: number; target?: number; tone?: "good" | "warn" | "violet" | "neutral"; figure: ReactNode; sub?: ReactNode; swatch?: string }[] }) {
-  if (!rows.length) return <p className="cv-empty">No rows yet.</p>;
+  if (!rows.length) return <p className="cv-empty">{tr("No rows yet.")}</p>;
   return <ul className="bi-meterlist">{rows.map(r => (
     <li key={r.key}>
       <div className="bi-meterlist__name">{r.swatch ? <span className="cv-key-dot" style={{ background: r.swatch }} /> : null}<span>{r.name}</span></div>
@@ -95,11 +96,11 @@ export function MeterList({ rows }: { rows: { key: string; name: ReactNode; valu
 }
 
 /* ---------- pie: one whole, 3–4 clearly unequal parts ---------- */
-export function Pie({ parts, label, unit = "tickets", size = 156 }: { parts: { name: string; value: number; color: string; sub?: string }[]; label: string; unit?: string; size?: number }) {
+export function Pie({ parts, label, unit = tr("tickets"), size = 156 }: { parts: { name: string; value: number; color: string; sub?: string }[]; label: string; unit?: string; size?: number }) {
   const [hover, setHover] = useState<number | null>(null);
   const r = size / 2 - 6;
   const slices = pieSlices(parts, r, size / 2, size / 2).map(s => ({ ...s, color: parts.find(p => p.name === s.name)!.color, sub: parts.find(p => p.name === s.name)!.sub }));
-  if (!slices.length) return <p className="cv-empty">No {unit} yet.</p>;
+  if (!slices.length) return <p className="cv-empty">{tr("No {unit} yet.")}</p>;
   const shift = (i: number, mid: number) => hover === i ? [Math.cos(mid) * 4, Math.sin(mid) * 4] : [0, 0];
   return (
     <div className="bi-pie">
@@ -135,7 +136,7 @@ export function DailyLines({ days, series, label, height = 230, max, format = (v
   const { top, ticks } = axisTicks([...series.flatMap(s => s.values), reference?.value ?? null], max);
   const x = (i: number) => P.l + (days.length > 1 ? (i / (days.length - 1)) * iw : iw / 2);
   const y = (v: number) => P.t + ih - (v / top) * ih;
-  const dayName = (d: string) => new Date(d + "T12:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  const dayName = (d: string) => new Date(d + "T12:00:00").toLocaleDateString(locale(), { month: "short", day: "numeric" });
   const lastY = series.map(s => y([...s.values].reverse().find(v => v !== null) ?? 0));
   const labelY = spreadLabels(lastY);
   const show = (i: number, px: number, py: number) => {
@@ -202,8 +203,8 @@ export function BurnUp({ tickets, start, end, pins = [], height = 260, label }: 
   const at = (t: number) => [...steps].reverse().find(s => s.at <= t) ?? steps[0];
   const show = (t: number, px: number, py: number) => {
     const s = at(t); setCursor(t);
-    setTip({ x: px, y: py, body: <><div className="cv-tip__head">{new Date(t).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</div>
-      <TipRow color="var(--c-s1)" value={s.done} label="done" /><TipRow color="var(--c-scope)" value={s.scope} label="in scope" /><TipRow value={s.scope - s.done} label="remaining" /></> });
+    setTip({ x: px, y: py, body: <><div className="cv-tip__head">{new Date(t).toLocaleString(locale(), { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</div>
+      <TipRow color="var(--c-s1)" value={s.done} label={tr("done")} /><TipRow color="var(--c-scope)" value={s.scope} label="in scope" /><TipRow value={s.scope - s.done} label="remaining" /></> });
   };
   const dayTicks: number[] = []; for (let d = new Date(start); d.getTime() <= end; d.setDate(d.getDate() + 1)) dayTicks.push(d.getTime());
   const shownTicks = dayTicks.filter((_, i, all) => all.length <= (narrow ? 4 : 8) || i % Math.ceil(all.length / (narrow ? 4 : 8)) === 0);
@@ -220,17 +221,17 @@ export function BurnUp({ tickets, start, end, pins = [], height = 260, label }: 
           show(steps[i].at, x(steps[i].at), y(steps[i].done));
         }} onBlur={() => { setCursor(null); setTip(null); }}>
         {ticks.map(t => <g key={t}><line x1={P.l} x2={P.l + iw} y1={y(t)} y2={y(t)} className={t === 0 ? "cv-axis" : "cv-grid"} /><text x={P.l - 8} y={y(t) + 4} textAnchor="end" className="cv-tick">{t}</text></g>)}
-        {shownTicks.map(t => <text key={t} x={x(t)} y={P.t + ih + 16} textAnchor="middle" className="cv-tick">{new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</text>)}
+        {shownTicks.map(t => <text key={t} x={x(t)} y={P.t + ih + 16} textAnchor="middle" className="cv-tick">{new Date(t).toLocaleDateString(locale(), { month: "short", day: "numeric" })}</text>)}
         <path d={path("done") + `V${y(0)}H${x(steps[0].at)}Z`} className="cv-area" />
         <path d={path("scope")} className="cv-line cv-line--scope" />
         <path d={path("done")} className="cv-line cv-line--done" />
         {!narrow ? pins.map(pin => <g key={pin.name + pin.at}><line x1={x(pin.at)} x2={x(pin.at)} y1={P.t} y2={P.t + ih} className="cv-grid" />
           <circle cx={x(pin.at)} cy={P.t + ih + 30} r={4} className={pin.done ? "cv-pin__done" : "cv-pin__open"}><title>{pin.name}</title></circle></g>) : null}
         {cursor !== null ? <line x1={x(cursor)} x2={x(cursor)} y1={P.t} y2={P.t + ih} className="cv-cross" /> : null}
-        {!narrow ? <text x={x(last.at) + 8} y={y(last.done) + 4} className="cv-endlabel">{last.done} done</text> : null}
+        {!narrow ? <text x={x(last.at) + 8} y={y(last.done) + 4} className="cv-endlabel">{last.done} {tr("done")}</text> : null}
       </svg>
       <TipBox tip={tip} width={W} />
-      <Legend items={[{ label: "Done", color: "var(--c-s1)" }, { label: "In scope", color: "var(--c-scope)" }]} />
+      <Legend items={[{ label: tr("Done"), color: "var(--c-s1)" }, { label: tr("In scope"), color: "var(--c-scope)" }]} />
     </div>
   );
 }

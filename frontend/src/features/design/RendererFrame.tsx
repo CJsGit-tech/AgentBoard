@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import { useEffect, useRef, useState } from "react";
 
 import { readLayers, type Layer, type Edits } from "./layer-edits";
@@ -57,10 +58,10 @@ export function RendererFrame({ url, title, mode, screen, state, component, high
   useEffect(() => { if (status === "ready") send(); }, [status, mode, screen, state, component, highlight, edits, activeLayer]);
 
   return <div className={"design-frame " + (className || "")} style={style} aria-busy={status === "loading"}>
-    {status === "loading" && <p className="design-frame-note" role="status">Loading…</p>}
+    {status === "loading" && <p className="design-frame-note" role="status">{t("Loading…")}</p>}
     {status === "failed" && <p className="design-frame-note" role="alert">
-      {message || "The renderer did not respond."}{" "}
-      <button className="link" onClick={() => { setStatus("loading"); frame.current?.setAttribute("src", rendererOrigin() + url); }}>Retry</button>
+      {message || t("The renderer did not respond.")}{" "}
+      <button className="link" onClick={() => { setStatus("loading"); frame.current?.setAttribute("src", rendererOrigin() + url); }}>{t("Retry")}</button>
     </p>}
     <iframe ref={frame} title={title} src={rendererOrigin() + url} loading={mode === "preview" && !eager ? "lazy" : "eager"}
       sandbox="allow-scripts allow-same-origin" referrerPolicy="no-referrer" />

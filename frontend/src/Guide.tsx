@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { useState } from "react";
 import { Button, Drawer, NativeSelect } from "@mantine/core";
 import { errorText } from "./model";
@@ -52,11 +53,11 @@ export function Guide({ opened, close, project }: {
 
   async function copy(workflow: string, command: string) {
     try {
-      if (!navigator.clipboard?.writeText) throw new Error("Clipboard access is unavailable in this browser.");
+      if (!navigator.clipboard?.writeText) throw new Error(t("Clipboard access is unavailable in this browser."));
       await navigator.clipboard.writeText(command);
-      setCopyState({ workflow, type: "copied", message: workflow === "Existing ticket" ? "Example copied." : "Command copied." });
+      setCopyState({ workflow, type: "copied", message: workflow === "Existing ticket" ? t("Example copied.") : t("Command copied.") });
     } catch (error) {
-      setCopyState({ workflow, type: "error", message: `Could not copy this ${workflow === "Existing ticket" ? "example" : "command"}. ${errorText(error)}` });
+      setCopyState({ workflow, type: "error", message: t(workflow === "Existing ticket" ? "Could not copy this example. {error}" : "Could not copy this command. {error}", { error: errorText(error) }) });
     }
   }
 
@@ -69,10 +70,10 @@ export function Guide({ opened, close, project }: {
     <Drawer
       opened={opened}
       onClose={close}
-      title={<span className="with-info">AgentBuild guide<InfoHelp label="AgentBuild workflows">Run a named workflow in your IDE. Required document and scope checks happen as part of the workflow. Only a change to agreed scope needs your confirmation.</InfoHelp></span>}
+      title={<span className="with-info">{t("AgentBuild guide")}<InfoHelp label={t("AgentBuild workflows")}>{t("Run a named workflow in your IDE. Required document and scope checks happen as part of the workflow. Only a change to agreed scope needs your confirmation.")}</InfoHelp></span>}
       position="right"
       size="min(520px, 96vw)"
-      closeButtonProps={{ "aria-label": "Close AgentBuild guide" }}
+      closeButtonProps={{ "aria-label": t("Close AgentBuild guide") }}
     >
       <div className="workflow-guide">
         <NativeSelect
@@ -89,18 +90,18 @@ export function Guide({ opened, close, project }: {
             const command = commandFor(workflow);
             return (
               <section className="guide-workflow" key={workflow.name}>
-                <h2>{workflow.name}</h2>
-                <p>{workflow.purpose}</p>
+                <h2>{t(workflow.name)}</h2>
+                <p>{t(workflow.purpose)}</p>
                 <div className="guide-command">
                   <code>{command}</code>
                   <Button
                     type="button"
                     size="xs"
                     variant="default"
-                    aria-label={`Copy ${workflow.name} command`}
+                    aria-label={t("Copy {workflow} command", { workflow: t(workflow.name) })}
                     onClick={() => { void copy(workflow.name, command); }}
                   >
-                    Copy
+                    {t("Copy")}
                   </Button>
                 </div>
                 {feedback(workflow.name)}
@@ -109,19 +110,19 @@ export function Guide({ opened, close, project }: {
           })}
         </div>
         <section className="guide-workflow">
-          <h2>Continue an existing ticket</h2>
-          <p>Worked example: PocketReminder’s Forms and details ticket. Paste this follow-up in {ide} after locating the reviewed ticket.</p>
+          <h2>{t("Continue an existing ticket")}</h2>
+          <p>{t("Worked example: PocketReminder’s Forms and details ticket. Paste this follow-up in {ide} after locating the reviewed ticket.", { ide })}</p>
           <div className="guide-command">
             <code>{existingTicketPrompt}</code>
-            <Button type="button" size="xs" variant="default" aria-label="Copy existing-ticket example" onClick={() => { void copy("Existing ticket", existingTicketPrompt); }}>Copy</Button>
+            <Button type="button" size="xs" variant="default" aria-label={t("Copy existing-ticket example")} onClick={() => { void copy("Existing ticket", existingTicketPrompt); }}>{t("Copy")}</Button>
           </div>
           {feedback("Existing ticket")}
           <ol className="guide-handoff-steps">
-            <li>Read the approved requirements in Context and open the exact design version for the criterion before changing the implementation.</li>
-            <li>Save the report and captures as Outputs. On the criterion, link a specific report revision and heading or the exact screenshot. Use Unverified when the check or upload is incomplete.</li>
-            <li>In AgentBoard, open PocketReminder → Tickets → Forms and details. Read the criterion and click its proof. Confirm the target opens before marking the ticket Done.</li>
+            <li>{t("Read the approved requirements in Context and open the exact design version for the criterion before changing the implementation.")}</li>
+            <li>{t("Save the report and captures as Outputs. On the criterion, link a specific report revision and heading or the exact screenshot. Use Unverified when the check or upload is incomplete.")}</li>
+            <li>{t("In AgentBoard, open PocketReminder → Tickets → Forms and details. Read the criterion and click its proof. Confirm the target opens before marking the ticket Done.")}</li>
           </ol>
-          <p>Keep successful partial uploads linked and report the missing proof. Draft requirements and replacement designs still need review before upload.</p>
+          <p>{t("Keep successful partial uploads linked and report the missing proof. Draft requirements and replacement designs still need review before upload.")}</p>
         </section>
       </div>
     </Drawer>

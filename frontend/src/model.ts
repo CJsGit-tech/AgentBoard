@@ -1,3 +1,4 @@
+import { locale } from "./i18n";
 export const kinds = [
   "projects",
   "tickets",
@@ -233,14 +234,14 @@ export function localDate(offset = 0) {
 }
 export const shortDate = (s?: string) =>
   s
-    ? new Date(s + "T12:00:00").toLocaleDateString(undefined, {
+    ? new Date(s + "T12:00:00").toLocaleDateString(locale(), {
         month: "short",
         day: "numeric",
       })
     : "—";
 export const stamp = (s?: string) =>
   s
-    ? new Date(s).toLocaleString(undefined, {
+    ? new Date(s).toLocaleString(locale(), {
         month: "short",
         day: "numeric",
         hour: "2-digit",

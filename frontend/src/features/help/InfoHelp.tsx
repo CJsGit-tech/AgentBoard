@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import { useEffect, useId, useRef, useState } from "react";
 import "./help.css";
 
@@ -55,7 +56,7 @@ export function InfoHelp({ label, children, id }: { label: string; children: str
   }, []);
 
   return <span className="info-help">
-    <button ref={trigger} type="button" className="info-help-trigger" aria-label={`About ${label}`}
+    <button ref={trigger} type="button" className="info-help-trigger" aria-label={t("About {label}", { label })}
       aria-expanded={open} aria-controls={helpId}
       {...{ interestfor: helpId, popovertarget: helpId, popovertargetaction: "show" }}>
       <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.25"/><path d="M10 9v5M10 6v.5"/></svg>

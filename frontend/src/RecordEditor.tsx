@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { workspacePath } from "./model";
 import { useEditorWorkspace } from "./features/workspace/editor-workspace";
 import { OperationFeedback, useOperationLock } from "./features/operations/Operations";
@@ -66,8 +67,8 @@ const KPI_TARGETS = [
   { key: "target_median_hours", label: "Median time to last update", unit: "h or less", min: 0.25, max: 720, step: 0.25, fallback: 4 },
 ] as const;
 function NumberField({ label, unit, min, max, step, value, onChange }: { label: string; unit: string; min: number; max: number; step: number; value: string; onChange: (value: string) => void }) {
-  return <label className="kpi-target"><span>{label}</span>
-    <span className="kpi-target__input"><input type="number" required inputMode="decimal" min={min} max={max} step={step} value={value} onChange={e => onChange(e.currentTarget.value)} /><small>{unit}</small></span>
+  return <label className="kpi-target"><span>{t(label)}</span>
+    <span className="kpi-target__input"><input type="number" required inputMode="decimal" min={min} max={max} step={step} value={value} onChange={e => onChange(e.currentTarget.value)} /><small>{t(unit)}</small></span>
   </label>;
 }
 const pendingDrafts = new Map<string, {initial:Draft;draft:Draft}>();
@@ -208,7 +209,7 @@ export function RecordEditor({
     }
     function beforeNavigate(e: Event) {
       if (repairable) { retainDraft(); return; }
-      if (busy || (dirty && !window.confirm("Discard your unsaved changes?"))) {
+      if (busy || (dirty && !window.confirm(t("Discard your unsaved changes?")))) {
         e.preventDefault();
         requestAnimationFrame(() => editedField.current?.focus());
       }
@@ -265,16 +266,16 @@ export function RecordEditor({
   async function submit(ev: FormEvent) {
     ev.preventDefault();
     if (waitingForProject || mutationGate.current.busy || operations.locked(resources)) return;
-    if (stale) { setError("Load the latest revision before saving. Your draft is still here."); return; }
+    if (stale) { setError(t("Load the latest revision before saving. Your draft is still here.")); return; }
     if (
       !current("name").trim() ||
       (k === "documents" && !current("content").trim())
     ) {
-      setError("Complete the required fields.");
+      setError(t("Complete the required fields."));
       requestAnimationFrame(() => (document.querySelector<HTMLElement>("[data-record-form] :invalid") || document.querySelector<HTMLElement>("[data-record-form] .rte-editable, [data-record-form] .rte-source"))?.focus());
       return;
     }
-    if ((k === "projects" ? parentDB.projects : db[k]).some(other => other.id !== row?.id && (k === "projects" || other.project === p) && other.name.trim().toLocaleLowerCase() === current("name").trim().toLocaleLowerCase())) { setError("A "+single[k]+" with this name already exists. Choose another name."); return; }
+    if ((k === "projects" ? parentDB.projects : db[k]).some(other => other.id !== row?.id && (k === "projects" || other.project === p) && other.name.trim().toLocaleLowerCase() === current("name").trim().toLocaleLowerCase())) { setError(t("A {kind} with this name already exists. Choose another name.", { kind: t(single[k]) })); return; }
     const changes = Object.fromEntries(
       Object.entries(draft)
         .filter(
@@ -320,7 +321,7 @@ export function RecordEditor({
     required = false,
   ) {
     const props = {
-      label,
+      label: t(label),
       required,
       value: current(key),
       onChange: (
@@ -341,11 +342,16 @@ export function RecordEditor({
   ) {
     return (
       <NativeSelect
-        label={label}
+        label={t(label)}
         required={required}
         value={current(key)}
         onChange={(e) => set(key, e.currentTarget.value)}
-        data={data}
+        data={data.map(option => {
+          if (typeof option === "string") return { value: option, label: t(option) };
+          // Preserve user-entered role and ticket names, even when they match UI strings.
+          if ((key === "role" || key === "ticket") && option.value) return option;
+          return { ...option, label: t(option.label) };
+        })}
       />
     );
   }
@@ -391,19 +397,19 @@ export function RecordEditor({
           leave(close);
         }
       }}
-      title={confirmProjectDeletion ? "Permanently delete project?" : existingRun && panel !== "Details" ? "Run report" : existingTicket && panel !== "Details" ? row.name : (row ? "Edit " : "New ") + single[k]}
+      title={confirmProjectDeletion ? t("Permanently delete project?") : existingRun && panel !== "Details" ? t("Run report") : existingTicket && panel !== "Details" ? row.name : t(row ? "Edit {kind}" : "New {kind}", { kind: t(single[k]) })}
       position="right"
       size={existingTicket ? "min(560px, 100vw)" : "min(490px, 95vw)"}
       withOverlay={!existingTicket}
       classNames={existingTicket ? { content: "ticket-panel" } : undefined}
       padding="lg"
-      closeButtonProps={{ "aria-label": "Close editor" }}
+      closeButtonProps={{ "aria-label": t("Close editor") }}
       overlayProps={{ opacity: 0.6 }}
     >
       {!inline && <OperationFeedback />}
-      {waitingForProject && !related.error && <p role="status">Loading project details…</p>}
+      {waitingForProject && !related.error && <p role="status">{t("Loading project details…")}</p>}
       {(related.error || directory.error) && <Alert color="red" role="alert">
-        {related.error || directory.error} <button className="link" onClick={related.error ? related.retry : directory.retry}>Retry</button>
+        {related.error || directory.error} <button className="link" onClick={related.error ? related.retry : directory.retry}>{t("Retry")}</button>
       </Alert>}
       {confirmProjectDeletion && row ? <ProjectDeletion
         id={row.id}
@@ -416,13 +422,13 @@ export function RecordEditor({
       /> : <>
       {row && k === "tickets" && panel === "Details" && <TicketSummary db={db} ticket={row} status/>}
       {discard && (
-        <Alert color="yellow" title="Discard your unsaved changes?" mb="md">
+        <Alert color="yellow" title={t("Discard your unsaved changes?")} mb="md">
           <Group>
             <Button size="xs" onClick={() => { setDiscard(null); requestAnimationFrame(() => editedField.current?.focus()); }}>
-              Keep editing
+              {t("Keep editing")}
             </Button>
             <Button variant="subtle" size="xs" onClick={discard.action}>
-              Discard changes
+              {t("Discard changes")}
             </Button>
           </Group>
         </Alert>
@@ -434,25 +440,25 @@ export function RecordEditor({
       )}
       {(conflict || stale) && (
         <Alert color="yellow" mb="md">
-          This record changed since you opened it. Your draft is still here.
+          {t("This record changed since you opened it. Your draft is still here.")}
           {live && (
             <Button
               size="compact-xs"
               variant="subtle"
               onClick={() => leave(() => open({ kind: k, row: live }))}
             >
-              Load latest version
+              {t("Load latest version")}
             </Button>
           )}
         </Alert>
       )}
       <Tabs value={panel} onChange={setPanel} keepMounted={false} className="editor-tabs">
         {row && <Tabs.List>
-          {(existingRun || existingTicket) && <Tabs.Tab value="Summary">Summary</Tabs.Tab>}
-          {existingTicket && <><Tabs.Tab value="Context">Context</Tabs.Tab><Tabs.Tab value="Outputs">Outputs</Tabs.Tab><Tabs.Tab value="Runs">Runs</Tabs.Tab></>}
-          {!existingTicket && <Tabs.Tab value="Details">{existingRun ? "Edit report" : "Details"}</Tabs.Tab>}
-          {!existingTicket && <Tabs.Tab value="Links">Links</Tabs.Tab>}<Tabs.Tab value="History">History</Tabs.Tab>
-          {existingTicket && <Tabs.Tab value="Details" className="editor-tab-edit">Edit</Tabs.Tab>}
+          {(existingRun || existingTicket) && <Tabs.Tab value="Summary">{t("Summary")}</Tabs.Tab>}
+          {existingTicket && <><Tabs.Tab value="Context">{t("Context")}</Tabs.Tab><Tabs.Tab value="Outputs">{t("Outputs")}</Tabs.Tab><Tabs.Tab value="Runs">{t("Runs")}</Tabs.Tab></>}
+          {!existingTicket && <Tabs.Tab value="Details">{t(existingRun ? "Edit report" : "Details")}</Tabs.Tab>}
+          {!existingTicket && <Tabs.Tab value="Links">{t("Links")}</Tabs.Tab>}<Tabs.Tab value="History">{t("History")}</Tabs.Tab>
+          {existingTicket && <Tabs.Tab value="Details" className="editor-tab-edit">{t("Edit")}</Tabs.Tab>}
         </Tabs.List>}
         {existingRun && row && <Tabs.Panel value="Summary">
           <ActivityPageContents page={history}>
@@ -465,16 +471,16 @@ export function RecordEditor({
       <Tabs.Panel value="Details">
       {k !== "projects" && !db.projects.length ? (
         <>
-          <Empty>Create a project first.</Empty>
+          <Empty>{t("Create a project first.")}</Empty>
           <Button onClick={() => open({ kind: "projects" })}>
-            New project
+            {t("New project")}
           </Button>
         </>
       ) : (
         <form ref={recordForm} data-record-form onSubmit={submit} onFocusCapture={event=>{if((event.target as HTMLElement).matches("input,textarea,select,[contenteditable]"))editedField.current=event.target as HTMLElement;}}>
           <div ref={actionBar} className="record-actionbar">
-            <Button type="button" variant="default" onClick={() => leave(close)} disabled={busy&&!repairable}>{repairable?"Close editor":"Cancel"}</Button>
-              {row && <Menu position="bottom-end"><Menu.Target><Button type="button" variant="default" disabled={busy}>More actions</Button></Menu.Target><Menu.Dropdown>
+            <Button type="button" variant="default" onClick={() => leave(close)} disabled={busy&&!repairable}>{t(repairable ? "Close editor" : "Cancel")}</Button>
+              {row && <Menu position="bottom-end"><Menu.Target><Button type="button" variant="default" disabled={busy}>{t("More actions")}</Button></Menu.Target><Menu.Dropdown>
                 <Menu.Item
                   ref={k === "projects" ? deleteButton : undefined}
                   type="button"
@@ -486,11 +492,11 @@ export function RecordEditor({
                       return;
                     }
                     if (k === 'documents' && currentReview(db, row.id)?.operation !== 'Delete') {
-                      void operations.run({resources,label:"Requesting removal review",completed:"Review requested",
+                      void operations.run({resources,label:t("Requesting removal review"),completed:t("Review requested"),
                         write:()=>request('reviews/start/documents/'+row.id,'POST',{revision:row.revision,operation:'Delete',request:'Remove '+row.name+' from the project requirements.'}),
-                        reconcile:async()=>{const data=await request<Workspace>(workspacePath(p));if(!data.reviews.some(v=>v.subject===row.id&&!v.superseded&&v.operation==='Delete'))throw Error('Review not confirmed');},
+                        reconcile:async()=>{const data=await request<Workspace>(workspacePath(p));if(!data.reviews.some(v=>v.subject===row.id&&!v.superseded&&v.operation==='Delete'))throw Error(t('Review not confirmed'));},
                         sync:()=>refresh(data=>data.reviews.some(v=>v.subject===row.id&&!v.superseded&&v.operation==='Delete')),
-                        confirmed:()=>setError('Ask your agent to check the linked documents before removal. Findings and your scope decision are logged in Runs & activity.')
+                        confirmed:()=>setError(t('Ask your agent to check the linked documents before removal. Findings and your scope decision are logged in Runs & activity.'))
                       }).catch(err=>setError(errorText(err)));
                       return;
                     }
@@ -506,7 +512,7 @@ export function RecordEditor({
                     );
                   }}
                 >
-                  {k === "projects" ? "Delete project" : "Delete"}
+                  {t(k === "projects" ? "Delete project" : "Delete")}
                 </Menu.Item>
               </Menu.Dropdown></Menu>}
               <Button
@@ -515,17 +521,17 @@ export function RecordEditor({
                 loading={busy}
                 disabled={waitingForProject || busy || stale}
               >
-                {k === "runs" ? "Save report" : "Save " + single[k]}
+                {k === "runs" ? t("Save report") : t("Save {kind}", { kind: t(single[k]) })}
               </Button>
           </div>
           <fieldset aria-busy={busy} disabled={busy} style={{border:0,padding:0,margin:0,minWidth:0}}>
-          <legend className="sr-only">Record fields</legend><Stack gap="sm">
+          <legend className="sr-only">{t("Record fields")}</legend><Stack gap="sm">
             {k !== "projects" &&
               (row ? (
-                <small>Project · {nameOf(db, "projects", p)}</small>
+                <small>{t("Project")} · {nameOf(db, "projects", p)}</small>
               ) : (
                 <NativeSelect
-                  label="Project"
+                  label={t("Project")}
                   required
                   value={p}
                   onChange={(e) => {
@@ -556,23 +562,23 @@ export function RecordEditor({
               ))}
             {row && (k === "tickets" || k === "documents") && (
               <Stack gap={2}>
-                <small>Created at · {stamp(row.created_at)}</small>
-                <small>Updated at · {stamp(row.updated_at)}</small>
-                <small>{row.latest_edit_role ? "Latest edit role" : "Latest editor"} · {latestEditor(row)}</small>
+                <small>{t("Created at")} · {stamp(row.created_at)}</small>
+                <small>{t("Updated at")} · {stamp(row.updated_at)}</small>
+                <small>{row.latest_edit_role ? t("Latest edit role") : t("Latest editor")} · {latestEditor(row)}</small>
               </Stack>
             )}
             {input("name", "Name", false, true)}
             {k === "documents" && select("document_type", "Document type", documentTypes)}
             {k === "tickets" && select("work_type", "Ticket type", workTypes)}
             {"tags" in draft && (availableTags.length || draft.tags.length) ? (
-              <MultiSelect label="Managed tags" searchable data={[...new Set([...availableTags, ...(draft.tags as string[])])]}
+              <MultiSelect label={t("Managed tags")} searchable data={[...new Set([...availableTags, ...(draft.tags as string[])])]}
                 value={draft.tags as string[]} onChange={v => set("tags", v)} />
             ) : null}
-            {row && <a href={`#${k}/${row.id}`}>Record link</a>}
+            {row && <a href={`#${k}/${row.id}`}>{t("Record link")}</a>}
             {k === "projects" && input("checkout_path", "Local checkout path (optional)")}
             {k === "projects" && <fieldset className="kpi-targets">
-              <legend>Dashboard targets</legend>
-              <p className="kpi-targets__hint">The scorecard compares this project with these targets. Defaults: 100%, 90%, 95% and 4 hours.</p>
+              <legend>{t("Dashboard targets")}</legend>
+              <p className="kpi-targets__hint">{t("The scorecard compares this project with these targets. Defaults: 100%, 90%, 95% and 4 hours.")}</p>
               <div className="kpi-targets__grid">{KPI_TARGETS.map(t => <NumberField key={t.key} label={t.label} unit={t.unit} min={t.min} max={t.max} step={t.step}
                 value={current(t.key)} onChange={value => set(t.key, value)} />)}</div>
             </fieldset>}
@@ -581,19 +587,19 @@ export function RecordEditor({
             {k === "roles" &&
               <>{input("instructions", "Reusable instructions", true)}{input("skills", "Skills (one per line)", true)}</>}
             {k === "documents" && <RichTextEditor disabled={busy} value={current("content")} onChange={value=>set("content",value)} render={text=><Markdown text={text} graphs={false}/>} invalid={!!error&&!current("content").trim()}/>}
-            {k === 'documents' && <div><div className="field-info"><label htmlFor={sourceInputId}>Source documents</label><InfoHelp label="source documents" id={sourceHelpId}>Changes to these documents trigger an impact review.</InfoHelp></div><MultiSelect id={sourceInputId} ref={describeWithHelp(sourceHelpId)} searchable
+            {k === 'documents' && <div><div className="field-info"><label htmlFor={sourceInputId}>{t("Source documents")}</label><InfoHelp label={t("source documents")} id={sourceHelpId}>{t("Changes to these documents trigger an impact review.")}</InfoHelp></div><MultiSelect id={sourceInputId} ref={describeWithHelp(sourceHelpId)} searchable
               data={choices('documents').filter(doc => doc.value !== row?.id)} value={draft.source_documents as string[]} onChange={value => set('source_documents', value)} /></div>}
             {k === "tickets" && (
               <>
-                <NativeSelect label="Milestone" required={!row} disabled={lockedMilestone}
-                  description={lockedMilestone ? "Locked while work is in progress." :
-                    !row && !choices("milestones").length ? "Create a milestone before adding a ticket." : undefined}
+                <NativeSelect label={t("Milestone")} required={!row} disabled={lockedMilestone}
+                  description={lockedMilestone ? t("Locked while work is in progress.") :
+                    !row && !choices("milestones").length ? t("Create a milestone before adding a ticket.") : undefined}
                   value={current("milestone")} onChange={e => set("milestone", e.currentTarget.value)}
-                  data={[{ value: "", label: row ? "Unassigned" : "Choose a milestone" }, ...choices("milestones")]} />
+                  data={[{ value: "", label: row ? t("Unassigned") : t("Choose a milestone") }, ...choices("milestones")]} />
                 {select("status", "Status", statuses)}
                 {select("execution_role", "Execution role", [{ value: "", label: "Unspecified" }, "FE", "BE"])}
                 {input("outcome", "Outcome (one sentence people read)")}
-                <Textarea label="Check it (one step per line)" autosize minRows={2} maxRows={10}
+                <Textarea label={t("Check it (one step per line)")} autosize minRows={2} maxRows={10}
                   value={(draft.check as string[]).join("\n")}
                   onChange={(e) => set("check", e.currentTarget.value.split("\n"))} />
                 {input("run", "Test command")}
@@ -602,7 +608,7 @@ export function RecordEditor({
                   ...choices("roles"),
                 ])}
                 <TextInput
-                  label="Due date"
+                  label={t("Due date")}
                   type="date"
                   value={current("due")}
                   onChange={(e) => set("due", e.currentTarget.value)}
@@ -610,8 +616,8 @@ export function RecordEditor({
                 {choices("documents").length ? relations.map(({ field, label }) => (
                   <Checkbox.Group
                     key={field}
-                    label={label + " documents"}
-                    description={field === "documents" ? "Requirements and approved inputs." : "Reports and captures produced by the work."}
+                    label={t(label + " documents")}
+                    description={field === "documents" ? t("Requirements and approved inputs.") : t("Reports and captures produced by the work.")}
                     value={draft[field] as string[]}
                     onChange={(value) => set(field, value)}
                   >
@@ -621,7 +627,7 @@ export function RecordEditor({
                       ))}
                     </Stack>
                   </Checkbox.Group>
-                )) : <small>No documents in this project.</small>}
+                )) : <small>{t("No documents in this project.")}</small>}
                 <CriteriaEditor documents={db.documents.filter(document => document.project === p)}
                   outputIds={draft.output_documents as string[]} value={draft.criteria as TicketCriterion[]} onChange={value => set("criteria", value)} />
               </>
@@ -641,16 +647,16 @@ export function RecordEditor({
                 {select("status", "Reported status", runStates)}
                 {input("note", "Latest report", true)}
                 {row?.updated && (
-                  <small>Last report · {stamp(row.updated)}</small>
+                  <small>{t("Last report")} · {stamp(row.updated)}</small>
                 )}
               </>
             )}
             {(k === "tickets" || k === "documents") && choices("roles").length > 0 && (
               <NativeSelect
-                label="Edit as role"
+                label={t("Edit as role")}
                 value={editorRole}
                 onChange={(e) => setEditorRole(e.currentTarget.value)}
-                data={[{ value: "", label: "No project role" }, ...choices("roles")]}
+                data={[{ value: "", label: t("No project role") }, ...choices("roles")]}
               />
             )}
 
@@ -662,28 +668,28 @@ export function RecordEditor({
       </Tabs.Panel>
       {row && <>
         <Tabs.Panel value="Links">
-          <h3 className="detail">Linked records</h3>
-          {!links.length && <Empty>No linked records.</Empty>}
-          {links.map((link) => link.kind === "tickets" ? <div className="log" key={link.label+link.row.id}><small>{link.label}</small><TicketSummary db={db} ticket={link.row} open={()=>leave(()=>open(link))} status/></div> : (
+          <h3 className="detail">{t("Linked records")}</h3>
+          {!links.length && <Empty>{t("No linked records.")}</Empty>}
+          {links.map((link) => link.kind === "tickets" ? <div className="log" key={link.label+link.row.id}><small>{t(link.label)}</small><TicketSummary db={db} ticket={link.row} open={()=>leave(()=>open(link))} status/></div> : (
             <Item
               key={link.label + link.row.id}
               row={link.row}
               onClick={() => link.kind === "documents"
                 ? (location.hash = "documents/" + link.row.id)
                 : leave(() => open(link))}
-              left={<small>{link.label}</small>}
+              left={<small>{t(link.label)}</small>}
               right={link.row.status ? <Tag value={link.row.status} /> : null}
             />
           ))}
         </Tabs.Panel>
         <Tabs.Panel value="History">
-          <h3 className="detail">Change history</h3>
+          <h3 className="detail">{t("Change history")}</h3>
           {row?.project && (k === "tickets" || k === "documents") && <ReviewHistory key={row.id} project={row.project} subject={row.id} />}
           <ActivityPageContents page={history}>
           {history.items.map((l) => (
             <History key={l.id} entry={l} db={db} />
           ))}
-          {!history.items.length && <Empty>No recorded changes.</Empty>}
+          {!history.items.length && <Empty>{t("No recorded changes.")}</Empty>}
           </ActivityPageContents>
         </Tabs.Panel>
       </>}
@@ -694,5 +700,5 @@ export function RecordEditor({
 }
 
 function RecordSurface({inline,children,...props}:React.ComponentProps<typeof Drawer>&{inline?:boolean}) {
- return inline ? <section className="inline-record" aria-label={String(props.title || "Record editor")}>{children}</section> : <Drawer {...props}>{children}</Drawer>;
+ return inline ? <section className="inline-record" aria-label={String(props.title || t("Record editor"))}>{children}</section> : <Drawer {...props}>{children}</Drawer>;
 }

@@ -32,8 +32,9 @@ const bundle = await build({bundle:true, external:['/fonts/*'], write:false, out
 const output = ext => bundle.outputFiles.find(f=>f.path.endsWith(ext)).text;
 const browser = await chromium.launch({ executablePath:process.env.CHROME_PATH, headless:true });
 try {
-  for (const width of [1366,390]) {
-    const page = await browser.newPage({viewport:{ width, height:844 }});
+  for (const locale of ['en-US', 'zh-TW']) for (const width of [1366,390]) {
+    const ui = (english, traditional) => locale === 'zh-TW' ? traditional : english;
+    const page = await browser.newPage({locale, viewport:{ width, height:844 }});
     page.setDefaultTimeout(4000);
     const errors=[];
     page.on('pageerror',e=>{errors.push(String(e)); console.error(e.message)});
@@ -49,43 +50,43 @@ try {
     await page.goto('http://127.0.0.1:8120/');
     assert.equal(await page.title(),'Canvas layers');
     const click = name => page.getByRole('button',{name,exact:true}).click();
-    const frame = page.frameLocator('iframe[title="Home screen"]');
+    const frame = page.frameLocator(ui('iframe[title="Home screen"]', 'iframe[title="Home 畫面"]'));
     const items = frame.locator('button');
-    const other = page.frameLocator('iframe[title="Later screen"]');
-    await click('Inspect Home');
+    const other = page.frameLocator(ui('iframe[title="Later screen"]', 'iframe[title="Later 畫面"]'));
+    await click(ui('Inspect Home', '檢視 Home'));
     await click('◇ Action · 1');
-    assert.equal(await page.getByLabel('Background').inputValue(), '#285742');
-    await page.getByLabel('Text',{exact:true}).fill('Done');
+    assert.equal(await page.getByLabel(ui('Background', '背景色')).inputValue(), '#285742');
+    await page.getByLabel(ui('Text', '文字'),{exact:true}).fill('Done');
     await frame.getByText('Done').waitFor();
     assert.deepEqual(await items.allTextContents(), ['Done','Share']);
-    await click('Main component');
-    await page.getByLabel('Radius (px)').fill('24');
+    await click(ui('Main component', '主元件'));
+    await page.getByLabel(ui('Radius (px)', '圓角 (px)')).fill('24');
     await frame.locator('button[style*="24px"]').first().waitFor();
     assert.deepEqual(await items.evaluateAll(nodes=>nodes.map(x=>x.style.borderRadius)),['24px','24px']);
     await other.locator('button[style*="24px"]').first().waitFor({state:'attached'});
     assert.deepEqual(await other.locator('button').allTextContents(), ['Save','Share']);
-    await click('This instance');
-    if(process.env.CANVAS_CAPTURE) await page.screenshot({ path:process.env.CANVAS_CAPTURE+'-'+width+'.png' });
-    await click('Compare original');
+    await click(ui('This instance', '此實例'));
+    if(process.env.CANVAS_CAPTURE) await page.screenshot({ path:process.env.CANVAS_CAPTURE+ui('', '-zh-TW')+'-'+width+'.png' });
+    await click(ui('Compare original', '對照原始版本'));
     await frame.getByText('Save').waitFor();
-    await click('Show edits');
+    await click(ui('Show edits', '顯示編輯結果'));
     await frame.getByText('Done').waitFor();
-    await click('Reset overrides');
+    await click(ui('Reset overrides', '重設 覆寫值'));
     await frame.getByText('Save').waitFor();
     assert.equal(await items.first().evaluate(x=>x.style.borderRadius),'24px');
-    await click('Clear preview');
+    await click(ui('Clear preview', '清除預覽'));
     await frame.locator('button:not([style*="24px"])').first().waitFor();
     await items.last().click();
     await page.locator('.ce-tree [aria-pressed=true]').filter({hasText:'Action · 2'}).waitFor();
-    await page.getByRole('tab',{name:'Components 2'}).click();
+    await page.getByRole('tab',{name:ui('Components 2', '元件 2')}).click();
     await page.locator('.cb-tile').filter({hasText:'Action'}).click();
-    await page.getByLabel('Text',{exact:true}).fill('Proceed');
-    await page.frameLocator('iframe[title="Action states"]').getByText('Proceed').first().waitFor();
-    await page.getByRole('tab',{name:'Screens 2'}).click();
+    await page.getByLabel(ui('Text', '文字'),{exact:true}).fill('Proceed');
+    await page.frameLocator(ui('iframe[title="Action states"]', 'iframe[title="Action 狀態"]')).getByText('Proceed').first().waitFor();
+    await page.getByRole('tab',{name:ui('Screens 2', '畫面 2')}).click();
     await frame.getByText('Proceed').first().waitFor();
     await other.getByText('Proceed').first().waitFor({state:'attached'});
     assert.deepEqual(errors,[]);
-    console.log(width,'px: edit instance, sync main, compare, reset, iframe selection, cross-screen sync and gallery passed');
+    console.log(locale, width,'px: edit instance, sync main, compare, reset, iframe selection, cross-screen sync and gallery passed');
     await page.close();
   }
 } finally { await browser.close(); }

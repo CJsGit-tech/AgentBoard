@@ -7,7 +7,7 @@ export const kinds = [
   "documents",
 ] as const;
 export type Kind = (typeof kinds)[number];
-export type Page = Kind | "activity" | "dashboard" | "canvas" | "design" | "portfolio";
+export type Page = Kind | "activity" | "dashboard" | "canvas" | "design" | "portfolio" | "qa";
 export type TicketView = "" | "attention" | "overdue";
 export type DesignReference = { document_id: string; version: number };
 export type ProofReference = { document_id: string; status: "verified" | "unverified" | "superseded" } & (
@@ -87,6 +87,7 @@ export type Row = {
   latest_edit_role?: string | null;
   latest_editor?: string | null;
   instructions?: string;
+  skills?: string;
   content?: string;
   ticket?: string;
   agent?: string;
@@ -112,10 +113,11 @@ export type Workspace = Record<Kind, Row[]> & {
   trash: { k: Kind; r: Row }[];
 };
 export type WorkspaceRefresh = (verify?: (data: Workspace) => boolean, verificationProject?: string) => Promise<void>;
-export type Editor = { kind: Kind; row?: Row; project?: string; panel?: "Links" | "History" };
+export type Editor = { seed?: Partial<Row>; kind: Kind; row?: Row; project?: string; panel?: "Links" | "History" };
 export const names: Record<Page, string> = {
   projects: "Projects",
   portfolio: "Portfolio report",
+  qa: "QA & releases",
   dashboard: "Dashboard",
   canvas: "Canvas",
   design: "Design",

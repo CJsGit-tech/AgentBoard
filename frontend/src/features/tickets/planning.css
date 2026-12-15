@@ -1,0 +1,9 @@
+.planning-help { margin: 0 0 14px; font-size: 13px; color: var(--muted); }
+.board.planning-board { grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); align-items: stretch; }
+.planning-board .lane { min-width: 0; }
+.planning-board .lane h2 { display: flex; align-items: baseline; gap: 8px; font: 600 14px/1.4 var(--ui); overflow-wrap: anywhere; margin: 0 0 12px; }
+.planning-board .lane h2 small { color: var(--muted); font-size: 12px; }
+.planning-board .lane .tile .ticket-context { padding-inline-end: 54px; }
+.planning-board .ticket-actions { font-size: 12px; }
+.planning-empty { border: 1px dashed var(--line-2); border-radius: 12px; color: var(--muted); padding: 32px 12px; margin: 0; text-align: center; font-size: 13px; }
+.planning-board [data-drop=true] .planning-empty { background: var(--tint-violet); color: var(--signal); }

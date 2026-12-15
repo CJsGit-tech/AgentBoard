@@ -150,7 +150,7 @@ export function DesignPage({ project }: { project: string }) {
   return <>
     {(error || problem) && <div className="cb-alert">{problem && <Alert color="red" role="alert">{problem}</Alert>}
       {error && <Alert color="yellow" role="status">Refresh failed; showing the last loaded board. {error}</Alert>}</div>}
-    <CanvasBoard key={String(design.viewing)} design={design}
+    <CanvasBoard key={JSON.stringify([design.project, design.viewing, design.renderer.digest])} design={design}
       initialScreen={screenId || undefined} status={status} toolbar={back} />
   </>;
 }

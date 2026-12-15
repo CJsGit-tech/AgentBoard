@@ -1,0 +1,165 @@
+.qa {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 32px var(--desk-pad) 70px;
+  overflow-wrap: anywhere;
+}
+.qa header,
+.qa-line,
+.qa-sum,
+.qa-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.qa header,
+.qa-line,
+.qa-sum {
+  justify-content: space-between;
+  margin: 18px 0;
+}
+.qa h1 {
+  font: normal 42px/1.15 var(--serif);
+  letter-spacing: -1px;
+}
+.qa h3 {
+  font-size: 16px;
+  color: var(--green);
+}
+.qa p {
+  color: var(--muted);
+  margin: 5px 0 10px;
+  font-size: 14px;
+}
+.qa fieldset {
+  border: none;
+  margin: 0;
+  min-width: 0;
+  padding: 0;
+}
+.qa button {
+  background: var(--raised);
+  border: 1px solid var(--rule);
+  border-radius: 7px;
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.qa button:hover:not(:disabled) {
+  background: var(--highlight);
+  color: var(--green);
+}
+.qa .primary {
+  background: var(--green);
+  color: white;
+  border-color: var(--green);
+}
+.qa button:disabled {
+  opacity: 0.55;
+}
+.qa-box,
+.qa-sum {
+  margin: 18px 0;
+  padding: 22px 24px;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.qa-sum {
+  background: var(--highlight);
+}
+.qa-sum strong {
+  font: normal 32px var(--serif);
+}
+.qa-sum p {
+  margin: 0;
+}
+.qa-spec {
+  border-top: 1px solid var(--line);
+  margin-top: 14px;
+  padding-top: 14px;
+}
+.qa-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 110px 110px 146px;
+  gap: 12px;
+  align-items: center;
+}
+.qa b {
+  display: block;
+  color: var(--muted);
+}
+.qa b[data-result="Pass"] {
+  color: #326536;
+}
+.qa b[data-result="Fail"],
+.qa .qa-error {
+  color: #973c2c;
+}
+.qa b[data-result="Skipped"],
+.qa b[data-result="Recheck"] {
+  color: #87500c;
+}
+.qa label {
+  display: block;
+  font-size: 13px;
+  font-weight: 550;
+  margin: 12px 0;
+  min-width: 0;
+}
+.qa input:not([type="checkbox"]),
+.qa select,
+.qa textarea {
+  display: block;
+  margin-top: 6px;
+  width: 100%;
+  min-width: 0;
+  background: white;
+  color: var(--ink);
+  padding: 9px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  font: normal 14px/1.4 system-ui;
+}
+.qa textarea {
+  min-height: 80px;
+}
+.qa input[type="checkbox"] {
+  accent-color: var(--green);
+  vertical-align: middle;
+  width: 17px;
+  height: 17px;
+  margin: 0 9px 0 0;
+}
+.qa-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 0 16px;
+}
+.qa summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.qa-box details {
+  margin-top: 18px;
+}
+@media (max-width: 940px) {
+  .qa-row {
+    grid-template-columns: 1fr 1fr;
+  }
+  .qa-row > div:first-child,
+  .qa-actions {
+    grid-column: 1/-1;
+  }
+  .qa-box,
+  .qa-sum {
+    padding: 16px;
+  }
+  .qa {
+    padding: 10px 16px 40px;
+  }
+  .qa h1 {
+    font-size: 34px;
+  }
+}

@@ -1,0 +1,7 @@
+#!/bin/sh
+# Pin this launcher to the V2 Compose project even in a shell configured for V1.
+set -eu
+cd "$(dirname "$0")/.."
+export COMPOSE_PROJECT_NAME=agentboard-v2
+export COMPOSE_FILE="$PWD/compose.yaml"
+exec ./scripts/agentboard-mcp "$@"

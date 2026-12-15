@@ -18,7 +18,7 @@ from app.models import MODELS, Ticket
 
 
 class DataRules(unittest.TestCase):
-    def test_ticket_needs_a_valid_date_but_no_milestone(self):
+    def test_existing_unassigned_tickets_still_validate_dates(self):
         with self.assertRaises(ValidationError):
             Ticket.model_validate(dict(name="Ticket",project="P",due="2026-02-30",milestone="M"))
         for values in ({}, {"milestone":" "}):
@@ -64,6 +64,44 @@ class WorkspaceIntegration(unittest.TestCase):
         result = self.http.post('/api/reviews/'+review['id']+'/confirm', json={'revision':assessed['revision'],
             'accept':True,'note':'Confirmed removal in this test.'})
         self.assertEqual(result.status_code, 200, result.text)
+
+    def test_ticket_milestone_lifecycle(self):
+        project = self.create("projects", name="Planning")["id"]
+        first, second = [self.create("milestones", name=n, project=project)["id"] for n in ("First", "Second")]
+        for fields in ({}, {"milestone": "  "}):
+            response = self.http.post("/api/tickets", json={"name": "No milestone", "project": project, **fields})
+            self.assertEqual(response.status_code, 422)
+            self.assertIn("milestone", response.text)
+        doc = self.create("documents", name="Spec", project=project, content="Save reminders.")
+        ticket = self.create("tickets", name="Save", project=project, milestone=first, documents=[doc["id"]])
+        path = "/api/tickets/" + ticket["id"]
+        for revision, destination in enumerate(("", second), 1):
+            moved = self.http.patch(path, json={"revision": revision, "changes": {"milestone": destination}})
+            self.assertEqual(moved.status_code, 200, moved.text)
+            self.assertEqual(moved.json()["milestone"], destination)
+        self.finish_reviews(project)
+        run = self.create("runs", project=project, ticket=ticket["id"], name="Implement", agent="Codex", status="Running")
+        self.assertEqual(self.http.patch(path, json={"revision": 3, "changes": {"milestone": first}}).status_code, 409)
+        self.assertEqual(self.http.patch("/api/runs/"+run["id"], json={"revision": 1, "changes": {"status": "Cancelled"}}).status_code, 200)
+        started = self.http.patch(path, json={"revision": 3, "changes": {"status": "In progress"}})
+        self.assertEqual(started.status_code, 200, started.text)
+        for changes in ({"milestone": ""}, {"milestone": first, "status": "Planned"}):
+            self.assertEqual(self.http.patch(path, json={"revision": 4, "changes": changes}).status_code, 409)
+        self.assertEqual(self.http.delete(path, params={"revision": 4}).status_code, 409)
+
+        async def check_agent():
+            transport = StdioTransport("python", ["-m", "app.mcp_server", "--client", "Codex"],
+                                       env={"AGENTBOARD_DATABASE": self.dbname}, cwd="/srv")
+            async with Client(transport) as client:
+                rejected = await client.call_tool("create_record", {"kind": "tickets", "fields": {
+                    "project": project, "name": "Agent ticket"}}, raise_on_error=False)
+                self.assertTrue(rejected.is_error)
+                moved = await client.call_tool("update_record", {"kind": "tickets", "id": ticket["id"],
+                    "revision": 4, "changes": {"milestone": first}}, raise_on_error=False)
+                self.assertTrue(moved.is_error)
+        asyncio.run(check_agent())
+        saved = self.http.get("/api/workspace", params={"project": project}).json()["tickets"][0]
+        self.assertEqual((saved["status"], saved["milestone"], saved["revision"]), ("In progress", second, 4))
 
     def test_mcp_ui_share_state_and_history(self):
         async def run():
@@ -449,11 +487,11 @@ class WorkspaceIntegration(unittest.TestCase):
         isolated = self.http.get(path, headers={"X-Canvas-Origin": "1"})
         policy = isolated.headers["content-security-policy"]
         self.assertIn("sandbox allow-scripts allow-forms allow-same-origin;", policy)
-        self.assertIn("worker-src 'none'; frame-ancestors http://localhost:8080 ", policy)
+        self.assertIn("worker-src 'none'; frame-ancestors http://localhost:8180 ", policy)
         for blocked in ("/api/workspace?view=projects", "/healthz"):
             self.assertEqual(self.http.get(blocked, headers={"X-Canvas-Origin": "1"}).status_code, 404)
         self.assertEqual(self.http.get("/api/workspace?view=projects",
-                                       headers={"Origin": "http://localhost:8081"}).status_code, 403)
+                                       headers={"Origin": "http://localhost:8181"}).status_code, 403)
         tag = original.headers["etag"]
         self.assertFalse(tag.startswith("W/"))
         from app.canvas import read_asset

@@ -1,5 +1,11 @@
 import type { Row } from "../../model";
 
+export function milestoneLocked(ticket: Row, runs: Row[]) {
+  return ticket.status === "In progress" || runs.some(run =>
+    run.ticket === ticket.id && run.project === ticket.project &&
+    run.status === "Running" && run.mode !== "Read only");
+}
+
 export function ticketsForMilestone(tickets: Row[], milestone: Row) {
   return tickets.filter(ticket => ticket.project === milestone.project && ticket.milestone === milestone.id);
 }

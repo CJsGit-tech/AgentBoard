@@ -1,3 +1,4 @@
+import { Quality } from "./features/Quality";
 import { flushSync } from "react-dom";
 import { conditionalRead, type Snapshot } from "./features/workspace/conditional-read";
 import { mutateRecord } from "./features/operations/record-mutation";
@@ -45,7 +46,7 @@ import {
 const navigation = [
   { label: "Workspace", pages: ["projects", "portfolio"] },
   { label: "Project work", pages: ["dashboard", "documents", "canvas", "tickets", "milestones"] },
-  { label: "Operations", pages: ["runs"] },
+  { label: "Operations", pages: ["qa", "runs"] },
   { label: "Project settings", pages: ["roles"] },
 ] as const;
 const workspaceNavigation = [{ label: "", pages: ["projects"] }] as const;
@@ -395,7 +396,7 @@ export default function App() {
         ? "projects"
         : "tickets"
       : page === "canvas" || page === "design" ? "documents"
-        : page === "activity" || page === "portfolio" ? "projects"
+        : page === "activity" || page === "portfolio" || page === "qa" ? "projects"
         : page;
   const newRecord = () => setEditor({ kind: createKind });
   const monitoring = page === "runs" || page === "activity";
@@ -470,7 +471,7 @@ export default function App() {
         aria-label={isNarrow && mobileOpen ? "Workspace navigation" : undefined}
       >
         <div className="brand">
-          <span className="brand-fold" aria-hidden="true"><i /><i /><i /></span>AgentBoard
+          <span className="brand-fold" aria-hidden="true"><i /><i /><i /></span>AgentBoard V2
           <button className="sidebar-close" type="button" aria-label="Close navigation menu" onClick={() => setMobileOpen(false)}>
             <span aria-hidden="true">×</span>
           </button>
@@ -496,7 +497,7 @@ export default function App() {
                   key={k}
                   active={navPage === k}
                   onClick={() => go(k)}
-                  icon={<Icon page={k === "canvas" ? "Design" : k === "portfolio" ? "dashboard" : k} />}
+                  icon={<Icon page={k === "qa" ? "Review" : k === "canvas" ? "Design" : k === "portfolio" ? "dashboard" : k} />}
                   label={k === "runs" ? "Runs & activity" : names[k]}
                 />
               ))}
@@ -515,7 +516,7 @@ export default function App() {
           </ol>
         </header>
         <div id="page">
-          {page !== "canvas" && page !== "design" && page !== "projects" && page !== "portfolio" && page !== "dashboard" && page !== "tickets" && <div className="heading">
+          {page !== "qa" && page !== "canvas" && page !== "design" && page !== "projects" && page !== "portfolio" && page !== "dashboard" && page !== "tickets" && <div className="heading">
             <div>
               <h1>{monitoring ? <>Runs <em>&amp;</em> activity</> : section}</h1>
               <p>
@@ -571,7 +572,7 @@ export default function App() {
             </Group>
           )}
           {db && ((!recordRoute || routeTarget) || page === "projects" || page === "portfolio") &&
-            (page === "projects" ? <Projects db={db} openProject={openProject} editProject={(row) => setEditor({ kind: "projects", row })} /> : page === "portfolio" ? <Portfolio db={db} openProject={openProject} /> : page === "canvas" || page === "design" ? <DesignPage key={selectedProjectId} project={selectedProjectId} /> : page === "dashboard" ? (
+            (page === "qa" ? <Quality bug={(name,description)=>setEditor({kind:"tickets",seed:{name,description,work_type:"BUG"}})} key={selectedProjectId} project={selectedProjectId} /> : page === "projects" ? <Projects db={db} openProject={openProject} editProject={(row) => setEditor({ kind: "projects", row })} /> : page === "portfolio" ? <Portfolio db={db} openProject={openProject} /> : page === "canvas" || page === "design" ? <DesignPage key={selectedProjectId} project={selectedProjectId} /> : page === "dashboard" ? (
               <Dashboard
                 db={db}
                 scope={selectedProjectId}

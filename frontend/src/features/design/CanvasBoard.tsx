@@ -4,6 +4,9 @@ import { stamp } from "../../model";
 import { type Design, type DesignComponent, type DesignScreen } from "./design-api";
 import { RendererFrame } from "./RendererFrame";
 
+import { LayerEditor, PreviewBar } from "./LayerEditor";
+import type { Edits, Layer } from "./layer-edits";
+
 type Selection = { type: "screen"; id: string } | { type: "component"; id: string } | null;
 const GROUPS: [string, string, DesignScreen["kind"][]][] = [
   ["Layouts", "Pages and page sections", ["Layout"]],
@@ -42,6 +45,15 @@ export function CanvasBoard({ design, toolbar, status, initialScreen }: {
 }) {
   const renderer = design.renderer!;
   const [tab, setTab] = useState<"screens" | "components">("screens");
+  const [edits, update] = useState<Edits>({});
+  const [original, setOriginal] = useState(false);
+  const [layers, setLayers] = useState<Record<string, Layer[]>>({});
+  const [instance, setInstance] = useState<string>();
+  const preview = original ? undefined : edits;
+  const setEdits: typeof update = action => { setOriginal(false); update(action); };
+  function recordLayers(id: string, list: Layer[]) {
+    setLayers(old => ({ ...old, [id]: list }));
+  }
   const [view, setView] = useState({ x: 60, y: 110, z: 0.4 });
   const [sel, setSel] = useState<Selection>(initialScreen ? { type: "screen", id: initialScreen } : null);
   const [part, setPart] = useState<string | null>(null);
@@ -57,7 +69,7 @@ export function CanvasBoard({ design, toolbar, status, initialScreen }: {
   function fit() {
     const box = area.current?.getBoundingClientRect();
     if (!box || !plan.width) return;
-    const z = Math.min(1, (box.width - 120) / plan.width, (box.height - 200) / plan.height);
+    const z = Math.max(0.08, Math.min(1, (box.width - 120) / plan.width, (box.height - 200) / plan.height));
     setView({ x: Math.max(40, (box.width - plan.width * z) / 2), y: 110, z });
   }
   useLayoutEffect(() => { fit(); }, [plan.width, plan.height]);
@@ -71,8 +83,10 @@ export function CanvasBoard({ design, toolbar, status, initialScreen }: {
     const board = plan.boards.find(b => b.screen.id === id);
     const box = area.current?.getBoundingClientRect();
     if (!board || !box) return;
-    const z = Math.min(0.8, (box.width - 520) / board.screen.width, (box.height - 220) / board.screen.height);
-    setView({ x: (box.width - 360) / 2 - (board.x + board.screen.width / 2) * z, y: 120 - board.y * z, z });
+    const narrow = box.width <= 900;
+    const z = Math.max(0.08, Math.min(1, (box.width - (narrow ? 48 : 440)) / board.screen.width,
+      ((narrow ? box.height * 0.45 : box.height) - 196) / board.screen.height));
+    setView({ x: (box.width - (narrow ? 0 : 360)) / 2 - (board.x + board.screen.width / 2) * z, y: 120 - board.y * z, z });
   }
   useEffect(() => { if (initialScreen) window.setTimeout(() => focus(initialScreen), 50); }, []);
 
@@ -108,7 +122,7 @@ export function CanvasBoard({ design, toolbar, status, initialScreen }: {
     return () => window.removeEventListener("keydown", key);
   }, []);
 
-  function selectScreen(id: string, component: string | null = null) { setSel({ type: "screen", id }); setPart(component); }
+  function selectScreen(id: string, component: string | null = null, layer?: string) { setInstance(layer); setSel({ type: "screen", id }); setPart(component); }
   function openComponent(id: string) { setTab("components"); setSel({ type: "component", id }); setPart(null); }
   function showOnScreen(screen: string, component: string) { setTab("screens"); selectScreen(screen, component); window.setTimeout(() => focus(screen), 30); }
 
@@ -118,6 +132,9 @@ export function CanvasBoard({ design, toolbar, status, initialScreen }: {
   const selectedScreen = sel?.type === "screen" ? design.screens.find(s => s.id === sel.id) : undefined;
   const selectedComponent = sel?.type === "component" ? design.components.find(c => c.id === sel.id) : undefined;
 
+  const currentLayers = selectedScreen ? layers[JSON.stringify([selectedScreen.id, states[selectedScreen.id] || selectedScreen.states[0]])] : undefined;
+  const active = currentLayers?.find(l => instance ? l.key === instance : l.component === part);
+  const main = selectedComponent && layers[selectedComponent.id]?.find(l => l.component === selectedComponent.id);
   return <div className="cb" role="region" aria-label="Canvas">
     <div className={"cb-area" + (tab === "screens" ? " is-screens" : "")} ref={area}
       onMouseDown={e => {
@@ -127,7 +144,7 @@ export function CanvasBoard({ design, toolbar, status, initialScreen }: {
       }}
       onClick={e => { if (tab === "screens" && !(e.target as HTMLElement).closest(".cb-board")) { setSel(null); setPart(null); } }}>
       {tab === "screens" ? <div className="cb-world" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.z})` }}>
-        {plan.sections.map(s => <div key={s.title} className="cb-section" style={{ top: s.y }}>{s.title}<small>{s.sub}</small></div>)}
+        {plan.sections.map(s => <div key={s.title} hidden={!!selectedScreen} className="cb-section" style={{ top: s.y }}>{s.title}<small>{s.sub}</small></div>)}
         {plan.boards.map(({ screen: s, x, y }) => {
           const chosen = selectedScreen?.id === s.id;
           const state = states[s.id] || s.states[0];
@@ -141,9 +158,10 @@ export function CanvasBoard({ design, toolbar, status, initialScreen }: {
             </div>
             <div className="cb-frame" style={{ width: s.width, height: s.height }}>
               <RendererFrame url={renderer.url} title={`${s.name} screen`} mode="screen" screen={s.id} state={state}
-                highlight={chosen ? hover || part : null} style={{ width: s.width, height: s.height }}
-                onSelect={id => { if (s.uses.includes(id)) selectScreen(s.id, id); }} />
-              {!chosen && <button className="cb-cover" aria-label={`Inspect ${s.name}`} onClick={e => { e.stopPropagation(); selectScreen(s.id); }} />}
+                edits={preview} onLayers={list => recordLayers(JSON.stringify([s.id, state]), list)}
+                activeLayer={chosen && !hover ? active?.key : undefined} highlight={chosen ? hover || part : null} style={{ width: s.width, height: s.height }}
+                onSelect={(id, key) => { if (s.uses.includes(id)) selectScreen(s.id, id, key); }} />
+              {!chosen && <button className="cb-cover" aria-label={`Inspect ${s.name}`} onClick={e => { e.stopPropagation(); selectScreen(s.id); focus(s.id); }} />}
             </div>
           </div>;
         })}
@@ -154,9 +172,16 @@ export function CanvasBoard({ design, toolbar, status, initialScreen }: {
         </div>
         <div className="cb-masonry">
           {tiles.map(c => <article key={c.id} className={"cb-tile" + (selectedComponent?.id === c.id ? " is-selected" : "")}
+            role="button" tabIndex={0}
+            onKeyDown={event => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                setSel({ type: "component", id: c.id });
+              }
+            }}
             onClick={() => setSel({ type: "component", id: c.id })}>
             <div className="cb-tile-stage">
-              <RendererFrame url={renderer.url} title={`${c.name} preview`} mode="preview" component={c.id} eager style={{ height: 170 }} />
+              <RendererFrame url={renderer.url} title={`${c.name} preview`} mode="preview" component={c.id} eager edits={preview} onLayers={list => recordLayers(c.id, list)} style={{ height: 170 }} />
               <span className="cb-tile-cover" />
             </div>
             <div className="cb-tile-meta"><b>{c.name}{c.changed && <i className="design-dot" aria-label="Changed in the Draft" />}</b>
@@ -185,19 +210,38 @@ export function CanvasBoard({ design, toolbar, status, initialScreen }: {
       </>}
     </div>
 
-    {status && <div className="cb-status">{status}</div>}
+    {Object.keys(edits).length ? <PreviewBar design={design} edits={edits} original={original}
+      toggle={() => setOriginal(!original)} reset={() => setEdits({})} /> : status && <div className="cb-status">{status}</div>}
 
     {selectedScreen && <aside className="cb-inspector" aria-label={`${selectedScreen.name} details`}>
-      <ScreenPanel screen={selectedScreen} design={design} part={part} onHover={setHover} onOpen={openComponent} onClose={() => setSel(null)} />
+      <ScreenPanel screen={selectedScreen} design={design} part={part} onHover={setHover} onOpen={openComponent} onClose={() => setSel(null)}>
+        {currentLayers && currentLayers.length > 0 ? <>
+          <section><h4>Layers</h4>
+            <div className="ce-tree">{currentLayers.map(layer => {
+              const item = design.components.find(c => c.id === layer.component);
+              return item && <button key={layer.key} aria-pressed={active?.key === layer.key}
+                style={{ paddingLeft: 10 + Math.min(8, layer.depth) * 14 }}
+                onClick={() => selectScreen(selectedScreen.id, item.id, layer.key)}>
+                  <span>◇ {item.name} · {layer.occurrence}</span>{edits[layer.key] && <small>Override</small>}
+                </button>;
+            })}</div>
+          </section>
+          {active && <LayerEditor key={active.key} design={design} layer={active} edits={edits} setEdits={setEdits} />}
+        </> : <p className="cb-note">Layer editing requires tagged elements in a V2 renderer.</p>}
+      </ScreenPanel>
     </aside>}
     {selectedComponent && <aside className="cb-inspector" aria-label={`${selectedComponent.name} details`}>
       <ComponentPanel component={selectedComponent} design={design} onClose={() => setSel(null)} screenName={screenName}
-        onShow={screen => showOnScreen(screen, selectedComponent.id)} />
+        onShow={screen => showOnScreen(screen, selectedComponent.id)} preview={preview}>
+        {main ? <LayerEditor key={main.key} shared design={design} layer={main} edits={edits} setEdits={setEdits} />
+          : <p className="cb-note">Direct editing requires a tagged V2 component preview.</p>}
+      </ComponentPanel>
     </aside>}
   </div>;
 }
 
-function ScreenPanel({ screen: s, design, part, onHover, onOpen, onClose }: {
+function ScreenPanel({ screen: s, design, part, onHover, onOpen, onClose, children }: {
+  children: React.ReactNode;
   screen: DesignScreen; design: Design; part: string | null; onHover: (id: string | null) => void; onOpen: (id: string) => void; onClose: () => void;
 }) {
   const used = design.components.filter(c => s.uses.includes(c.id));
@@ -205,6 +249,7 @@ function ScreenPanel({ screen: s, design, part, onHover, onOpen, onClose }: {
     <header className="cb-ihead"><div className="cb-over">{s.kind} · {s.version ? `v${s.version}` : "new"}<button className="cb-x" aria-label="Close" onClick={onClose}>×</button></div>
       <h3>{s.name}</h3><CopyId id={s.id} text={targetLine(design, "Screen", s.id, s.name)} /></header>
     <div className="cb-ibody">
+      {children}
       <dl className="cb-kv">
         <dt>Stories</dt><dd>{s.stories.join(", ") || "—"}</dd>
         <dt>Size</dt><dd>{s.width} × {s.height}</dd>
@@ -238,7 +283,8 @@ function CopyId({ id, text }: { id: string; text: string }) {
     <code>{id}</code><span>{copied ? "Copied" : "Copy ID"}</span></button>;
 }
 
-function ComponentPanel({ component: c, design, onClose, onShow, screenName }: {
+function ComponentPanel({ component: c, design, onClose, onShow, screenName, preview, children }: {
+  preview?: Edits; children: React.ReactNode;
   component: DesignComponent; design: Design; onClose: () => void;
   onShow: (screen: string) => void; screenName: (id: string) => string;
 }) {
@@ -246,7 +292,8 @@ function ComponentPanel({ component: c, design, onClose, onShow, screenName }: {
     <header className="cb-ihead"><div className="cb-over">{c.category} · {c.version ? `v${c.version}` : "new"}<button className="cb-x" aria-label="Close" onClick={onClose}>×</button></div>
       <h3>{c.name}</h3><CopyId id={c.id} text={targetLine(design, "Component", c.id, c.name)} /></header>
     <div className="cb-ibody">
-      <RendererFrame url={design.renderer!.url} title={`${c.name} states`} mode="preview" component={c.id} eager className="cb-ipreview" />
+      <RendererFrame url={design.renderer!.url} title={`${c.name} states`} mode="preview" component={c.id} eager edits={preview} className="cb-ipreview" />
+      {children}
       <p className="cb-note">{c.job}</p>
       {c.changed && <p className="design-info warn">Changed in the Draft.</p>}
       <p className="cb-note">To change it, click Copy ID, paste into Claude or Codex and add what you want, e.g. “…{c.id} / {c.name}: make it taller.” Every screen that uses it updates.</p>

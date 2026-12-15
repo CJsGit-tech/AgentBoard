@@ -5,12 +5,14 @@ import { InfoHelp } from "./features/help/InfoHelp";
 import "./features/help/agentbuild-guide.css";
 
 type Workflow = {
-  name: "Setup" | "Create Documents" | "Create Visuals" | "Create Tickets";
+  name: "Setup" | "Create Documents" | "Create Visuals" | "Create Tickets" | "Review QA" | "Release Readiness";
   purpose: string;
   example: string;
 };
 
 const workflows: Workflow[] = [
+  { name: "Review QA", purpose: "Read feature checks and record agent evidence.", example: "Run eligible agent checks for [version]." },
+  { name: "Release Readiness", purpose: "Review blockers before human approval.", example: "Review [version] and report gaps." },
   {
     name: "Setup",
     purpose: "Check the project, roles, and core documents before work starts.",
@@ -44,7 +46,7 @@ export function Guide({ opened, close, project }: {
   const [copyState, setCopyState] = useState<{ workflow: string; type: "copied" | "error"; message: string } | null>(null);
 
   function commandFor(workflow: Workflow) {
-    const prefix = ide === "Codex" ? "$agentbuild" : "/agentbuild";
+    const prefix = ide === "Codex" ? "$agentbuild-v2" : "/agentbuild-v2";
     return `${prefix} ${workflow.name} for ${project || "[project]"}. ${workflow.example}`;
   }
 

@@ -173,6 +173,23 @@ def check_links(conn, kind, data):
             visit(data['_id'], set())
 
 
+def check_ticket_milestone(conn, key, action, old, clean):
+    if action == "Created":
+        if not clean["milestone"]:
+            raise Problem(422, "Choose a milestone before creating a ticket.")
+        return
+    if action != "Deleted" and old["milestone"] == clean["milestone"]:
+        return
+    # A running edit can begin before the status is updated. The stored status
+    # also prevents a combined status + move request from bypassing the lock.
+    if old["status"] == "In progress" or conn.execute("""
+        SELECT 1 FROM records WHERE kind='runs' AND NOT deleted AND project=%s
+        AND data->>'ticket'=%s AND data->>'status'='Running'
+        AND COALESCE(data->>'mode', 'Edit')='Edit' LIMIT 1
+    """, (old["project"], key)).fetchone():
+        raise Problem(409, "This ticket is in progress. Finish the work before moving or deleting it.")
+
+
 def check_unused(conn, row):
     key = row["id"]
     if row["kind"] == "documents" and core_name(row["data"]) == "Tag Catalog":
@@ -213,6 +230,8 @@ def mutate(conn, kind, action, actor, data=None, key=None, revision=None, editor
         old = record_data(row)
     if action in ("Deleted", "Restored"):
         if action == "Deleted":
+            if kind == "tickets":
+                check_ticket_milestone(conn, key, action, old, {})
             check_unused(conn, row)
             if kind == "documents" and (reviews.current(conn, key) or reviews.tracked(row, set())):
                 reviews.require_ready(conn, key, deletion=True)
@@ -237,6 +256,8 @@ def mutate(conn, kind, action, actor, data=None, key=None, revision=None, editor
             raise Problem(422, "; ".join(f"{'.'.join(map(str,e['loc']))}: {e['msg']}" for e in err.errors())) from err
         if kind == "documents" and old and core_name(old) == "Tag Catalog" and core_name(clean) != "Tag Catalog":
             check_catalog_in_use(conn, clean["project"])
+        if kind == "tickets" and not historical_import:
+            check_ticket_milestone(conn, key, action, old, clean)
         check_links(conn, kind, {**clean, '_id': key})
         if kind == "tickets":
             ticket_evidence.validate_references(conn, clean, old)

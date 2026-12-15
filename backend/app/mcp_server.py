@@ -63,7 +63,7 @@ def build_server(actor: str):
 
     @server.tool
     def create_record(kind: Kind, fields: dict[str, Any], editor_role_id: str | None = None) -> dict:
-        """Create a record. Use record_schema first. A ticket's milestone is optional: file tickets first, then group them into milestones. Report a new external run with kind=runs."""
+        """Create a record. Use record_schema first. New tickets require a milestone. Do not move or remove in-progress tickets. Report a new external run with kind=runs."""
         return write(kind, "Created", actor, fields, editor_role_id=editor_role_id)
 
     @server.tool
@@ -172,6 +172,19 @@ def build_server(actor: str):
                      AND (%s::text IS NULL OR record=%s) AND (%s::bigint IS NULL OR seq<%s)
                      ORDER BY seq DESC LIMIT %s""",(project,project,record,record,before,before,limit))
             return [activity_row(r) for r in rows]
+
+    @server.tool
+    def get_qa(project: str) -> dict:
+        """Read V2 templates, runs, prerequisites, human feedback, impact and revision before testing."""
+        from .quality import workspace
+        return workspace(project)
+
+    @server.tool
+    def qa_action(project: str, revision: int, action: dict[str, Any]) -> dict:
+        """Record agent checks with type=check, run and item IDs, status Pass/Fail/Skipped, note with evidence.
+        Suggest rechecks with type=impact, run, items (IDs), note. Never record human decisions."""
+        from .quality import workspace
+        return workspace(project, revision, action, actor=actor)
 
     return server
 

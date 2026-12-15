@@ -1,4 +1,4 @@
-name: agentboard-mvp
+name: agentboard-v2
 services:
   db:
     image: postgres:17
@@ -35,7 +35,7 @@ services:
     depends_on:
       api:
         condition: service_healthy
-    ports: ["127.0.0.1:8080:8080", "127.0.0.1:8081:8081"]
+    ports: ["127.0.0.1:8180:8080", "127.0.0.1:8181:8081"]
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
       interval: 5s
@@ -43,8 +43,7 @@ services:
       retries: 12
     restart: unless-stopped
 volumes:
-  workspace_db:
-    name: agentboard_mvp_workspace_v1
+  workspace_db: {}
 secrets:
   db_password:
     file: ./.local/db_password

@@ -242,10 +242,27 @@ def canvas_content(request: Request, asset_key: UUID, path: str):
               f"font-src data: {source}; connect-src 'none'; base-uri 'none'; form-action 'none'")
     if isolated:
         # A real origin must not add service workers. Only the app and this bundle may frame a canvas.
-        policy += f"; worker-src 'none'; frame-ancestors http://localhost:8080 http://127.0.0.1:8080 {source}"
+        policy += f"; worker-src 'none'; frame-ancestors http://localhost:8180 http://127.0.0.1:8180 {source}"
     headers = {"Content-Security-Policy": policy, "X-Content-Type-Options": "nosniff",
                "Referrer-Policy": "no-referrer", "Cache-Control": "private, no-cache", "ETag": etag}
     if unchanged:
         return Response(status_code=304, headers=headers)
     headers["Content-Length"] = str(size)
     return Response(data, media_type=media, headers=headers)
+
+
+class QualityAction(BaseModel):
+    revision: int = Field(ge=0)
+    action: dict[str, Any]
+
+
+@app.get("/api/projects/{project}/qa")
+def qa_read(project: str):
+    from .quality import workspace
+    return workspace(project)
+
+
+@app.post("/api/projects/{project}/qa")
+def qa_write(project: str, payload: QualityAction):
+    from .quality import workspace
+    return workspace(project, payload.revision, payload.action, human=True)

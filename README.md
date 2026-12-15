@@ -1,3 +1,5 @@
+> 此分支為 [AgentBoard V2 開發版](V2.md). 請依 V2 說明使用 8180 和獨立的 AgentBuild V2. 下方為 V1 文件.
+
 <div align="center">
 
 # AgentBoard

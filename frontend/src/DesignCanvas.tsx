@@ -60,7 +60,7 @@ function CanvasPreview({ asset, title, fit, active }: { asset: string; title: st
   const [state, setState] = useState<"checking" | "loading" | "ready" | "failed">("checking");
   const url = `/canvas-content/${encodeURIComponent(asset)}/gallery.html`;
   // The frame loads from the canvas-only port. The availability check stays same-origin.
-  const frameURL = `${window.location.protocol}//${window.location.hostname}:8081${url}`;
+  const frameURL = `${window.location.protocol}//${window.location.hostname}:8181${url}`;
 
   useLayoutEffect(() => {
     const element = stage.current;

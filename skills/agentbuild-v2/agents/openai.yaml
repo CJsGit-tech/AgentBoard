@@ -1,0 +1,6 @@
+interface:
+  display_name: "AgentBuild V2"
+  short_description: "Plan, build and review work in AgentBoard V2"
+  default_prompt: "Use $agentbuild-v2 Setup for my project."
+policy:
+  allow_implicit_invocation: false

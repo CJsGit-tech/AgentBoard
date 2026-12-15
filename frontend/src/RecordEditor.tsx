@@ -27,7 +27,7 @@ import { Markdown } from "./features/documents/Markdown";
 import { TicketSummary } from "./features/tickets/TicketSummary";
 import { TicketReader } from "./features/tickets/TicketReader";
 import { CriteriaEditor } from "./features/tickets/CriteriaEditor";
-import { ticketsForMilestone } from "./features/tickets/milestone";
+import { milestoneLocked, ticketsForMilestone } from "./features/tickets/milestone";
 import { ProjectResources } from "./ProjectResources";
 import { ProjectDeletion } from "./ProjectDeletion";
 import { RunReport } from "./features/monitoring/RunReport";
@@ -90,6 +90,7 @@ function fields(
         project,
         description: r.description || "",
         instructions: r.instructions || "",
+        skills: r.skills || "",
       };
     case "documents":
       return {
@@ -162,7 +163,7 @@ export function RecordEditor({
   const initialProject = row?.project || editor.project || scope || parentDB.projects[0]?.id || "";
   const draftKey=k+":"+(row?.id||initialProject);
   const retained=pendingDrafts.get(draftKey);
-  const [initial, setInitial] = useState(() => retained?.initial || fields(k, row || {}, initialProject, parentDB)),
+  const [initial, setInitial] = useState(() => retained?.initial || fields(k, row || editor.seed || {}, initialProject, parentDB)),
     [draft, setDraft] = useState<Draft>(retained?.draft || initial);
   const p = String(draft.project || "");
   const project = k === "projects" ? row?.id || "" : p || initialProject;
@@ -235,6 +236,7 @@ export function RecordEditor({
   const availableTags = projectTags(db.documents.filter(doc => doc.project === p))
     .filter(entry => entry.state === "Active").map(entry => entry.id);
   const live = row ? db[k].find((r) => r.id === row.id) : undefined;
+  const lockedMilestone = k === "tickets" && !!row && milestoneLocked(live || row, db.runs);
   const [baseRevision, setBaseRevision] = useState(row?.revision);
   const stale = !!row && live?.revision !== baseRevision;
   async function saveTicketCheck(id: string, result: LastRun | null, confirmed?: () => void) {
@@ -477,7 +479,7 @@ export function RecordEditor({
                   ref={k === "projects" ? deleteButton : undefined}
                   type="button"
                   color="red"
-                  disabled={busy || stale}
+                  disabled={busy || stale || lockedMilestone}
                   onClick={() => {
                     if (k === "projects") {
                       setConfirmProjectDeletion(true);
@@ -577,13 +579,17 @@ export function RecordEditor({
             {"description" in draft &&
               input("description", "Description", true)}
             {k === "roles" &&
-              input("instructions", "Reusable instructions", true)}
+              <>{input("instructions", "Reusable instructions", true)}{input("skills", "Skills (one per line)", true)}</>}
             {k === "documents" && <RichTextEditor disabled={busy} value={current("content")} onChange={value=>set("content",value)} render={text=><Markdown text={text} graphs={false}/>} invalid={!!error&&!current("content").trim()}/>}
             {k === 'documents' && <div><div className="field-info"><label htmlFor={sourceInputId}>Source documents</label><InfoHelp label="source documents" id={sourceHelpId}>Changes to these documents trigger an impact review.</InfoHelp></div><MultiSelect id={sourceInputId} ref={describeWithHelp(sourceHelpId)} searchable
               data={choices('documents').filter(doc => doc.value !== row?.id)} value={draft.source_documents as string[]} onChange={value => set('source_documents', value)} /></div>}
             {k === "tickets" && (
               <>
-                {select("milestone", "Milestone (optional; group tickets later)", [{ value: "", label: "No milestone" }, ...choices("milestones")])}
+                <NativeSelect label="Milestone" required={!row} disabled={lockedMilestone}
+                  description={lockedMilestone ? "Locked while work is in progress." :
+                    !row && !choices("milestones").length ? "Create a milestone before adding a ticket." : undefined}
+                  value={current("milestone")} onChange={e => set("milestone", e.currentTarget.value)}
+                  data={[{ value: "", label: row ? "Unassigned" : "Choose a milestone" }, ...choices("milestones")]} />
                 {select("status", "Status", statuses)}
                 {select("execution_role", "Execution role", [{ value: "", label: "Unspecified" }, "FE", "BE"])}
                 {input("outcome", "Outcome (one sentence people read)")}

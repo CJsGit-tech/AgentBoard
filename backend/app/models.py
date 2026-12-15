@@ -39,6 +39,7 @@ class Milestone(Record):
 
 
 class Role(Milestone):
+    skills: Text = ""
     instructions: Text = ""
 
 
@@ -188,7 +189,7 @@ class TicketSpec(Strict):
 
 class Ticket(Milestone, TaggedRecord):
     milestone: Annotated[str, StringConstraints(strip_whitespace=True, max_length=240)] = Field(
-        default="", description="Optional. File tickets first, then group them into a milestone.")
+        default="", description="A project milestone ID is required on creation. Clear or move only when not in progress.")
     status: Literal["Planned", "In progress", "Blocked", "Done"] = "Planned"
     role: str = ""
     due: str = ""

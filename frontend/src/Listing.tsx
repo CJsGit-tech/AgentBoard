@@ -9,6 +9,7 @@ import { useLocalStorage } from "@mantine/hooks";
 import { Empty, Icon, Tag } from "./Common";
 import { Directory } from "./features/directory/Directory";
 import { TicketSummary } from "./features/tickets/TicketSummary";
+import { PlanningBoard } from "./features/tickets/PlanningBoard";
 import { ticketsForMilestone } from "./features/tickets/milestone";
 import { proofHref, resolveProof } from "./features/tickets/proof-links";
 import { CompletionDial } from "./Dashboard";
@@ -24,7 +25,7 @@ import {
 } from "./model";
 
 type TicketGrouping = "Milestone" | "Status" | "Type" | "None";
-type ListPage = Exclude<Page, "dashboard" | "canvas" | "design" | "portfolio">;
+type ListPage = Exclude<Page, "dashboard" | "canvas" | "design" | "portfolio" | "qa">;
 type Props = {
   documentId?: string; db: Workspace; page: ListPage; scope: string; milestoneFilter: string; initialTicketView: TicketView;
   edit: (editor: Editor) => void; inspect: (entry: Change) => void; milestone: (id: string) => void;
@@ -141,6 +142,8 @@ export function Listing({ documentId, db, page: k, scope, milestoneFilter: mil, 
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
   const [doneAll, setDoneAll] = useState(false);
   const board = k === "tickets" && layout === "Board";
+  const canPlan = !!scope && !mil;
+  const planning = board && boardGroup === "Milestone" && canPlan;
   const monitoring = k === "runs" || k === "activity";
   const tickets = scoped(ticketRows, scope, "tickets");
   const runs = scoped(db.runs, scope, "runs");
@@ -232,6 +235,8 @@ export function Listing({ documentId, db, page: k, scope, milestoneFilter: mil, 
     if (k === "documents")
       return <DocumentLibrary refresh={refresh} initialId={documentId} db={db} rows={rows} grouping={documentGroup} audit={audit} edit={edit} />;
     if (k === "roles" || k === "milestones") return <Directory kind={k} db={db} rows={rows} edit={edit} milestone={milestone} refresh={refresh}/>;
+    if (planning) return <PlanningBoard db={db} tickets={rows} milestones={milestones} open={open} refresh={refresh}
+      onSaved={saved => saveMoves(old => ({ ...old, [saved.id]: saved }))} />;
     if (!rows.length && !board) return <Empty>No matching records.</Empty>;
     if (k === "tickets") {
       const groups = [...ticketGroups.values()].map((group) => ({ ...group, key: layout + ":" + grouping + ":" + group.key }));
@@ -299,7 +304,9 @@ export function Listing({ documentId, db, page: k, scope, milestoneFilter: mil, 
           {selectedMilestone ? ` · ${done(ticketCohort)} done in this milestone` : ` · ${scope ? nameOf(db, "projects", scope) : "All projects"}`}
         </p>
       </div>
-      <Button size="sm" className="mast-action" leftSection={<Icon page="plus" />} onClick={onNewTicket}>New ticket</Button>
+      {scope && !milestones.length ?
+        <Button size="sm" className="mast-action" leftSection={<Icon page="plus" />} onClick={() => edit({ kind: "milestones" })}>New milestone</Button> :
+        <Button size="sm" className="mast-action" leftSection={<Icon page="plus" />} onClick={onNewTicket}>New ticket</Button>}
     </header>}
     {k === "tickets" && mil && !selectedMilestone && <Alert color="yellow" role="status" mb="md">This milestone is not available in the selected project. <button className="link" onClick={() => onMilestoneFilter("")}>View all project tickets</button></Alert>}
     <p className="sr-only" role="status" aria-live="polite">{announcement}</p>
@@ -307,7 +314,14 @@ export function Listing({ documentId, db, page: k, scope, milestoneFilter: mil, 
     <div className="work-tools">
       <div className="work-modes" role="group" aria-label={monitoring ? "Record views" : "Layout"}>
         {monitoring && (["runs", "activity"] as const).map((page) => <button key={page} className="work-mode" aria-pressed={k === page} onClick={() => showMonitoring(page)}><Icon page={page} />{page === "runs" ? "Agent runs" : "Activity log"}</button>)}
-        {k === "tickets" && ["Board", "List"].map((mode) => <button key={mode} className="work-mode" aria-pressed={layout === mode} onClick={() => setLayout(mode)}><Icon page={mode === "List" ? "list" : "board"} />{mode}</button>)}
+        {k === "tickets" && ["Board", "List"].map((mode) => <button key={mode} className="work-mode" aria-pressed={layout === mode && !planning} onClick={() => {
+          if (mode === "Board" && canPlan && boardGroup === "Milestone") setBoardGroup("Status");
+          setLayout(mode);
+        }}><Icon page={mode === "List" ? "list" : "board"} />{mode}</button>)}
+        {k === "tickets" && canPlan && <button className="work-mode" aria-pressed={planning} onClick={() => {
+          setBoardGroup("Milestone");
+          setLayout("Board");
+        }}><Icon page="milestones" />Plan</button>}
       </div>
       <div className="work-utilities">
         <TextInput type="search" variant="unstyled" size="sm" aria-label={"Search " + (k === "activity" ? "changes" : names[k].toLowerCase())}

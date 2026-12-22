@@ -2,6 +2,15 @@
 
 Notable changes to AgentBoard and AgentBuild, newest first. Dates are in Asia/Taipei.
 
+## Unreleased — AgentBoard V2 preview
+
+- Run the [V2 stack](V2.md) on ports 8180 and 8181 with a separate database, AgentBuild V2 skill and MCP launcher.
+- Plan tickets under milestones, move idle work and keep active tickets in place.
+- Review shared components and individual instances in Canvas.
+- Check prerequisites, retry skipped items, record agent and human results separately and review affected checks after changes.
+- Collect feature results for release review. Record the design comparison and rollback plan before approval locks the records.
+- Switch between Traditional Chinese and English from the top bar. The workspace uses staged forms, keyboard focus indicators and a 16px maximum text size.
+
 ## 2026-11-30 — Tickets for people and agents
 
 Every ticket now has a short part people read and a spec agents build from. ([#13](https://github.com/CJsGit-tech/AgentBoard/pull/13))

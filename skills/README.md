@@ -1,4 +1,8 @@
-# AgentBoard skills
+# AgentBuild V2
+
+For `develop/agentboardV2`, use [agentbuild-v2](agentbuild-v2/SKILL.md). Follow the [V2 installation and MCP guide](agentbuild-v2/references/connection.md) for Codex or Claude Code. Keep the V1 registration separate.
+
+## Legacy AgentBuild for V1
 
 AgentBuild connects Codex or Claude Code to AgentBoard. It has four workflows: Setup, Create Documents, Create Visuals and Create Tickets.
 
@@ -16,7 +20,7 @@ One skill serves both hosts: `agentbuild/`.
 
 ## Install
 
-You need Python 3.12+ and Codex or Claude Code. Live board work also needs the AgentBoard service running in Docker; see the [setup guide](../README.en.md#install-the-service).
+You need Python 3.12+ and Codex or Claude Code. Live board work also needs the AgentBoard service running in Docker; see the [setup guide](../README.v1.en.md#install-the-service).
 
 Run from the AgentBoard checkout. For every project on your machine:
 
